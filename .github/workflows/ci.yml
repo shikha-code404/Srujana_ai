@@ -7,6 +7,26 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: evconnect
+          POSTGRES_PASSWORD: evconnect
+          POSTGRES_DB: evconnect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evconnect -d evconnect"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Throwaway values for the CI database only.
+      DATABASE_URL: postgresql+psycopg://evconnect:evconnect@localhost:5432/evconnect
+      TEST_DATABASE_URL: postgresql+psycopg://evconnect:evconnect@localhost:5432/evconnect_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else
     defaults:
       run:
         working-directory: backend
@@ -21,6 +41,19 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - name: Migrate and seed (twice, to prove it is idempotent)
+        run: |
+          alembic upgrade head
+          python -m app.seed
+          alembic upgrade head
+          python -m app.seed
+      - name: Models match migrations
+        run: alembic check
+      - name: Show the corridor response
+        run: |
+          uvicorn app.main:app --port 8000 &
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 \
+            "http://localhost:8000/api/v1/stations?corridor=pune-mumbai" | python -m json.tool
 
   frontend:
     runs-on: ubuntu-latest

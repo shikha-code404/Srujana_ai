@@ -1,0 +1,59 @@
+from typing import Annotated
+
+import pytest
+from fastapi import Depends, FastAPI
+from fastapi.testclient import TestClient
+
+from app.api.deps import require_role
+from app.db.session import get_db
+from app.models import User
+from app.models.enums import Role
+
+
+def _login(client, email, password="demo1234"):
+    return client.post("/api/v1/auth/login", json={"email": email, "password": password})
+
+
+def _bearer(client, email):
+    return {"Authorization": f"Bearer {_login(client, email).json()['access_token']}"}
+
+
+def test_login_and_me(client):
+    resp = _login(client, "meera@demo")
+
+    assert resp.status_code == 200
+    assert resp.json()["expires_in"] == 3600
+    me = client.get("/api/v1/auth/me", headers=_bearer(client, "meera@demo")).json()
+    assert (me["email"], me["role"]) == ("meera@demo", "operator")
+    assert "password_hash" not in me
+
+
+@pytest.mark.parametrize(
+    ("email", "password"), [("meera@demo", "wrong"), ("nobody@demo", "demo1234")]
+)
+def test_login_fails(client, email, password):
+    assert _login(client, email, password).status_code == 401
+
+
+def test_me_rejects_missing_and_bad_tokens(client):
+    assert client.get("/api/v1/auth/me").status_code == 401
+    bad = {"Authorization": "Bearer not-a-token"}
+    assert client.get("/api/v1/auth/me", headers=bad).status_code == 401
+
+
+def test_require_role(client, seeded):
+    probe = FastAPI()
+
+    @probe.get("/operators-only")
+    def operators_only(user: Annotated[User, Depends(require_role(Role.OPERATOR))]) -> str:
+        return user.email
+
+    probe.dependency_overrides[get_db] = lambda: seeded
+    probe_client = TestClient(probe)
+
+    allowed = probe_client.get("/operators-only", headers=_bearer(client, "meera@demo"))
+    blocked = probe_client.get("/operators-only", headers=_bearer(client, "rahul@demo"))
+
+    assert allowed.status_code == 200
+    assert blocked.status_code == 403
+    assert probe_client.get("/operators-only").status_code == 401

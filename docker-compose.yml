@@ -22,6 +22,8 @@ services:
 
   backend:
     build: ./backend
+    # JWT_SECRET comes from backend/.env (created by scripts/setup.ps1).
+    env_file: ./backend/.env
     environment:
       ENV: dev
       DATABASE_URL: postgresql+psycopg://evconnect:evconnect@db:5432/evconnect

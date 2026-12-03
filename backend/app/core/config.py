@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     REDIS_URL: str
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    JWT_SECRET: SecretStr = Field(min_length=32)
+    JWT_EXPIRE_MINUTES: int = 60
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

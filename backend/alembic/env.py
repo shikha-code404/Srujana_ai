@@ -2,17 +2,22 @@ from logging.config import fileConfig
 
 from sqlalchemy import create_engine, pool
 
-import app.models  # noqa: F401  (registers models on Base.metadata once they exist)
+import app.models  # noqa: F401  (registers models on Base.metadata)
 from alembic import context
 from app.core.config import get_settings
 from app.db.base import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 DATABASE_URL = get_settings().DATABASE_URL
+
+
+def include_object(obj, name, type_, reflected, compare_to) -> bool:
+    # Ignore tables owned by extensions (e.g. PostGIS spatial_ref_sys) in autogenerate.
+    return not (type_ == "table" and reflected and compare_to is None)
 
 
 def run_migrations_offline() -> None:
@@ -29,7 +34,11 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     connectable = create_engine(DATABASE_URL, poolclass=pool.NullPool)
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
+        )
         with context.begin_transaction():
             context.run_migrations()
 

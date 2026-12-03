@@ -1,0 +1,90 @@
+"""Inserts the sample data. Safe to run repeatedly.
+
+Rows are matched on natural keys and only missing ones are inserted, so a re-run never
+duplicates data or resets things like live charger status.
+"""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.security import hash_password
+from app.models import Charger, ChargerStatusEvent, Operator, OperatorUser, Station, User
+from app.models.enums import ChargerStatus, ChargerType, Connector, Role
+from app.seed import data
+
+
+def seed(db: Session) -> dict[str, int]:
+    """Adds missing rows and returns how many of each were created. Does not commit."""
+    created = {"operators": 0, "users": 0, "stations": 0, "chargers": 0}
+
+    operators: dict[str, Operator] = {}
+    for name, contact in data.OPERATORS:
+        operator = db.scalar(select(Operator).where(Operator.name == name))
+        if operator is None:
+            operator = Operator(name=name, contact_email=contact)
+            db.add(operator)
+            db.flush()
+            created["operators"] += 1
+        operators[name] = operator
+
+    users: dict[str, User] = {}
+    for name, email, role in data.USERS:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = User(
+                name=name,
+                email=email,
+                role=Role(role),
+                password_hash=hash_password(data.DEMO_PASSWORD),
+            )
+            db.add(user)
+            db.flush()
+            created["users"] += 1
+        users[email] = user
+
+    for operator_name, email in data.OPERATOR_USERS:
+        key = (operators[operator_name].id, users[email].id)
+        if db.get(OperatorUser, key) is None:
+            db.add(OperatorUser(operator_id=key[0], user_id=key[1]))
+
+    groups = [
+        (data.HIGHWAY_OPERATOR, data.CORRIDOR_STATIONS),
+        (data.CITY_OPERATOR, data.CITY_STATIONS),
+    ]
+    for operator_name, stations in groups:
+        for spec in stations:
+            station = db.scalar(select(Station).where(Station.name == spec["name"]))
+            if station is None:
+                station = Station(
+                    operator_id=operators[operator_name].id,
+                    name=spec["name"],
+                    short_name=spec["short_name"],
+                    address=spec["address"],
+                    location=f"SRID=4326;POINT({spec['lng']} {spec['lat']})",
+                    corridor_km=spec["corridor_km"],
+                    amenities=list(spec["amenities"]),
+                )
+                db.add(station)
+                db.flush()
+                created["stations"] += 1
+            for code, charger_type, power_kw, connector in spec["chargers"]:
+                ocpp_id = f"SAMPLE-{spec['key']}-{code}"
+                if db.scalar(select(Charger.id).where(Charger.ocpp_id == ocpp_id)) is not None:
+                    continue
+                charger = Charger(
+                    station_id=station.id,
+                    code=code,
+                    charger_type=ChargerType(charger_type),
+                    power_kw=power_kw,
+                    connector=Connector(connector),
+                    price_per_kwh=data.PRICE_PER_KWH[charger_type],
+                    ocpp_id=ocpp_id,
+                    status=ChargerStatus.AVAILABLE,
+                )
+                db.add(charger)
+                db.flush()
+                db.add(ChargerStatusEvent(charger_id=charger.id, status=charger.status))
+                created["chargers"] += 1
+
+    db.flush()
+    return created
