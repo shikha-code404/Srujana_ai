@@ -6,7 +6,7 @@ EV charging platform, Pune pilot (PoC). Three modules share one backend:
 2. **EV owner app** - find chargers, live availability, reserve slots, trip planning.
 3. **Operator dashboard** - chargers, bookings, walk-ins, utilisation, revenue.
 
-Chargers are simulated over OCPP in the PoC. **Current state: Stage 3** - booking engine, walk-ins, faults, payments (mock), OCPP charger simulator and live events. No new frontend pages yet.
+Chargers are simulated over OCPP in the PoC. **Current state: Stage 4** - owner app and operator dashboard on top of the booking engine, charger simulator and live events. The planner portal is still a placeholder.
 
 ## Prerequisites
 
@@ -34,8 +34,45 @@ npm run dev        # http://localhost:3000
 Expected health response: `{"status":"ok","db":"ok","postgis":"3.4 ...","redis":"ok"}`.
 If a dependency is down, `status` is `degraded` and that field is `error`.
 
-## Sample data
+## The web app
 
+Open http://localhost:3000 and log in with a demo account below. You are sent to your role's area.
+
+| Page | What it does |
+| --- | --- |
+| `/owner` | find stations near a typed Pune place (default Shivajinagar) or along Pune → Mumbai; list or map |
+| `/owner/stations/{id}` | live chargers; book a slot, get a QR code, or see the suggested alternative |
+| `/owner/bookings` | status, cancel, "Simulate QR scan" (check-in opens 15 minutes before the slot) |
+| `/owner/trip` | furthest expressway station reachable with 15% battery in reserve, at 60 km/h from Pune |
+| `/operator` | KPIs, live charger timeline, walk-ins, fault and repair, unmet requests, expansion alert, hourly charts |
+| `/planner` | placeholder until Stage 5 |
+
+**Try the live update:** log in as `meera@demo` in one browser, choose Lonavala, then log in as `rahul@demo` in another (or a private window) and book Lonavala. The booking appears on Meera's timeline without refreshing. To see a refusal, also book the same time as `imran@demo`, then as `sneha@demo`.
+
+### How the frontend talks to the backend
+
+- Login goes through a Next.js route handler that keeps the JWT in an httpOnly cookie. Browser calls go to `/api/backend/...`, and the Next.js server adds the token.
+- The live feed is a direct WebSocket to port 8000 on the same host (override with `NEXT_PUBLIC_WS_URL`). From a phone on your network, ports 3000 and 8000 must both be reachable.
+- API types are generated, never hand-written. After changing the backend API:
+
+```powershell
+cd backend; .\.venv\Scripts\python -m app.export_openapi
+cd ..\frontend; npm run api:types
+```
+
+### Browser test and screenshots
+
+Needs the stack up on a **freshly seeded** database (`docker compose down -v` first) and the frontend running.
+
+```powershell
+cd frontend
+$env:PW_CHANNEL="msedge"   # use the installed Edge; or run: npx playwright install chromium
+npm run e2e                # screenshots at 380 px and 1280 px land in frontend\screenshots\
+```
+
+CI runs the same test against the full stack and attaches the screenshots to the run as `screenshots-and-traces`.
+
+## Sample data
 **All seeded data is sample data.** Stations, operators, users, prices and coordinates are made up or approximate; none of it describes real chargers or people. It holds 6 corridor stations (Pune to Panvel, chargers copied from the PoC page), 18 Pune city stations and 2 operators.
 
 ```powershell
@@ -63,6 +100,9 @@ The seed only inserts missing rows, so re-running it does not overwrite changes.
 | `GET /chargers/{id}` | one charger |
 | `POST /auth/login` | JSON `{email, password}`, returns a 60-minute JWT |
 | `GET /auth/me` | the logged-in user |
+| `GET /rules` | booking limits and the server's current time |
+| `GET /operator/stations` | operator only: own stations |
+| `GET /operator/stations/{id}/dashboard` | operator only: today's KPIs, timeline, hourly figures, unmet requests, expansion alert |
 
 With `connector`, only stations that have it are listed, and both charger counts cover that connector only. Interactive docs: http://localhost:8000/docs
 
@@ -111,6 +151,7 @@ $env:SIM_WALKIN_RATE="0.01"; $env:SIM_FAULT_RATE="0.001"; docker compose up -d s
 
 ```powershell
 .\scripts\test.ps1                                   # ruff + pytest + eslint + next build
+cd frontend; npm run typecheck                      # TypeScript check
 docker compose up -d db redis                        # backend tests need these running
 docker compose logs -f backend                       # backend logs
 docker compose exec backend alembic upgrade head     # apply migrations (also automatic on start)
@@ -133,7 +174,7 @@ $env:SIM_TOKEN=((Get-Content .env | Select-String '^SIM_TOKEN=') -replace '^SIM_
 
 ```
 backend/     FastAPI app (app/api/v1, core, db, models, schemas, services, websockets), alembic, tests
-frontend/    Next.js App Router + Tailwind + react-leaflet (owner, operator, planner pages)
+frontend/    Next.js App Router + Tailwind + shadcn/ui (owner, operator, planner pages), lib/api (generated types), e2e
 ml/          notebooks + src (forecast, scoring, backtest) - empty for now
 simulator/   OCPP 1.6J charger simulator (one per seeded charger)
 data/        raw/ and processed/ (gitignored, .gitkeep only)
@@ -141,11 +182,11 @@ docs/        PRD notes
 scripts/     PowerShell helpers (setup, up, demo, test)
 ```
 
-Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGINS`, `JWT_SECRET`, `SIM_TOKEN`, `RAZORPAY_KEY_ID/SECRET`, `TEST_DATABASE_URL`), `simulator/.env.example` (`SIM_TOKEN`) and `frontend/.env.example` (`NEXT_PUBLIC_API_URL`).
+Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGINS`, `JWT_SECRET`, `SIM_TOKEN`, `RAZORPAY_KEY_ID/SECRET`, `TEST_DATABASE_URL`), `simulator/.env.example` (`SIM_TOKEN`) and `frontend/.env.example` (`BACKEND_URL`, `NEXT_PUBLIC_WS_URL`).
 
 ## Next stages
 
 - ~~**Stage 2** - database models, seed data, read APIs, auth~~ (done)
 - ~~**Stage 3** - booking engine + charger simulator~~ (done)
-- **Stage 4** - owner app + operator dashboard
+- ~~**Stage 4** - owner app + operator dashboard~~ (done)
 - **Stage 5** - analytics, forecast and feedback loop

@@ -1,0 +1,164 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+// The Stage 4 story, with screenshots of every page at both widths along the way.
+const PHONE = { width: 380, height: 800 };
+const DESKTOP = { width: 1280, height: 900 };
+
+async function open(browser: Browser, viewport: typeof PHONE) {
+  const context = await browser.newContext({ viewport });
+  return context.newPage();
+}
+
+async function login(page: Page, who: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`${who}@demo`);
+  await page.getByLabel("Password").fill("demo1234");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+}
+
+/** Saves the page at 380 px and 1280 px, and checks nothing spills sideways on the phone. */
+async function shoot(page: Page, name: string) {
+  const before = page.viewportSize()!;
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(600); // charts and maps resize
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${name} scrolls sideways at ${size.width}px`).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `screenshots/${name}-${size.width}.png`, fullPage: true });
+  }
+  await page.setViewportSize(before);
+}
+
+async function openLonavala(page: Page) {
+  await page.goto("/owner");
+  await page.getByRole("button", { name: "Pune → Mumbai" }).click();
+  await page.getByRole("link", { name: /Lonavala food plaza/ }).click();
+  await expect(page.getByRole("heading", { name: "Lonavala food plaza" })).toBeVisible();
+}
+
+async function book(page: Page, slot: string) {
+  await openLonavala(page);
+  await page.getByLabel("Start time").selectOption(slot);
+  await page.getByRole("button", { name: /Confirm and pay/ }).click();
+}
+
+test("booking appears live for the operator; a failed booking shows the alternative", async ({
+  browser,
+}) => {
+  const visitor = await open(browser, PHONE);
+  await visitor.goto("/");
+  await shoot(visitor, "01-home");
+  await visitor.goto("/login");
+  await shoot(visitor, "02-login");
+
+  const meera = await open(browser, DESKTOP);
+  await login(meera, "meera");
+  await expect(meera).toHaveURL(/\/operator/);
+  const lonavala = await meera
+    .getByLabel("Station")
+    .locator("option", { hasText: "Lonavala" })
+    .getAttribute("value");
+  await meera.getByLabel("Station").selectOption(lonavala!);
+  await expect(meera.getByRole("heading", { name: "Lonavala food plaza" })).toBeVisible();
+  await expect(meera.getByText("● Live")).toBeVisible();
+  await expect(meera.getByTestId("booking-bar")).toHaveCount(0);
+  // Survives only as long as the page is not reloaded.
+  await meera.evaluate(() => Object.assign(window, { notReloaded: true }));
+
+  const rahul = await open(browser, PHONE);
+  await login(rahul, "rahul");
+  await expect(rahul.getByRole("link", { name: /charging hub|Pune/ }).first()).toBeVisible();
+  await shoot(rahul, "03-owner-list");
+  await rahul.getByRole("button", { name: "Map", exact: true }).click();
+  await expect(rahul.getByText("OpenStreetMap")).toBeVisible();
+  await shoot(rahul, "04-owner-map");
+  await rahul.getByRole("button", { name: "List", exact: true }).click();
+  await rahul.getByRole("button", { name: "Pune → Mumbai" }).click();
+  await expect(rahul.getByRole("link", { name: /Panvel/ })).toBeVisible();
+  await shoot(rahul, "05-owner-corridor");
+
+  await openLonavala(rahul);
+  await shoot(rahul, "06-station");
+  // The furthest slot stays bookable while the other drivers try for it.
+  const options = rahul.getByLabel("Start time").locator("option");
+  const slot = (await options.last().getAttribute("value"))!;
+  await rahul.getByLabel("Start time").selectOption(slot);
+  await rahul.getByRole("button", { name: /Confirm and pay/ }).click();
+  await expect(rahul.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
+  await shoot(rahul, "07-booking-confirmed");
+
+  // Done when 1: the booking reaches the operator without a refresh.
+  await expect(meera.getByTestId("booking-bar").filter({ hasText: "Rahul" })).toBeVisible();
+
+  const imran = await open(browser, PHONE);
+  await login(imran, "imran");
+  await book(imran, slot);
+  await expect(imran.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
+
+  // Done when 2: both chargers are taken, so Sneha is offered another station.
+  const sneha = await open(browser, PHONE);
+  await login(sneha, "sneha");
+  await book(sneha, slot);
+  await expect(sneha.getByText("logged as unmet demand")).toBeVisible();
+  await expect(sneha.getByRole("button", { name: /Book Khalapur rest stop/ })).toBeVisible();
+  await shoot(sneha, "08-no-slot-alternative");
+
+  const unmet = meera.getByRole("list", { name: "Unmet requests" });
+  await expect(unmet.getByText("CCS2 · all full")).toBeVisible();
+  await expect(unmet.getByText(/sent to Khalapur rest stop/)).toBeVisible();
+  await expect(meera.getByTestId("booking-bar").filter({ hasText: "Imran" })).toBeVisible();
+  expect(await meera.evaluate(() => "notReloaded" in window)).toBe(true);
+
+  // A second refusal at a full station triggers the expansion alert.
+  await sneha.getByRole("button", { name: /Confirm and pay/ }).click();
+  await expect(meera.getByText("Add 2 more DC chargers")).toBeVisible();
+
+  await sneha.getByRole("button", { name: /Book Khalapur rest stop/ }).click();
+  await expect(sneha.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
+
+  await rahul.goto("/owner/bookings");
+  await expect(rahul.getByRole("button", { name: "Simulate QR scan" })).toBeVisible();
+  await rahul.getByRole("button", { name: "Show QR" }).click();
+  await shoot(rahul, "09-my-bookings");
+  // The slot is too far ahead to check in, so the API's reason is shown on the card.
+  await rahul.getByRole("button", { name: "Simulate QR scan" }).click();
+  await expect(rahul.getByText(/Check-in opens/)).toBeVisible();
+  await rahul.getByRole("button", { name: "Cancel", exact: true }).click();
+  await rahul.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(rahul.getByText("cancelled", { exact: true })).toBeVisible();
+
+  await rahul.goto("/owner/trip");
+  await rahul.getByLabel("Battery now (%)").fill("500");
+  await rahul.getByRole("button", { name: "Plan my stop" }).click();
+  await expect(rahul.getByText("Enter 1 to 100")).toBeVisible();
+  await rahul.getByLabel("Battery now (%)").fill("45");
+  await rahul.getByRole("button", { name: "Plan my stop" }).click();
+  await expect(rahul.getByRole("heading", { name: "Lonavala food plaza" })).toBeVisible();
+  await shoot(rahul, "10-trip-planner");
+  await rahul.getByRole("link", { name: /Book a slot at/ }).click();
+  await expect(rahul.getByLabel("Start time")).toHaveValue(/^\d+$/);
+
+  await meera.getByLabel("Energy needed (kWh)").fill("20");
+  await meera.getByRole("button", { name: "Start walk-in" }).click();
+  await expect(meera.getByText(/Accepted|Refused/).first()).toBeVisible();
+  await expect(meera.getByRole("heading", { name: "Today by hour" })).toBeVisible();
+  await shoot(meera, "11-operator");
+
+  await meera.getByRole("button", { name: "Report fault on L2" }).click();
+  await expect(meera.getByRole("dialog")).toBeVisible();
+  await meera.screenshot({ path: "screenshots/12-fault-dialog-1280.png" });
+  await meera.getByRole("button", { name: "Confirm fault" }).click();
+  await expect(meera.getByRole("button", { name: "Repair L2" })).toBeVisible();
+  await meera.getByRole("button", { name: "Repair L2" }).click();
+  await meera.getByRole("button", { name: "Confirm repair" }).click();
+  await expect(meera.getByRole("button", { name: "Report fault on L2" })).toBeVisible();
+
+  const arjun = await open(browser, PHONE);
+  await login(arjun, "arjun");
+  await expect(arjun).toHaveURL(/\/planner/);
+  await expect(arjun.getByRole("heading", { name: "Planner portal" })).toBeVisible();
+  await shoot(arjun, "13-planner-placeholder");
+});

@@ -1,0 +1,2012 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EVConnect API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Api V1 Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules": {
+      "get": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Booking Rules",
+        "operationId": "booking_rules_api_v1_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/stations": {
+      "get": {
+        "tags": [
+          "stations"
+        ],
+        "summary": "List Stations",
+        "operationId": "list_stations_api_v1_stations_get",
+        "parameters": [
+          {
+            "name": "near",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "lat,lng",
+              "title": "Near"
+            },
+            "description": "lat,lng"
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 500,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radius Km"
+            }
+          },
+          {
+            "name": "connector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Connector"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Connector"
+            }
+          },
+          {
+            "name": "corridor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "pune-mumbai",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corridor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StationSummary"
+                  },
+                  "title": "Response List Stations Api V1 Stations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stations/{station_id}": {
+      "get": {
+        "tags": [
+          "stations"
+        ],
+        "summary": "Get Station",
+        "operationId": "get_station_api_v1_stations__station_id__get",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargers/{charger_id}": {
+      "get": {
+        "tags": [
+          "chargers"
+        ],
+        "summary": "Get Charger",
+        "operationId": "get_charger_api_v1_chargers__charger_id__get",
+        "parameters": [
+          {
+            "name": "charger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Charger Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Create Reservation",
+        "description": "201 with a booking, or 200 with `unmet: true` and an alternative.",
+        "operationId": "create_reservation_api_v1_reservations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "No slot: logged as unmet demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reservations/me": {
+      "get": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "My Reservations",
+        "operationId": "my_reservations_api_v1_reservations_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Reservations Api V1 Reservations Me Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reservations/{reservation_id}/cancel": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_reservations__reservation_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reservation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reservation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations/{reservation_id}/check-in": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Check In",
+        "operationId": "check_in_api_v1_reservations__reservation_id__check_in_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reservation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reservation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "My Stations",
+        "operationId": "my_stations_api_v1_operator_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OperatorStationOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Stations Api V1 Operator Stations Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/dashboard": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Station Dashboard",
+        "operationId": "station_dashboard_api_v1_operator_stations__station_id__dashboard_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/walk-ins": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Start Walk In",
+        "operationId": "start_walk_in_api_v1_operator_stations__station_id__walk_ins_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkInCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkInOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/chargers/{charger_id}/fault": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Fault",
+        "operationId": "fault_api_v1_operator_chargers__charger_id__fault_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Charger Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaultOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/chargers/{charger_id}/repair": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Repair",
+        "operationId": "repair_api_v1_operator_chargers__charger_id__repair_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Charger Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaultOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ocpp/chargers": {
+      "get": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Chargers",
+        "operationId": "chargers_api_v1_ocpp_chargers_get",
+        "parameters": [
+          {
+            "name": "x-sim-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Sim-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SimCharger"
+                  },
+                  "title": "Response Chargers Api V1 Ocpp Chargers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlternativeOut": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "charger_code": {
+            "type": "string",
+            "title": "Charger Code"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "charger_id",
+          "charger_code",
+          "power_kw",
+          "distance_km"
+        ],
+        "title": "AlternativeOut"
+      },
+      "BoardCharger": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "charger_type": {
+            "$ref": "#/components/schemas/ChargerType"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "price_per_kwh": {
+            "type": "number",
+            "title": "Price Per Kwh"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChargerStatus"
+          },
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/BoardReservation"
+            },
+            "type": "array",
+            "title": "Reservations"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/BoardSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "charger_type",
+          "power_kw",
+          "connector",
+          "price_per_kwh",
+          "status",
+          "reservations",
+          "sessions"
+        ],
+        "title": "BoardCharger"
+      },
+      "BoardReservation": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReservationStatus"
+          },
+          "driver_name": {
+            "type": "string",
+            "title": "Driver Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "status",
+          "driver_name"
+        ],
+        "title": "BoardReservation"
+      },
+      "BoardSession": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "walk_in": {
+            "type": "boolean",
+            "title": "Walk In"
+          },
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "open",
+          "walk_in",
+          "energy_kwh",
+          "revenue"
+        ],
+        "title": "BoardSession"
+      },
+      "BookingResult": {
+        "properties": {
+          "unmet": {
+            "type": "boolean",
+            "title": "Unmet"
+          },
+          "reservation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReservationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unmet_request_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unmet Request Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnmetReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlternativeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "unmet"
+        ],
+        "title": "BookingResult"
+      },
+      "ChargerOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "charger_type": {
+            "$ref": "#/components/schemas/ChargerType"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "price_per_kwh": {
+            "type": "number",
+            "title": "Price Per Kwh"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChargerStatus"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "station_id",
+          "code",
+          "charger_type",
+          "power_kw",
+          "connector",
+          "price_per_kwh",
+          "status",
+          "last_seen_at"
+        ],
+        "title": "ChargerOut"
+      },
+      "ChargerStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "charging",
+          "reserved",
+          "faulty",
+          "offline"
+        ],
+        "title": "ChargerStatus"
+      },
+      "ChargerType": {
+        "type": "string",
+        "enum": [
+          "AC",
+          "DC"
+        ],
+        "title": "ChargerType"
+      },
+      "CheckIn": {
+        "properties": {
+          "qr_token": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Qr Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "qr_token"
+        ],
+        "title": "CheckIn"
+      },
+      "Connector": {
+        "type": "string",
+        "enum": [
+          "CCS2",
+          "Type 2",
+          "CHAdeMO"
+        ],
+        "title": "Connector"
+      },
+      "DashboardOut": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "day_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Day Start"
+          },
+          "day_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Day End"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/KpiOut"
+          },
+          "chargers": {
+            "items": {
+              "$ref": "#/components/schemas/BoardCharger"
+            },
+            "type": "array",
+            "title": "Chargers"
+          },
+          "hourly": {
+            "items": {
+              "$ref": "#/components/schemas/HourOut"
+            },
+            "type": "array",
+            "title": "Hourly"
+          },
+          "unmet": {
+            "items": {
+              "$ref": "#/components/schemas/UnmetOut"
+            },
+            "type": "array",
+            "title": "Unmet"
+          },
+          "expansion": {
+            "$ref": "#/components/schemas/ExpansionOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "now",
+          "day_start",
+          "day_end",
+          "kpis",
+          "chargers",
+          "hourly",
+          "unmet",
+          "expansion"
+        ],
+        "title": "DashboardOut"
+      },
+      "ExpansionOut": {
+        "properties": {
+          "suggested": {
+            "type": "boolean",
+            "title": "Suggested"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggested",
+          "reason"
+        ],
+        "title": "ExpansionOut"
+      },
+      "FaultOut": {
+        "properties": {
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChargerStatus"
+          },
+          "moved_reservation_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Moved Reservation Ids",
+            "default": []
+          },
+          "cancelled_reservation_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Cancelled Reservation Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "charger_id",
+          "status"
+        ],
+        "title": "FaultOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HourOut": {
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "title": "Hour"
+          },
+          "utilisation_pct": {
+            "type": "number",
+            "title": "Utilisation Pct"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hour",
+          "utilisation_pct",
+          "revenue"
+        ],
+        "title": "HourOut"
+      },
+      "KpiOut": {
+        "properties": {
+          "utilisation_pct": {
+            "type": "number",
+            "title": "Utilisation Pct"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "unmet_7d": {
+            "type": "integer",
+            "title": "Unmet 7D"
+          },
+          "peak_occupancy_pct": {
+            "type": "number",
+            "title": "Peak Occupancy Pct"
+          },
+          "peak_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "utilisation_pct",
+          "revenue",
+          "unmet_7d",
+          "peak_occupancy_pct",
+          "peak_at"
+        ],
+        "title": "KpiOut"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "OperatorStationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "charger_count": {
+            "type": "integer",
+            "title": "Charger Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "charger_count"
+        ],
+        "title": "OperatorStationOut"
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "held",
+          "refunded",
+          "kept"
+        ],
+        "title": "PaymentStatus"
+      },
+      "RejectionOut": {
+        "properties": {
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "charger_code": {
+            "type": "string",
+            "title": "Charger Code"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charger_id",
+          "charger_code",
+          "reason"
+        ],
+        "title": "RejectionOut"
+      },
+      "ReservationCreate": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "slot_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "connector",
+          "slot_start"
+        ],
+        "title": "ReservationCreate"
+      },
+      "ReservationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "charger_code": {
+            "type": "string",
+            "title": "Charger Code"
+          },
+          "slot_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot Start"
+          },
+          "slot_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot End"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReservationStatus"
+          },
+          "deposit_amount": {
+            "type": "number",
+            "title": "Deposit Amount"
+          },
+          "deposit_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qr_token": {
+            "type": "string",
+            "title": "Qr Token"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "station_id",
+          "station_name",
+          "charger_id",
+          "charger_code",
+          "slot_start",
+          "slot_end",
+          "status",
+          "deposit_amount",
+          "deposit_status",
+          "qr_token",
+          "created_at"
+        ],
+        "title": "ReservationOut"
+      },
+      "ReservationStatus": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "checked_in",
+          "completed",
+          "expired",
+          "cancelled"
+        ],
+        "title": "ReservationStatus"
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "driver",
+          "operator",
+          "planner",
+          "admin"
+        ],
+        "title": "Role"
+      },
+      "RulesOut": {
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "title": "Slot Minutes"
+          },
+          "slot_alignment_minutes": {
+            "type": "integer",
+            "title": "Slot Alignment Minutes"
+          },
+          "min_lead_minutes": {
+            "type": "integer",
+            "title": "Min Lead Minutes"
+          },
+          "max_lead_minutes": {
+            "type": "integer",
+            "title": "Max Lead Minutes"
+          },
+          "deposit_amount": {
+            "type": "number",
+            "title": "Deposit Amount"
+          },
+          "grace_minutes": {
+            "type": "integer",
+            "title": "Grace Minutes"
+          },
+          "checkin_opens_before_minutes": {
+            "type": "integer",
+            "title": "Checkin Opens Before Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "now",
+          "slot_minutes",
+          "slot_alignment_minutes",
+          "min_lead_minutes",
+          "max_lead_minutes",
+          "deposit_amount",
+          "grace_minutes",
+          "checkin_opens_before_minutes"
+        ],
+        "title": "RulesOut"
+      },
+      "SimCharger": {
+        "properties": {
+          "ocpp_id": {
+            "type": "string",
+            "title": "Ocpp Id"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ocpp_id",
+          "power_kw"
+        ],
+        "title": "SimCharger"
+      },
+      "StationDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "operator_id": {
+            "type": "integer",
+            "title": "Operator Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "corridor_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corridor Km"
+          },
+          "amenities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Amenities"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "charger_count": {
+            "type": "integer",
+            "title": "Charger Count"
+          },
+          "free_charger_count": {
+            "type": "integer",
+            "title": "Free Charger Count"
+          },
+          "chargers": {
+            "items": {
+              "$ref": "#/components/schemas/ChargerOut"
+            },
+            "type": "array",
+            "title": "Chargers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "operator_id",
+          "name",
+          "short_name",
+          "address",
+          "lat",
+          "lng",
+          "corridor_km",
+          "amenities",
+          "distance_km",
+          "charger_count",
+          "free_charger_count",
+          "chargers"
+        ],
+        "title": "StationDetail"
+      },
+      "StationSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "operator_id": {
+            "type": "integer",
+            "title": "Operator Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "corridor_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corridor Km"
+          },
+          "amenities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Amenities"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "charger_count": {
+            "type": "integer",
+            "title": "Charger Count"
+          },
+          "free_charger_count": {
+            "type": "integer",
+            "title": "Free Charger Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "operator_id",
+          "name",
+          "short_name",
+          "address",
+          "lat",
+          "lng",
+          "corridor_km",
+          "amenities",
+          "distance_km",
+          "charger_count",
+          "free_charger_count"
+        ],
+        "title": "StationSummary"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "TokenResponse"
+      },
+      "UnmetOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "slot_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot Start"
+          },
+          "slot_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot End"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UnmetReason"
+          },
+          "suggested_station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Station Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "slot_start",
+          "slot_end",
+          "connector",
+          "reason",
+          "suggested_station_name"
+        ],
+        "title": "UnmetOut"
+      },
+      "UnmetReason": {
+        "type": "string",
+        "enum": [
+          "all_full",
+          "none_compatible",
+          "charger_faulty"
+        ],
+        "title": "UnmetReason"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role"
+        ],
+        "title": "UserOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WalkInCreate": {
+        "properties": {
+          "energy_kwh": {
+            "type": "number",
+            "maximum": 200.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Energy Kwh"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          }
+        },
+        "type": "object",
+        "required": [
+          "energy_kwh",
+          "connector"
+        ],
+        "title": "WalkInCreate"
+      },
+      "WalkInOut": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "charger_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charger Id"
+          },
+          "charger_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charger Code"
+          },
+          "predicted_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Minutes"
+          },
+          "predicted_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted End"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/RejectionOut"
+            },
+            "type": "array",
+            "title": "Rejected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "rejected"
+        ],
+        "title": "WalkInOut"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

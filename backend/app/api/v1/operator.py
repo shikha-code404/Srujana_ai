@@ -9,7 +9,8 @@ from app.models import Charger, Station, User
 from app.models.enums import Role
 from app.repositories import operators as operators_repo
 from app.schemas.booking import FaultOut, RejectionOut, WalkInCreate, WalkInOut
-from app.services import booking, events, faults, walkin
+from app.schemas.dashboard import DashboardOut, OperatorStationOut
+from app.services import booking, dashboard, events, faults, walkin
 
 router = APIRouter()
 
@@ -31,6 +32,21 @@ def _own_charger(db, user: User, charger_id: int) -> Charger:
         raise HTTPException(404, "Charger not found")
     _own_station(db, user, charger.station_id)
     return charger
+
+
+@router.get("/stations", response_model=list[OperatorStationOut])
+def my_stations(db: DbSession, user: OperatorUser) -> list[OperatorStationOut]:
+    return [
+        OperatorStationOut(
+            id=s.id, name=s.name, short_name=s.short_name, charger_count=len(s.chargers)
+        )
+        for s in operators_repo.stations_for(db, user.id)
+    ]
+
+
+@router.get("/stations/{station_id}/dashboard", response_model=DashboardOut)
+def station_dashboard(station_id: int, db: DbSession, user: OperatorUser) -> DashboardOut:
+    return dashboard.build(db, _own_station(db, user, station_id))
 
 
 @router.post("/stations/{station_id}/walk-ins", response_model=WalkInOut)

@@ -13,21 +13,26 @@ const sections = [
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 p-8">
-      <h1 className="text-3xl font-bold">EVConnect</h1>
-      <p className="mt-1 text-gray-600">EV charging platform — Pune pilot</p>
-      <div className="mt-4">
+    <main className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-8">
+      <h1 className="text-3xl">EVConnect</h1>
+      <p className="mt-1 text-muted-foreground">
+        EV charging platform — Pune pilot, proof of concept with sample data
+      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <BackendStatus />
+        <Link href="/login" className="rounded-lg bg-foreground px-4 py-2 text-sm text-background">
+          Log in
+        </Link>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {sections.map((s) => (
           <Link
             key={s.href}
             href={s.href}
-            className="rounded-lg border border-gray-300 p-5 transition hover:border-gray-500 hover:shadow"
+            className="rounded-xl border p-5 transition hover:border-foreground hover:bg-mint/30"
           >
-            <h2 className="text-lg font-semibold">{s.title}</h2>
-            <p className="mt-2 text-sm text-gray-600">{s.desc}</p>
+            <h2 className="text-lg">{s.title}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{s.desc}</p>
           </Link>
         ))}
       </div>

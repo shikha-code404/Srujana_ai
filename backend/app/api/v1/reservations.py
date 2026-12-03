@@ -51,7 +51,12 @@ def _run(db, action):
     return result
 
 
-@router.post("", response_model=BookingResult, status_code=201)
+@router.post(
+    "",
+    response_model=BookingResult,
+    status_code=201,
+    responses={200: {"model": BookingResult, "description": "No slot: logged as unmet demand"}},
+)
 def create_reservation(
     body: ReservationCreate, db: DbSession, user: Driver, response: Response
 ) -> BookingResult:

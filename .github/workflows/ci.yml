@@ -64,6 +64,10 @@ jobs:
           python -m app.seed
       - name: Models match migrations
         run: alembic check
+      - name: Committed OpenAPI schema is current
+        run: |
+          python -m app.export_openapi
+          git diff --exit-code ../frontend/lib/api/openapi.json
       - name: Booking scenario (Pune to Mumbai)
         run: |
           set -o pipefail
@@ -132,4 +136,69 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - name: Generated API types are current
+        run: |
+          npm run api:types
+          git diff --exit-code lib/api/schema.d.ts
       - run: npm run build
+      - run: npm run typecheck
+
+  e2e:
+    # The owner and operator story in a real browser, against the full stack and simulator.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Throwaway local secrets
+        run: |
+          cp backend/.env.example backend/.env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" backend/.env
+          token=$(openssl rand -hex 32)
+          sed -i "s/^SIM_TOKEN=.*/SIM_TOKEN=$token/" backend/.env
+          echo "SIM_TOKEN=$token" > simulator/.env
+      - run: docker compose up -d --build --wait
+      - name: Wait for every charger to connect
+        run: |
+          total=$(docker compose exec -T db psql -U evconnect -tAc "select count(*) from chargers")
+          for attempt in $(seq 1 30); do
+            online=$(docker compose exec -T db psql -U evconnect -tAc \
+              "select count(*) from chargers where status <> 'offline' and last_seen_at is not null")
+            [ "$online" -eq "$total" ] && exit 0
+            sleep 3
+          done
+          exit 1
+      - name: Build and start the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          nohup npm start > /tmp/frontend.log 2>&1 &
+          curl --silent --fail --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:3000/
+          npx playwright install --with-deps chromium
+      - name: Browser story and screenshots
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          npm run e2e 2>&1 | tee /tmp/e2e.log
+      - name: Browser report
+        if: always()
+        run: |
+          level=notice; grep -qE "[0-9]+ failed" /tmp/e2e.log 2>/dev/null && level=error
+          python3 .github/annotate.py $level e2e /tmp/e2e.log
+      - name: Backend errors
+        if: failure()
+        run: |
+          docker compose logs backend | grep -E -A3 "ERROR|Traceback" | tail -40 > /tmp/errors.log || true
+          python3 .github/annotate.py error backend /tmp/errors.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-and-traces
+          path: |
+            frontend/screenshots
+            frontend/test-results
+          if-no-files-found: ignore

@@ -1,28 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getHealth, type HealthResponse } from "@/lib/api";
+import { useAsync } from "@/hooks/useAsync";
+import { api, unwrap } from "@/lib/api";
 
 export default function BackendStatus() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    getHealth()
-      .then(setHealth)
-      .catch(() => setFailed(true));
-  }, []);
-
-  const loading = !health && !failed;
-  const ok = health?.status === "ok";
-  const color = loading ? "bg-gray-400" : ok ? "bg-green-500" : "bg-red-500";
+  const { data, error, loading } = useAsync("health", () => unwrap(api.GET("/api/v1/health")));
+  const ok = data?.status === "ok";
+  const color = loading ? "bg-gray-400" : ok ? "bg-mint-deep" : "bg-danger";
   const label = loading
     ? "Checking backend…"
-    : failed
+    : error
       ? "Backend unreachable"
       : ok
         ? "Backend healthy"
-        : `Backend degraded (db: ${health?.db}, redis: ${health?.redis})`;
+        : `Backend degraded (db: ${data?.db}, redis: ${data?.redis})`;
 
   return (
     <div className="flex items-center gap-2 text-sm">

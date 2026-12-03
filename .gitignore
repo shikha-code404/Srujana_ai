@@ -12,6 +12,9 @@ node_modules/
 .next/
 out/
 npm-debug.log*
+frontend/screenshots/
+frontend/test-results/
+frontend/playwright-report/
 
 # Env files (keep examples)
 .env

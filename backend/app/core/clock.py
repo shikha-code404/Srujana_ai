@@ -25,7 +25,8 @@ _provider: Callable[[], datetime] = real_now
 
 
 def now() -> datetime:
-    return _provider()
+    """Always UTC, whatever zone the provider uses."""
+    return _provider().astimezone(UTC)
 
 
 def set_provider(provider: Callable[[], datetime]) -> None:
