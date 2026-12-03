@@ -1,26 +1,37 @@
-"""/ws/live: forwards Redis events to browsers, optionally for one station."""
+"""/ws/live forwards live events to browsers, optionally for one station."""
 
 import asyncio
 import contextlib
 import json
 import logging
+from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from redis.exceptions import RedisError
 
 from app.core.config import get_settings
-from app.services.events import CHANNEL
+from app.services.events import CHANNEL, subscribe_local
 
 log = logging.getLogger(__name__)
 router = APIRouter()
 
 
-async def _forward(websocket: WebSocket, pubsub, station_id: int | None) -> None:
+async def _redis_events(pubsub) -> AsyncIterator[dict]:
     async for item in pubsub.listen():
-        if item["type"] != "message":
-            continue
-        event = json.loads(item["data"])
+        if item["type"] == "message":
+            yield json.loads(item["data"])
+
+
+async def _local_events(queue: asyncio.Queue) -> AsyncIterator[dict]:
+    while True:
+        yield await queue.get()
+
+
+async def _forward(
+    websocket: WebSocket, events: AsyncIterator[dict], station_id: int | None
+) -> None:
+    async for event in events:
         if station_id is None or event.get("station_id") == station_id:
             await websocket.send_json(event)
 
@@ -31,25 +42,39 @@ async def _until_closed(websocket: WebSocket) -> None:
             await websocket.receive_text()
 
 
+async def _stream(
+    websocket: WebSocket, events: AsyncIterator[dict], station_id: int | None
+) -> None:
+    await websocket.accept()
+    tasks = [
+        asyncio.create_task(_forward(websocket, events, station_id)),
+        asyncio.create_task(_until_closed(websocket)),
+    ]
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            task.result()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 @router.websocket("/ws/live")
 async def live(websocket: WebSocket, station_id: int | None = None) -> None:
-    client = aioredis.from_url(get_settings().REDIS_URL, socket_connect_timeout=2)
+    url = get_settings().REDIS_URL
+    if not url:
+        with subscribe_local() as queue:
+            await _stream(websocket, _local_events(queue), station_id)
+        return
+
+    client = aioredis.from_url(url, socket_connect_timeout=2)
     try:
         async with client.pubsub() as pubsub:
             await pubsub.subscribe(CHANNEL)
-            await websocket.accept()
-            tasks = [
-                asyncio.create_task(_forward(websocket, pubsub, station_id)),
-                asyncio.create_task(_until_closed(websocket)),
-            ]
-            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-            for task in pending:
-                task.cancel()
-            await asyncio.gather(*pending, return_exceptions=True)
-            for task in done:
-                task.result()
-    except WebSocketDisconnect:
-        pass
+            await _stream(websocket, _redis_events(pubsub), station_id)
     except RedisError as exc:
         log.warning("live feed unavailable: %s", exc)
         with contextlib.suppress(RuntimeError):

@@ -5,12 +5,13 @@ from dataclasses import asdict
 from datetime import date, timedelta
 
 import h3
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import clock
 from app.core.pilot import (
     BACKTEST_MONTHS,
+    COMBINED_REGISTRATION_RTO,
     REGISTRATION_DISTRICT,
     REGISTRATION_RTOS,
     REGISTRATION_STATE,
@@ -85,49 +86,46 @@ _SITE_SIGNALS = text("""
 
 
 def registration_series(db: Session) -> list[ForecastSeries]:
-    sample = EvRegistration.rto_code == SAMPLE_RTO
     records = db.execute(
         select(
-            EvRegistration.district,
             EvRegistration.vehicle_class,
-            sample.label("sample"),
+            EvRegistration.rto_code,
             EvRegistration.month,
-            func.sum(EvRegistration.count),
+            EvRegistration.count,
         )
         .where(
             EvRegistration.state == REGISTRATION_STATE,
             EvRegistration.district == REGISTRATION_DISTRICT,
-            EvRegistration.rto_code.in_((*REGISTRATION_RTOS, SAMPLE_RTO)),
+            EvRegistration.rto_code.in_(
+                (*REGISTRATION_RTOS, COMBINED_REGISTRATION_RTO, SAMPLE_RTO)
+            ),
             EvRegistration.vehicle_class != "other",
         )
-        .group_by(
-            EvRegistration.district, EvRegistration.vehicle_class, sample, EvRegistration.month
-        )
-        .having(
-            or_(
-                sample, func.count(func.distinct(EvRegistration.rto_code)) == len(REGISTRATION_RTOS)
-            )
-        )
-        .order_by(EvRegistration.district, EvRegistration.vehicle_class, EvRegistration.month)
+        .order_by(EvRegistration.vehicle_class, EvRegistration.month)
     )
-    histories: dict[tuple[str, VehicleClass], dict[bool, dict[date, int]]] = defaultdict(dict)
-    for district, vehicle, is_sample, month, count in records:
-        histories[district, vehicle].setdefault(is_sample, {})[month] = count
+    histories: dict[VehicleClass, dict[str, dict[date, int]]] = defaultdict(dict)
+    for vehicle, rto, month, count in records:
+        histories[vehicle].setdefault(rto, {})[month] = count
 
     results = []
-    for (district, vehicle), inputs in histories.items():
-        is_sample = not BACKTEST_MONTHS.issubset(inputs.get(False, {}))
-        if is_sample not in inputs:
+    for vehicle, inputs in histories.items():
+        pune, pimpri = (inputs.get(rto, {}) for rto in REGISTRATION_RTOS)
+        individual = {month: pune[month] + pimpri[month] for month in pune.keys() & pimpri.keys()}
+        combined = inputs.get(COMBINED_REGISTRATION_RTO, {})
+        verified = [series for series in (individual, combined) if BACKTEST_MONTHS.issubset(series)]
+        is_sample = not verified
+        history = max(verified, key=max) if verified else inputs.get(SAMPLE_RTO, {})
+        if not history:
             continue
-        history = inputs[is_sample]
         validation = backtest_2025(history)
         results.append(
             ForecastSeries(
-                district=district,
+                district=REGISTRATION_DISTRICT,
                 vehicle_class=vehicle,
                 sample=is_sample,
                 history=[
-                    RegistrationPoint(month=month, count=count) for month, count in history.items()
+                    RegistrationPoint(month=month, count=count)
+                    for month, count in sorted(history.items())
                 ],
                 forecast=[ForecastPoint(**asdict(point)) for point in forecast(history)],
                 backtest_mae=validation[0] if validation else None,

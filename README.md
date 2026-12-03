@@ -8,6 +8,8 @@ EV charging platform, Pune pilot (PoC). Three modules share one backend:
 
 Chargers are simulated over OCPP in the PoC. The owner, operator and planner apps use the same booking and charger data. The planner forecasts and site inputs use sample data until the pilot data is loaded.
 
+See the [implementation handoff](docs/implementation.md) for finished work, the UI and map redesign, and remaining PoC functionality. [Repository instructions for contributors and coding agents](docs/AGENTS.md).
+
 ## Prerequisites
 
 - Docker Desktop (running)
@@ -20,7 +22,7 @@ Chargers are simulated over OCPP in the PoC. The owner, operator and planner app
 # 1. Setup (venv, deps, .env files, JWT secret). Re-run after pulling new dependencies.
 .\scripts\setup.ps1
 
-# 2. Start database, Redis, backend (hot reload; migrates and seeds itself) and charger simulator
+# 2. Start the backend and simulator using backend/.env
 .\scripts\up.ps1
 
 # 3. Check the backend
@@ -31,8 +33,7 @@ cd frontend
 npm run dev        # http://localhost:3000
 ```
 
-Expected health response: `{"status":"ok","db":"ok","postgis":"3.4 ...","redis":"ok"}`.
-If a dependency is down, `status` is `degraded` and that field is `error`.
+The Supabase startup runs the backend and simulator without local PostgreSQL or Redis. The standard Docker development stack uses its own disposable services. The health endpoint reports `status: ok` when PostgreSQL is healthy and Redis is healthy or disabled. See [the Supabase setup](docs/supabase.md#run-locally-against-supabase).
 
 ## The web app
 
@@ -186,7 +187,7 @@ frontend/    Next.js App Router + Tailwind + shadcn/ui (owner, operator, planner
 ml/          notebooks + src (forecast, scoring, backtest) - empty for now
 simulator/   OCPP 1.6J charger simulator (one per seeded charger)
 data/        raw/ and processed/ (gitignored, .gitkeep only)
-docs/        PRD notes
+docs/        PRD, implementation handoff, agent instructions, demo and deployment notes
 scripts/     PowerShell helpers (setup, up, demo, test)
 ```
 
@@ -194,7 +195,7 @@ Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, 
 
 ## Planner data and deployment
 
-- Normalize monthly EV-only counts from the [VAHAN public report](https://analytics.parivahan.gov.in/analytics/vahanpublicreport) to a UTF-8 CSV with `state,district,rto_code,month,vehicle_class,count`. Include `Maharashtra,Pune` and only `MH12` and `MH14`. Each vehicle class you import needs both RTOs for every month of 2021–2025. From `backend/` run `python -m app.import_registrations <csv> --check` before applying the same command without `--check`. Re-importing updates counts. Complete source data supersedes the synthetic series for the matching vehicle class.
+- Normalize monthly EV-only counts from the [VAHAN public report](https://analytics.parivahan.gov.in/analytics/vahanpublicreport) to a UTF-8 CSV with `state,district,rto_code,month,vehicle_class,count`. Use `Maharashtra,Pune` and separate rows for `MH12` and `MH14`, or use `MH12+MH14` for a report combining exactly those two offices. Each imported class needs coverage for every month of 2023–2025. Include only completed months. From `backend/` run `python -m app.import_registrations <csv> --check` before applying the same command without `--check`. The planner uses the freshest complete source per class, preferring individual RTO counts when coverage ends in the same month.
 - Validate the site picks with a separate set of geocoded chargers with confirmed 2025 opening dates. The [Bureau of Energy Efficiency inventory](https://beeindia.gov.in/show_content.php?lang=1&level=2&lid=67&ls_id=345) includes a 2025 snapshot. Opening dates still need to be verified before calculating the share captured by the model's top picks.
 - The forecast uses the median year-over-year monthly change, preserving the last year's monthly pattern. Its range uses historical variation in those changes. The illustrative payback assumes ₹12 lakh per 60 kW bay, ₹7/kWh net margin and 90–180 kWh/day sold per bay. The planner uses measured walk-in time from arrival to session start when available and shows booked-session start delay separately. Traffic and accessibility are sample inputs.
 - See [Pune PoC presentation](docs/presentation.md) for the demo sequence and historical backtest inputs, and [Supabase and private pilot deployment](docs/supabase.md) for the runtime requirements.

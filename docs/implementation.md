@@ -1,0 +1,63 @@
+# EVConnect implementation and teammate handoff
+
+Status as of 3 December 2026. Start from the current `evconnect/pune-pilot` work, which builds on `stage-4` and includes the planner. Confirm you have the latest VAHAN importer changes from the working tree before branching. See the [PRD](PRD.md), [engineering instructions](AGENTS.md), and [demo walkthrough](presentation.md).
+
+The PoC should let a reviewer see a driver booking arrive on the operator’s timeline, a refused booking raise the measured demand for that area, and the planner surface the resulting change on the map and in the site rankings.
+
+## Finished tasks
+
+| Area | Implemented and verified status |
+| --- | --- |
+| Stack and access | FastAPI, Next.js, PostgreSQL/PostGIS, Redis, Alembic, Docker Compose, demo seed, and role-based login. The frontend stores the JWT in an HTTP-only cookie and proxies authenticated API requests. |
+| Driver | Nearby and corridor station search, list and map, connector and power filters, station detail and live availability, reservation with a test or mock deposit, QR check-in, cancellation, booking history, and a basic trip planner. Full or incompatible requests are logged as unmet demand and can return an alternative station. |
+| Booking and simulator | Database-level overlap protection, booking expiry, deposit handling, OCPP 1.6J simulated chargers, and live WebSocket events. |
+| Operator | Station switcher, charger onboarding, live timeline, utilisation and revenue KPIs, walk-in queue with measured waiting times, fault and repair controls, unmet-request list, and expansion alert. |
+| Planner | Twenty-four-month registration forecast and range, 2025 registration backtest, filterable charger map, H3 candidate cells, ranked site recommendations, and indicative capacity and payback. Unmet requests, utilisation and wait signals affect the score. The map already has station markers and basic popups. |
+| Real registration data | The local database contains 47 complete months of VAHAN electric motor-car registrations for MH12 and MH14 combined, January 2023 through November 2026. Chrome confirmed that the local planner uses this series for 4W. The 2025 holdout mean absolute error is 256.6 registrations per month versus 280.8 with the previous year’s monthly counts. December 2026 was partial and excluded. The 2W and 3W series use sample data. |
+| Demo and checks | The local browser walkthrough has exercised the booking, operator and planner feedback loop against the full stack. The GitHub browser workflow now separates dependency installation, frontend build, Chrome check and Playwright. Confirm a green remote run on the final handoff commit before merging. |
+| Hosted database | The Tokyo Supabase project serves the running pilot's demo accounts, stations, chargers, bookings and VAHAN history. The API, frontend and simulator currently run on the development machine. A shareable pilot still needs protected hosted runtimes. [Deployment notes](supabase.md) |
+
+## Phase 1 — Backend and planner map
+
+**Owner: teammate.** Build the planner map flow using the current layout and Leaflet/OpenStreetMap. Confirm which fields the preview, details and layers need, then connect the map to the backend. Use the seeded pilot data for this first pass while verified site data is collected.
+
+- [ ] **Map API data.** Start with [the analytics routes](../backend/app/api/v1/analytics.py) and [response schemas](../backend/app/schemas/analytics.py). They already provide station positions and charger inventory, plus candidate boundaries, demand, utilisation and wait data. Expose any missing fields through role-checked APIs. Useful additions include a score breakdown, traffic and accessibility inputs, and planner-side station availability if the detail view needs it. Keep demand aggregated by H3 cell and use the existing seven-day metrics for the first pass.
+- [ ] **Planner heat and demand layers.** Add controls for charger pins, observed demand and site opportunity. Colour H3 cells by recent unmet CCS2 requests for the demand layer, and by the composite recommendation score for the site opportunity layer. Keep the scales separate, show the metric and time window in each legend, and distinguish zero from unavailable data. Show the Pune 4W registration outlook alongside the map at its combined RTO granularity.
+- [ ] **Location pins and selection.** Use distinct markers for existing charging stations and candidate sites. Selecting a pin, cell or result row selects the same item on the map and in the list. Keep the selected location and map view when opening or closing its details. Preserve connector and power filters for existing stations.
+- [ ] **Quick summary.** Clicking a station shows its name, charger count, connectors and maximum power. Show live availability where the API supplies it. Clicking a candidate shows its label, score, recent unmet requests and nearby fast-charger count. Both previews include a clearly labelled **View full details** action.
+- [ ] **Full details.** Station details show the charger inventory and role-appropriate actions. Candidate details show the score and its drivers, the demand window, utilisation, measured walk-in wait where available, forecast provenance, recommended charger size and the payback assumptions. Keep the map or results easy to return to.
+- [ ] **End-to-end checkpoint.** Fill a Lonavala slot, then submit a request that cannot be served. With the planner open, verify that the demand layer and site ranking update without a manual refresh, and that the selected item stays open. Check that station and candidate pins each open the correct summary and full details.
+
+## Phase 2 — UI and UX overhaul
+
+**Owner: teammate.** Once the map passes the end-to-end checkpoint, use the working planner view as the foundation for the broader redesign.
+
+- [ ] **Shared visual design.** Update navigation, typography, spacing, colour, status labels and loading, error and empty states. Make the driver view quick to use on a phone, the operator view easy to scan during live activity, and the planner map the primary workspace.
+- [ ] **Responsive map details.** Refine the pin preview and detail flow with a side panel on desktop and a bottom sheet or dedicated screen on mobile. Keep map position, selection and filters when users return from details.
+- [ ] **Driver and operator views.** Bring the same pin-to-preview-to-details flow to driver search, with distance and availability in the preview and booking through the existing station page. Redesign the operator around the live station timeline, actionable walk-in queue and unmet-demand summary. Keep booking, QR check-in, fault handling and role permissions intact.
+- [ ] **Interaction checks.** Verify station and candidate selection on desktop and mobile, including details, back navigation and filter state. Provide a keyboard-accessible list for the same places and use labels or symbols alongside colour. Check empty and unavailable layers and rerun the Phase 1 live-update checkpoint.
+
+## Remaining functionality and data work
+
+### PoC priorities
+
+- [ ] **Verified charger inventory and coverage.** Bring in and deduplicate public charger locations for Pune and the corridor with coordinates, connector, power, source and snapshot date. Track those records independently from bookable, simulated stations. Record the provenance for traffic and accessibility features or mark them as sample inputs. [Backtest inputs](presentation.md#real-data-backtest)
+- [ ] **2025 site backtest.** Assemble the candidate features as of the end of 2024 and independently verify which public fast-charging stations opened in 2025. Run `app.demo.backtest_sites` and report the number and share of openings in the top-ranked H3 cells. The VAHAN registration holdout is already available. A charger snapshot on its own cannot establish a 2025 opening date. [Backtest procedure](presentation.md#real-data-backtest)
+- [ ] **Repeatable pilot data import.** Make the normalized VAHAN input and its export date and filters available through the team’s data handoff. The local extract is gitignored. Keep the real-data intake limited to MH12 and MH14 and use only completed months. If real 2W or 3W forecasts are needed for the pitch, obtain the matching reports for those classes and validate them before import. [Importer instructions](../README.md#planner-data-and-deployment)
+- [ ] **Release and rehearsal.** Run the full booking → operator → demand map flow against a disposable stack with the simulator and run GitHub CI on the final commit. Confirm a full Lonavala slot sends the next driver to Khalapur, records unmet demand, and raises Lonavala’s recommendation while the planner is open. Review the redesigned flow with at least one operator or EV owner. Open the merge PR when the handoff is ready, then deploy a private pilot with the required runtimes and a protected live feed. [Browser test](../frontend/e2e/demo.spec.ts) · [Private deployment](supabase.md)
+
+### Further PRD functionality
+
+- [ ] **Planner.** Add a corridor gap finder using verified fast-charger locations and route distance. Add downloadable area and corridor reports after the PoC.
+- [ ] **Driver.** Add moving an existing booking, delay-based suggestions, and user-facing charging time and cost estimates. The booking system already suggests an alternative after a refused request. A charger fault still needs the separate flow for moving an existing reservation and notifying the driver.
+- [ ] **Operator and booking.** Add driver-facing fault notifications and operator-configurable booking rules. Validate early-use session duration against representative sessions and available battery data. The current estimate uses requested energy and charger power. If the presentation requires a payment-provider checkout, implement the test-mode checkout and verify deposit refunds. The repeatable PoC uses mock payments.
+
+## Where to start in the code
+
+| Area | Entry points |
+| --- | --- |
+| Planner map and forecast | [Planner page](../frontend/app/planner/page.tsx), [PlannerMap](../frontend/components/planner/PlannerMap.tsx), [ForecastChart](../frontend/components/planner/ForecastChart.tsx) |
+| Driver search and station views | [Driver page](../frontend/app/owner/page.tsx), [StationMap](../frontend/components/StationMap.tsx), [booking panel](../frontend/components/owner/BookingPanel.tsx) |
+| Operator dashboard | [Operator page](../frontend/app/operator/page.tsx), [operator components](../frontend/components/operator) |
+| Demand and site scores | [Planner service](../backend/app/services/planner.py), [analytics routes](../backend/app/api/v1/analytics.py), [live update hook](../frontend/hooks/useLiveStation.ts) |
+| Verification | [Playwright story](../frontend/e2e/demo.spec.ts), [CI workflow](../.github/workflows/ci.yml), [agent checks](AGENTS.md#checks-before-handoff) |

@@ -1,4 +1,4 @@
-"""/ws/live against a real Redis; skipped where there is none (CI always has one)."""
+"""Test both transports used by /ws/live."""
 
 import json
 import os
@@ -7,8 +7,9 @@ import pytest
 import redis
 from fastapi.testclient import TestClient
 
+from app.core.config import get_settings
 from app.main import app
-from app.services.events import CHANNEL
+from app.services.events import CHANNEL, publish
 
 
 @pytest.fixture
@@ -31,3 +32,13 @@ def test_live_feed_forwards_only_the_requested_station(broker):
             )
 
         assert ws.receive_json()["station_id"] == 5
+
+
+def test_live_feed_works_without_redis(monkeypatch):
+    monkeypatch.setattr(get_settings(), "REDIS_URL", None)
+    with TestClient(app).websocket_connect("/ws/live?station_id=5") as ws:
+        for station_id in (4, 5):
+            publish({"type": "charger_status", "station_id": station_id})
+
+        assert ws.receive_json() == {"type": "charger_status", "station_id": 5}
+    assert TestClient(app).get("/api/v1/health").json()["redis"] == "disabled"

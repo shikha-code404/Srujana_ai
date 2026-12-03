@@ -15,7 +15,7 @@ For the fixed-time rehearsal, run `python -m app.demo.scenario` from `backend/` 
 
 ## Real-data backtest
 
-Use monthly VAHAN counts for MH12 and MH14 only. Training uses observations through 2024 and holds 2025 out. The detailed public report requires a CAPTCHA before download. Keep the official report date, fuel filters, vehicle classes and provenance with the extract. The current pilot has a synthetic baseline while the complete real registration series and dated openings are pending. [VAHAN public report](https://analytics.parivahan.gov.in/analytics/vahanpublicreport)
+Use monthly VAHAN counts for MH12 and MH14 only. Training uses observations through 2024 and holds 2025 out. The detailed public report requires a CAPTCHA before download. Keep the official report date, fuel filters, vehicle classes and provenance with the extract. A freshly seeded pilot uses synthetic registration counts until a complete source series is imported. Site validation separately needs verified opening dates. [VAHAN public report](https://analytics.parivahan.gov.in/analytics/vahanpublicreport)
 
 For historical site validation, keep the candidate cells and their features as they were at the end of 2024. Use one H3 resolution throughout. Prepare the opening list independently with one record per verified new public fast-charging station in the same pilot geography. A location snapshot establishes that a charger existed by the snapshot date. Count an opening only with evidence of the year it started operating. [BEE charging inventory](https://beeindia.gov.in/show_content.php?lang=1&level=2&lid=67&ls_id=345)
 

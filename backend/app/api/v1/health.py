@@ -23,10 +23,11 @@ def check_db() -> tuple[str, str]:
 
 
 def check_redis() -> str:
+    url = get_settings().REDIS_URL
+    if not url:
+        return "disabled"
     try:
-        client = redis.Redis.from_url(
-            get_settings().REDIS_URL, socket_connect_timeout=2, socket_timeout=2
-        )
+        client = redis.Redis.from_url(url, socket_connect_timeout=2, socket_timeout=2)
         return "ok" if client.ping() else "error"
     except Exception as exc:
         log.warning("redis health check failed: %s", exc)
@@ -38,7 +39,7 @@ def health() -> dict[str, str]:
     db, postgis = check_db()
     redis_status = check_redis()
     return {
-        "status": "ok" if db == "ok" and redis_status == "ok" else "degraded",
+        "status": "ok" if db == "ok" and redis_status in {"ok", "disabled"} else "degraded",
         "db": db,
         "postgis": postgis,
         "redis": redis_status,

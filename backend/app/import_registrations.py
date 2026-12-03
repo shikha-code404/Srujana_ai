@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.core.pilot import (
     BACKTEST_MONTHS,
+    COMBINED_REGISTRATION_RTO,
     REGISTRATION_DISTRICT,
     REGISTRATION_RTOS,
     REGISTRATION_STATE,
@@ -38,8 +39,8 @@ def read_registrations(path: Path) -> list[dict]:
                 if (state, district) != (
                     REGISTRATION_STATE,
                     REGISTRATION_DISTRICT,
-                ) or rto not in REGISTRATION_RTOS:
-                    raise ValueError("expected Maharashtra, Pune and RTO MH12 or MH14")
+                ) or rto not in (*REGISTRATION_RTOS, COMBINED_REGISTRATION_RTO):
+                    raise ValueError("expected Maharashtra, Pune and RTO MH12 or MH14 or MH12+MH14")
                 if (
                     month.day != 1
                     or not 0 <= count <= 2_147_483_647
@@ -58,17 +59,21 @@ def read_registrations(path: Path) -> list[dict]:
     if not records:
         raise ValueError("The CSV has no monthly counts")
     for vehicle in sorted({row["vehicle_class"] for row in records}):
-        for rto in REGISTRATION_RTOS:
-            months = {
-                row["month"]
-                for row in records
-                if row["vehicle_class"] == vehicle and row["rto_code"] == rto
-            }
-            missing = BACKTEST_MONTHS - months
+        months_by_rto: dict[str, set[date]] = {}
+        for row in records:
+            if row["vehicle_class"] == vehicle:
+                months_by_rto.setdefault(row["rto_code"], set()).add(row["month"])
+        required_rtos = REGISTRATION_RTOS
+        if COMBINED_REGISTRATION_RTO in months_by_rto:
+            if len(months_by_rto) > 1:
+                raise ValueError(f"{vehicle} mixes combined and individual RTO counts")
+            required_rtos = (COMBINED_REGISTRATION_RTO,)
+        for rto in required_rtos:
+            missing = BACKTEST_MONTHS - months_by_rto.get(rto, set())
             if missing:
                 raise ValueError(
-                    f"{rto} {vehicle} is missing {len(missing)} months for 2021–2025, "
-                    f"starting {min(missing):%Y-%m}"
+                    f"{rto} {vehicle} is missing {len(missing)} of the required monthly counts "
+                    f"for 2023–2025, starting {min(missing):%Y-%m}"
                 )
     return records
 
