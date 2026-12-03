@@ -1850,6 +1850,34 @@
         ],
         "title": "OperatorStationOut"
       },
+      "PaybackAssumptions": {
+        "properties": {
+          "capex_inr_per_bay": {
+            "type": "integer",
+            "title": "Capex Inr Per Bay"
+          },
+          "margin_inr_per_kwh": {
+            "type": "number",
+            "title": "Margin Inr Per Kwh"
+          },
+          "kwh_per_bay_day_low": {
+            "type": "integer",
+            "title": "Kwh Per Bay Day Low"
+          },
+          "kwh_per_bay_day_high": {
+            "type": "integer",
+            "title": "Kwh Per Bay Day High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capex_inr_per_bay",
+          "margin_inr_per_kwh",
+          "kwh_per_bay_day_low",
+          "kwh_per_bay_day_high"
+        ],
+        "title": "PaybackAssumptions"
+      },
       "PaymentStatus": {
         "type": "string",
         "enum": [
@@ -1869,6 +1897,10 @@
             "type": "string",
             "title": "Name"
           },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
           "lat": {
             "type": "number",
             "title": "Lat"
@@ -1876,6 +1908,17 @@
           "lng": {
             "type": "number",
             "title": "Lng"
+          },
+          "candidate_h3": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate H3"
           },
           "chargers": {
             "items": {
@@ -1889,8 +1932,10 @@
         "required": [
           "id",
           "name",
+          "address",
           "lat",
           "lng",
+          "candidate_h3",
           "chargers"
         ],
         "title": "PlannerStation"
@@ -2106,6 +2151,54 @@
         ],
         "title": "RulesOut"
       },
+      "ScorePart": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "growth",
+              "charger_gap",
+              "traffic",
+              "access",
+              "unmet",
+              "utilisation",
+              "waiting"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "max_points": {
+            "type": "number",
+            "title": "Max Points"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "sample_input": {
+            "type": "boolean",
+            "title": "Sample Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "points",
+          "max_points",
+          "available",
+          "sample_input"
+        ],
+        "title": "ScorePart",
+        "description": "One driver of a site score. `available` is false when there is nothing to measure."
+      },
       "SimCharger": {
         "properties": {
           "ocpp_id": {
@@ -2194,7 +2287,14 @@
             "title": "Unmet 7D"
           },
           "utilisation_7d_pct": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Utilisation 7D Pct"
           },
           "mean_booking_start_delay_minutes": {
@@ -2247,6 +2347,71 @@
           "payback_years_high": {
             "type": "number",
             "title": "Payback Years High"
+          },
+          "payback_assumptions": {
+            "$ref": "#/components/schemas/PaybackAssumptions"
+          },
+          "score_parts": {
+            "items": {
+              "$ref": "#/components/schemas/ScorePart"
+            },
+            "type": "array",
+            "title": "Score Parts"
+          },
+          "traffic_index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traffic Index"
+          },
+          "access_index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Index"
+          },
+          "station_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Station Ids"
+          },
+          "dc_charger_count": {
+            "type": "integer",
+            "title": "Dc Charger Count"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "registration_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Through"
           }
         },
         "type": "object",
@@ -2269,24 +2434,51 @@
           "charger_count",
           "power_kw",
           "payback_years_low",
-          "payback_years_high"
+          "payback_years_high",
+          "payback_assumptions",
+          "score_parts",
+          "traffic_index",
+          "access_index",
+          "station_ids",
+          "dc_charger_count",
+          "window_start",
+          "window_end",
+          "registration_through"
         ],
         "title": "SiteRecommendation"
       },
       "StationCharger": {
         "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "charger_type": {
+            "$ref": "#/components/schemas/ChargerType"
+          },
           "connector": {
             "$ref": "#/components/schemas/Connector"
           },
           "power_kw": {
             "type": "number",
             "title": "Power Kw"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChargerStatus"
           }
         },
         "type": "object",
         "required": [
+          "id",
+          "code",
+          "charger_type",
           "connector",
-          "power_kw"
+          "power_kw",
+          "status"
         ],
         "title": "StationCharger"
       },

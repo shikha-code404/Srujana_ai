@@ -686,6 +686,17 @@ export interface components {
             /** Charger Count */
             charger_count: number;
         };
+        /** PaybackAssumptions */
+        PaybackAssumptions: {
+            /** Capex Inr Per Bay */
+            capex_inr_per_bay: number;
+            /** Margin Inr Per Kwh */
+            margin_inr_per_kwh: number;
+            /** Kwh Per Bay Day Low */
+            kwh_per_bay_day_low: number;
+            /** Kwh Per Bay Day High */
+            kwh_per_bay_day_high: number;
+        };
         /**
          * PaymentStatus
          * @enum {string}
@@ -697,10 +708,14 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Address */
+            address: string;
             /** Lat */
             lat: number;
             /** Lng */
             lng: number;
+            /** Candidate H3 */
+            candidate_h3: string | null;
             /** Chargers */
             chargers: components["schemas"]["StationCharger"][];
         };
@@ -800,6 +815,27 @@ export interface components {
             /** Checkin Opens Before Minutes */
             checkin_opens_before_minutes: number;
         };
+        /**
+         * ScorePart
+         * @description One driver of a site score. `available` is false when there is nothing to measure.
+         */
+        ScorePart: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "growth" | "charger_gap" | "traffic" | "access" | "unmet" | "utilisation" | "waiting";
+            /** Label */
+            label: string;
+            /** Points */
+            points: number;
+            /** Max Points */
+            max_points: number;
+            /** Available */
+            available: boolean;
+            /** Sample Input */
+            sample_input: boolean;
+        };
         /** SimCharger */
         SimCharger: {
             /** Ocpp Id */
@@ -833,7 +869,7 @@ export interface components {
             /** Unmet 7D */
             unmet_7d: number;
             /** Utilisation 7D Pct */
-            utilisation_7d_pct: number;
+            utilisation_7d_pct: number | null;
             /** Mean Booking Start Delay Minutes */
             mean_booking_start_delay_minutes: number | null;
             /** Mean Walk In Wait Minutes */
@@ -853,12 +889,41 @@ export interface components {
             payback_years_low: number;
             /** Payback Years High */
             payback_years_high: number;
+            payback_assumptions: components["schemas"]["PaybackAssumptions"];
+            /** Score Parts */
+            score_parts: components["schemas"]["ScorePart"][];
+            /** Traffic Index */
+            traffic_index: number | null;
+            /** Access Index */
+            access_index: number | null;
+            /** Station Ids */
+            station_ids: number[];
+            /** Dc Charger Count */
+            dc_charger_count: number;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /** Registration Through */
+            registration_through: string | null;
         };
         /** StationCharger */
         StationCharger: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            charger_type: components["schemas"]["ChargerType"];
             connector: components["schemas"]["Connector"];
             /** Power Kw */
             power_kw: number;
+            status: components["schemas"]["ChargerStatus"];
         };
         /** StationDetail */
         StationDetail: {

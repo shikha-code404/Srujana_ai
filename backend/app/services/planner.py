@@ -22,15 +22,26 @@ from app.models.enums import VehicleClass
 from app.schemas.analytics import (
     ForecastPoint,
     ForecastSeries,
+    PaybackAssumptions,
     PlannerStation,
     RegistrationPoint,
+    ScorePart,
     SiteRecommendation,
     StationCharger,
 )
 from app.services.forecasting import backtest_2025, forecast
 
-_SITE_SIGNALS = text("""
-    WITH nearest_cell AS (
+LOOKBACK = timedelta(days=7)
+PAYBACK = PaybackAssumptions(
+    capex_inr_per_bay=1_200_000,
+    margin_inr_per_kwh=7,
+    kwh_per_bay_day_low=90,
+    kwh_per_bay_day_high=180,
+)
+
+# Which candidate cell each station's activity counts towards.
+_NEAREST_CELL = """
+    nearest_cell AS (
         SELECT s.id AS station_id, candidate.h3_index
         FROM stations s
         CROSS JOIN LATERAL (
@@ -40,7 +51,13 @@ _SITE_SIGNALS = text("""
             LIMIT 1
         ) candidate
         WHERE s.is_active
-    ), capacity AS (
+    )
+"""
+
+_STATION_CELLS = text(f"WITH {_NEAREST_CELL} SELECT station_id, h3_index FROM nearest_cell")
+
+_SITE_SIGNALS = text(f"""
+    WITH {_NEAREST_CELL}, capacity AS (
         SELECT n.h3_index, count(*) AS dc_count,
                count(*) FILTER (WHERE ch.power_kw >= 50) AS fast_count
         FROM nearest_cell n JOIN chargers ch ON ch.station_id = n.station_id
@@ -135,6 +152,57 @@ def registration_series(db: Session) -> list[ForecastSeries]:
     return results
 
 
+def score_parts(
+    growth: float | None,
+    fast_chargers: int,
+    traffic: float | None,
+    access: float | None,
+    *,
+    unmet: int | None = 0,
+    utilisation: float | None = 0,
+    wait_minutes: float | None = 0,
+) -> list[ScorePart]:
+    """The drivers of a site score. None means nothing to measure, which scores zero."""
+
+    def part(key, label, value, points, max_points, *, sample_input=False) -> ScorePart:
+        return ScorePart(
+            key=key,
+            label=label,
+            points=0 if value is None else points(value),
+            max_points=max_points,
+            available=value is not None,
+            sample_input=sample_input,
+        )
+
+    return [
+        part("growth", "Forecast 4W growth", growth, lambda v: min(20, max(0, v * 40)), 20),
+        part("charger_gap", "Fast-charger gap", fast_chargers, lambda v: 20 / (1 + v), 20),
+        part(
+            "traffic",
+            "Traffic",
+            traffic,
+            lambda v: 15 * min(1, max(0, v)),
+            15,
+            sample_input=True,
+        ),
+        part(
+            "access",
+            "Accessibility",
+            access,
+            lambda v: 10 * min(1, max(0, v)),
+            10,
+            sample_input=True,
+        ),
+        part("unmet", "Unmet CCS2 requests", unmet, lambda v: min(20, v * 9), 20),
+        part("utilisation", "DC utilisation", utilisation, lambda v: 10 * v, 10),
+        part("waiting", "Waiting time", wait_minutes, lambda v: min(5, max(0, v) / 3), 5),
+    ]
+
+
+def _total(parts: list[ScorePart]) -> float:
+    return round(sum(p.points for p in parts), 1)
+
+
 def site_score(
     growth: float,
     fast_chargers: int,
@@ -145,16 +213,26 @@ def site_score(
     utilisation: float = 0,
     wait_minutes: float = 0,
 ) -> float:
-    return round(
-        min(20, max(0, growth * 40))
-        + 20 / (1 + fast_chargers)
-        + 15 * min(1, max(0, traffic))
-        + 10 * min(1, max(0, access))
-        + min(20, unmet * 9)
-        + 10 * utilisation
-        + min(5, max(0, wait_minutes) / 3),
-        1,
+    return _total(
+        score_parts(
+            growth,
+            fast_chargers,
+            traffic,
+            access,
+            unmet=unmet,
+            utilisation=utilisation,
+            wait_minutes=wait_minutes,
+        )
     )
+
+
+def _station_cells(db: Session) -> dict[int, str]:
+    return {station_id: index for station_id, index in db.execute(_STATION_CELLS)}
+
+
+def _payback_years(kwh_per_day: int) -> float:
+    yearly_margin = PAYBACK.margin_inr_per_kwh * kwh_per_day * 365
+    return round(PAYBACK.capex_inr_per_bay / yearly_margin, 1)
 
 
 def recommendations(db: Session) -> list[SiteRecommendation]:
@@ -164,28 +242,39 @@ def recommendations(db: Session) -> list[SiteRecommendation]:
             current = sum(point.count for point in series.history[-12:])
             if current:
                 forecast_growth = sum(p.predicted for p in series.forecast[:12]) / current - 1
-                growth[series.district] = (forecast_growth, "sample" if series.sample else "vahan")
+                growth[series.district] = (
+                    forecast_growth,
+                    "sample" if series.sample else "vahan",
+                    series.history[-1].month,
+                )
 
     now = clock.now()
-    lookback = timedelta(days=7)
-    rows = db.execute(_SITE_SIGNALS, {"now": now, "since": now - lookback}).mappings()
+    since = now - LOOKBACK
+    stations = defaultdict(list)
+    for station_id, cell in sorted(_station_cells(db).items()):
+        stations[cell].append(station_id)
+    rows = db.execute(_SITE_SIGNALS, {"now": now, "since": since}).mappings()
     results = []
     for row in rows:
         index = row["h3_index"]
-        district_growth, source = growth.get(row["district"], (None, "unavailable"))
-        utilisation = min(
-            1, float(row["used_seconds"]) / (lookback.total_seconds() * max(1, row["dc_count"]))
+        district_growth, source, through = growth.get(row["district"], (None, "unavailable", None))
+        # A cell with no station near it has no way to record demand or use.
+        observed = bool(stations.get(index))
+        utilisation = (
+            min(1, float(row["used_seconds"]) / (LOOKBACK.total_seconds() * row["dc_count"]))
+            if row["dc_count"]
+            else None
         )
         delay = float(row["start_delay"]) if row["start_delay"] is not None else None
         walk_in_wait = float(row["walk_in_wait"]) if row["walk_in_wait"] is not None else None
-        score = site_score(
-            district_growth or 0,
+        parts = score_parts(
+            district_growth,
             row["fast_count"],
-            row["traffic_index"] or 0,
-            row["access_index"] or 0,
-            unmet=row["requests"],
+            row["traffic_index"],
+            row["access_index"],
+            unmet=row["requests"] if observed else None,
             utilisation=utilisation,
-            wait_minutes=walk_in_wait if walk_in_wait is not None else delay or 0,
+            wait_minutes=walk_in_wait if walk_in_wait is not None else delay,
         )
         results.append(
             SiteRecommendation(
@@ -195,13 +284,13 @@ def recommendations(db: Session) -> list[SiteRecommendation]:
                 lat=row["lat"],
                 lng=row["lng"],
                 boundary=list(h3.cell_to_boundary(index)) if h3.is_valid_cell(index) else [],
-                score=score,
+                score=_total(parts),
                 projected_4w_growth_pct=round(district_growth * 100, 1)
                 if district_growth is not None
                 else None,
                 nearby_fast_chargers=row["fast_count"],
                 unmet_7d=row["requests"],
-                utilisation_7d_pct=round(utilisation * 100, 1),
+                utilisation_7d_pct=None if utilisation is None else round(utilisation * 100, 1),
                 mean_booking_start_delay_minutes=round(delay, 1) if delay is not None else None,
                 mean_walk_in_wait_minutes=round(walk_in_wait, 1)
                 if walk_in_wait is not None
@@ -210,9 +299,17 @@ def recommendations(db: Session) -> list[SiteRecommendation]:
                 registration_source=source,
                 charger_count=2 if row["requests"] >= 2 else 1,
                 power_kw=60,
-                # Illustrative capex of INR 1.2m, INR 7/kWh margin and 90–180 kWh/day per bay.
-                payback_years_low=round(1_200_000 / (7 * 180 * 365), 1),
-                payback_years_high=round(1_200_000 / (7 * 90 * 365), 1),
+                payback_years_low=_payback_years(PAYBACK.kwh_per_bay_day_high),
+                payback_years_high=_payback_years(PAYBACK.kwh_per_bay_day_low),
+                payback_assumptions=PAYBACK,
+                score_parts=[p.model_copy(update={"points": round(p.points, 1)}) for p in parts],
+                traffic_index=row["traffic_index"],
+                access_index=row["access_index"],
+                station_ids=stations.get(index, []),
+                dc_charger_count=row["dc_count"],
+                window_start=since,
+                window_end=now,
+                registration_through=through,
             )
         )
     return sorted(results, key=lambda site: (-site.score, site.label, site.h3_index))
@@ -225,14 +322,25 @@ def charger_map(db: Session) -> list[PlannerStation]:
         .options(selectinload(Station.chargers))
         .order_by(Station.name)
     )
+    cells = _station_cells(db)
     return [
         PlannerStation(
             id=s.id,
             name=s.name,
+            address=s.address,
             lat=lat,
             lng=lng,
+            candidate_h3=cells.get(s.id),
             chargers=[
-                StationCharger(connector=c.connector, power_kw=c.power_kw) for c in s.chargers
+                StationCharger(
+                    id=c.id,
+                    code=c.code,
+                    charger_type=c.charger_type,
+                    connector=c.connector,
+                    power_kw=c.power_kw,
+                    status=c.status,
+                )
+                for c in s.chargers
             ],
         )
         for s, lat, lng in rows

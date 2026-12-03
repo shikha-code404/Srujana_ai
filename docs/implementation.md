@@ -19,6 +19,8 @@ The PoC should let a reviewer see a driver booking arrive on the operator’s ti
 
 ## Phase 1 — Backend and planner map
 
+**Status (3 December 2026): implemented on `phase-1-planner-map`; the boxes stay open until GitHub CI passes against the real stack.** Local checks used offline backend tests and a temporary stand-in backend.
+
 **Owner: teammate.** Build the planner map flow using the current layout and Leaflet/OpenStreetMap. Confirm which fields the preview, details and layers need, then connect the map to the backend. Use the seeded pilot data for this first pass while verified site data is collected.
 
 - [ ] **Map API data.** Start with [the analytics routes](../backend/app/api/v1/analytics.py) and [response schemas](../backend/app/schemas/analytics.py). They already provide station positions and charger inventory, plus candidate boundaries, demand, utilisation and wait data. Expose any missing fields through role-checked APIs. Useful additions include a score breakdown, traffic and accessibility inputs, and planner-side station availability if the detail view needs it. Keep demand aggregated by H3 cell and use the existing seven-day metrics for the first pass.

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { checkPins, expectDemandRaised, watchLonavala } from "./planner-steps";
 
 // The Stage 4 story, with screenshots of every page at both widths along the way.
 const PHONE = { width: 380, height: 800 };
@@ -75,6 +76,10 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(arjun.getByText("Live demand updates")).toBeVisible();
   const ranked = arjun.getByRole("list", { name: "Ranked candidate sites" }).getByRole("listitem");
   await expect(ranked.first()).toContainText("Talegaon");
+  await arjun.setViewportSize(DESKTOP);
+  await checkPins(arjun);
+  await shoot(arjun, "13-planner-selected");
+  await watchLonavala(arjun);
 
   const rahul = await open(browser, PHONE);
   await login(rahul, "rahul");
@@ -137,6 +142,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   // A second refusal at a full station triggers the expansion alert.
   await sneha.getByRole("button", { name: /Confirm and pay/ }).click();
   await expect(meera.getByText("Add 2 more DC chargers")).toBeVisible();
+  await expectDemandRaised(arjun);
   await expect(ranked.first()).toContainText("Lonavala");
   await expect(ranked.first()).toContainText("2 unmet CCS2 requests");
   await shoot(arjun, "13-planner");

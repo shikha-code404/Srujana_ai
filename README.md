@@ -46,7 +46,7 @@ Open http://localhost:3000 and log in with a demo account below. You are sent to
 | `/owner/bookings` | status, cancel, "Simulate QR scan" (check-in opens 15 minutes before the slot) |
 | `/owner/trip` | furthest expressway station reachable with 15% battery in reserve, at 60 km/h from Pune |
 | `/operator` | KPIs, live charger timeline, charger onboarding, walk-in queue and measured waits, fault and repair, unmet requests, expansion alert, hourly charts |
-| `/planner` | district and vehicle-class registration forecasts, charger filters, and site rankings updated by unmet demand |
+| `/planner` | map with demand and site-opportunity layers, station and candidate pins with summaries and full details, charger filters, registration forecasts, and site rankings that update with unmet demand |
 
 **Try the live update:** log in as `meera@demo` in one browser, choose Lonavala, then log in as `rahul@demo` in another (or a private window) and book Lonavala. The booking appears on Meera's timeline without refreshing. To see a refusal, also book the same time as `imran@demo`, then as `sneha@demo`.
 
@@ -109,8 +109,8 @@ The seed only inserts missing rows, so re-running it does not overwrite changes.
 | `POST /operator/stations/{id}/chargers` | operator only: add a charger with connector, power and tariff |
 | `POST /operator/stations/{id}/walk-in-arrivals` | operator only: record when a walk-in joined the queue |
 | `GET /analytics/registrations` | planner and admin: monthly registration history, 24-month forecast with ranges, and 2025 forecast backtest |
-| `GET /analytics/recommendations` | planner and admin: ranked H3 cells and their demand, capacity and recent utilisation signals |
-| `GET /analytics/stations` | planner and admin: charger locations, connectors and power for the map |
+| `GET /analytics/recommendations` | planner and admin: ranked H3 cells with their score breakdown, demand window, capacity, utilisation and payback assumptions |
+| `GET /analytics/stations` | planner and admin: stations with their chargers, live status and the candidate cell they count towards |
 
 With `connector`, only stations that have it are listed, and both charger counts cover that connector only. Interactive docs: http://localhost:8000/docs
 
