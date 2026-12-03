@@ -5,7 +5,7 @@ export default function KpiRow({ data }: { data: Dashboard }) {
   const k = data.kpis;
   const tiles = [
     { label: "Utilisation today", value: `${k.utilisation_pct}%`, note: "so far, all chargers" },
-    { label: "Revenue today", value: formatRupees(k.revenue), note: "sample data" },
+    { label: "Revenue today", value: formatRupees(k.revenue), note: "pilot tariffs" },
     { label: "Unmet requests", value: String(k.unmet_7d), note: "last 7 days" },
     {
       label: "Average walk-in wait",
@@ -17,16 +17,18 @@ export default function KpiRow({ data }: { data: Dashboard }) {
     {
       label: "Peak half-hour",
       value: `${k.peak_occupancy_pct}%`,
-      note: k.peak_at ? `at ${formatTime(k.peak_at)}, incl. bookings` : "nothing yet today",
+      note: k.peak_at ? `at ${formatTime(k.peak_at)} IST` : "nothing yet today",
     },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-xl border p-3 sm:p-4">
-          <dt className="text-xs text-muted-foreground sm:text-sm">{t.label}</dt>
-          <dd className="font-heading text-2xl font-bold sm:text-3xl">{t.value}</dd>
-          <dd className="text-xs text-muted-foreground">{t.note}</dd>
+        <div key={t.label} className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3.5">
+          <dt className="text-xs font-medium text-[#5C6158]">{t.label}</dt>
+          <dd className="mt-1 font-heading text-2xl font-bold text-[#252925] tabular-nums">
+            {t.value}
+          </dd>
+          <dd className="mt-0.5 text-xs text-[#5C6158] tabular-nums">{t.note}</dd>
         </div>
       ))}
     </dl>

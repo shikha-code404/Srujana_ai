@@ -35,6 +35,7 @@ async function shoot(page: Page, name: string) {
 
 async function openLonavala(page: Page) {
   await page.goto("/owner");
+  await page.getByRole("button", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: "Pune → Mumbai" }).click();
   await page.getByRole("link", { name: /Lonavala food plaza/ }).click();
   await expect(page.getByRole("heading", { name: "Lonavala food plaza" })).toBeVisible();
@@ -43,7 +44,7 @@ async function openLonavala(page: Page) {
 async function book(page: Page, slot: string) {
   await openLonavala(page);
   await page.getByLabel("Start time").selectOption(slot);
-  await page.getByRole("button", { name: /Confirm and pay/ }).click();
+  await page.getByRole("button", { name: /Confirm booking/ }).click();
 }
 
 test("bookings update the operator, and unmet demand changes the planner ranking", async ({
@@ -83,15 +84,16 @@ test("bookings update the operator, and unmet demand changes the planner ranking
 
   const rahul = await open(browser, PHONE);
   await login(rahul, "rahul");
-  await expect(rahul.getByRole("link", { name: /charging hub|Pune/ }).first()).toBeVisible();
-  await shoot(rahul, "03-owner-list");
-  await rahul.getByRole("button", { name: "Map", exact: true }).click();
   await expect(rahul.getByText("OpenStreetMap")).toBeVisible();
   await shoot(rahul, "04-owner-map");
   await rahul.getByRole("button", { name: "List", exact: true }).click();
+  await expect(rahul.getByRole("link", { name: /charging hub|Pune/ }).first()).toBeVisible();
+  await shoot(rahul, "03-owner-list");
   await rahul.getByRole("button", { name: "Pune → Mumbai" }).click();
   await expect(rahul.getByRole("link", { name: /Panvel/ })).toBeVisible();
   await expect(rahul.getByRole("link", { name: /Talegaon/ })).toBeVisible();
+  const filtersBtn = rahul.getByRole("button", { name: /^Filters/ });
+  if (await filtersBtn.isVisible()) await filtersBtn.click();
   await rahul.getByLabel("Minimum charger power").selectOption("50");
   await expect(rahul.getByRole("link", { name: /Lonavala/ })).toBeVisible();
   await expect(rahul.getByRole("link", { name: /Talegaon/ })).toHaveCount(0);
@@ -105,7 +107,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   const options = rahul.getByLabel("Start time").locator("option");
   const slot = (await options.last().getAttribute("value"))!;
   await rahul.getByLabel("Start time").selectOption(slot);
-  await rahul.getByRole("button", { name: /Confirm and pay/ }).click();
+  await rahul.getByRole("button", { name: /Confirm booking/ }).click();
   await expect(rahul.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
   await shoot(rahul, "07-booking-confirmed");
 
@@ -140,7 +142,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   expect(await meera.evaluate(() => "notReloaded" in window)).toBe(true);
 
   // A second refusal at a full station triggers the expansion alert.
-  await sneha.getByRole("button", { name: /Confirm and pay/ }).click();
+  await sneha.getByRole("button", { name: /Confirm booking/ }).click();
   await expect(meera.getByText("Add 2 more DC chargers")).toBeVisible();
   await expectDemandRaised(arjun);
   await expect(ranked.first()).toContainText("Lonavala");
@@ -195,5 +197,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await meera.getByLabel("Charger code").fill("L3");
   await meera.getByRole("button", { name: "Add charger", exact: true }).click();
   await expect(meera.getByText(/L3 added/)).toBeVisible();
-  await expect(meera.getByTestId("charger-L3").getByText("free", { exact: true })).toBeVisible();
+  await expect(
+    meera.getByTestId("charger-L3").getByText("Available", { exact: true }),
+  ).toBeVisible();
 });

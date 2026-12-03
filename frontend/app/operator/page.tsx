@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import AppHeader from "@/components/AppHeader";
+import { Suspense, useState } from "react";
+import { Activity, BarChart3, PlusCircle, Users } from "lucide-react";
+import AppShell, { type ShellNavItem } from "@/components/AppShell";
+import { LiveBadge } from "@/components/Controls";
 import ChargerBoard from "@/components/operator/ChargerBoard";
 import ChargerSetup from "@/components/operator/ChargerSetup";
 import KpiRow from "@/components/operator/KpiRow";
@@ -15,6 +17,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useInterval } from "@/hooks/useInterval";
 import { useLiveStation } from "@/hooks/useLiveStation";
 import { api, unwrap } from "@/lib/api";
+import { formatDay, formatTime } from "@/lib/format";
 
 // Charts measure the screen, so they only render in the browser.
 const HourlyCharts = dynamic(() => import("@/components/operator/HourlyCharts"), {
@@ -22,9 +25,20 @@ const HourlyCharts = dynamic(() => import("@/components/operator/HourlyCharts"),
   loading: () => <LoadingState label="Loading charts…" />,
 });
 
+type OperatorSection = "board" | "walkins" | "insights" | "onboarding";
+
+function jumpTo(id: OperatorSection, setSection: (s: OperatorSection) => void) {
+  setSection(id);
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 function Dashboard() {
   const router = useRouter();
   const wanted = Number(useSearchParams().get("station"));
+  const [section, setSection] = useState<OperatorSection>("board");
   const stations = useAsync("operator-stations", () =>
     unwrap(api.GET("/api/v1/operator/stations")),
   );
@@ -41,20 +55,55 @@ function Dashboard() {
   // Moves the "now" line and totals along even when nothing happens.
   useInterval(board.reload, 30_000);
 
-  if (stations.loading) return <LoadingState label="Loading your stations…" />;
-  if (!stations.data) {
-    return <ErrorState message={stations.error ?? "Unavailable"} onRetry={stations.reload} />;
-  }
-  if (!station) return <EmptyState>No stations are assigned to your account.</EmptyState>;
-  const data = board.data;
+  const nav: ShellNavItem[] = [
+    {
+      id: "board",
+      label: "Live board",
+      mobileLabel: "Board",
+      icon: <Activity className="size-4 shrink-0" aria-hidden />,
+      active: section === "board",
+      onClick: () => jumpTo("board", setSection),
+    },
+    {
+      id: "walkins",
+      label: "Walk-ins",
+      mobileLabel: "Walk-ins",
+      icon: <Users className="size-4 shrink-0" aria-hidden />,
+      active: section === "walkins",
+      onClick: () => jumpTo("walkins", setSection),
+    },
+    {
+      id: "insights",
+      label: "Insights",
+      mobileLabel: "Insights",
+      icon: <BarChart3 className="size-4 shrink-0" aria-hidden />,
+      active: section === "insights",
+      onClick: () => jumpTo("insights", setSection),
+    },
+    {
+      id: "onboarding",
+      label: "Add charger",
+      mobileLabel: "Chargers",
+      icon: <PlusCircle className="size-4 shrink-0" aria-hidden />,
+      active: section === "onboarding",
+      onClick: () => jumpTo("onboarding", setSection),
+    },
+  ];
 
-  return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl">{station.name}</h1>
-        <label className="grid w-full gap-1 text-sm sm:w-72">
-          Station
+  const data = board.data;
+  const pageTitle = station ? station.name : "Operator dashboard";
+  const pageSubtitle = data
+    ? `${formatDay(data.now)} · ${formatTime(data.now)} IST`
+    : "Live station board & walk-in triage";
+
+  const contextActions =
+    station && stations.data ? (
+      <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+        <LiveBadge connected={connected} />
+        <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
           <NativeSelect
+            aria-label="Station"
+            size="sm"
             className="w-full"
             value={String(station.id)}
             onChange={(e) => router.replace(`/operator?station=${e.target.value}`)}
@@ -65,53 +114,91 @@ function Dashboard() {
               </NativeSelectOption>
             ))}
           </NativeSelect>
-        </label>
+        </div>
       </div>
-      {board.loading && <LoadingState label="Loading dashboard…" />}
-      {board.error && <ErrorState message={board.error} onRetry={board.reload} />}
-      {data && (
-        <>
-          {data.expansion.suggested && (
-            <div role="alert" className="rounded-xl bg-mint p-4 text-mint-ink">
-              <p className="font-heading text-lg font-bold">Add 2 more DC chargers</p>
-              <p className="text-sm">{data.expansion.reason}</p>
+    ) : undefined;
+
+  return (
+    <AppShell
+      layout="operator"
+      pageTitle={pageTitle}
+      pageSubtitle={pageSubtitle}
+      roleTag="Operations"
+      nav={nav}
+      contextActions={contextActions}
+    >
+      <div className="grid gap-6">
+        {stations.loading && <LoadingState label="Loading your stations…" />}
+        {!stations.loading && !stations.data && (
+          <ErrorState message={stations.error ?? "Unavailable"} onRetry={stations.reload} />
+        )}
+        {!stations.loading && stations.data && !station && (
+          <EmptyState>No stations are assigned to your account.</EmptyState>
+        )}
+
+        {station && board.loading && <LoadingState label="Loading dashboard…" />}
+        {station && board.error && <ErrorState message={board.error} onRetry={board.reload} />}
+
+        {station && data && (
+          <>
+            {/* 1. Operational View First: Live Timeline + Walk-in Queue */}
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <div id="board" className="min-w-0 scroll-mt-24">
+                <ChargerBoard
+                  key={data.station_id}
+                  data={data}
+                  connected={connected}
+                  onChange={board.reload}
+                />
+              </div>
+              <div id="walkins" className="min-w-0 scroll-mt-24">
+                <WalkInPanel key={data.station_id} data={data} onChange={board.reload} />
+              </div>
             </div>
-          )}
-          <KpiRow data={data} />
-          <ChargerBoard
-            key={data.station_id}
-            data={data}
-            connected={connected}
-            onChange={board.reload}
-          />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <WalkInPanel key={data.station_id} data={data} onChange={board.reload} />
-            <UnmetList data={data} />
-          </div>
-          <ChargerSetup
-            key={`charger-setup-${data.station_id}`}
-            stationId={data.station_id}
-            onAdded={() => {
-              board.reload();
-              stations.reload();
-            }}
-          />
-          <HourlyCharts data={data} />
-        </>
-      )}
-    </div>
+
+            {/* 2. Utilisation & Revenue Summaries + Analytics */}
+            <div id="insights" className="grid gap-4 scroll-mt-24">
+              <section aria-label="Station performance summary" className="grid gap-2.5">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5C6158]">
+                  Station performance
+                </h2>
+                <KpiRow data={data} />
+              </section>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <UnmetList data={data} />
+                <HourlyCharts data={data} />
+              </div>
+            </div>
+
+            {/* 3. Charger Onboarding */}
+            <div id="onboarding" className="scroll-mt-24">
+              <ChargerSetup
+                key={`charger-setup-${data.station_id}`}
+                stationId={data.station_id}
+                onAdded={() => {
+                  board.reload();
+                  stations.reload();
+                }}
+              />
+            </div>
+          </>
+        )}
+      </div>
+    </AppShell>
   );
 }
 
 export default function OperatorPage() {
   return (
-    <>
-      <AppHeader title="Operator dashboard" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4">
-        <Suspense fallback={<LoadingState />}>
-          <Dashboard />
-        </Suspense>
-      </main>
-    </>
+    <Suspense
+      fallback={
+        <div className="p-6">
+          <LoadingState label="Loading operator portal…" />
+        </div>
+      }
+    >
+      <Dashboard />
+    </Suspense>
   );
 }

@@ -1,18 +1,15 @@
+import { ExternalLink } from "lucide-react";
+import { DataScopeBadge } from "@/components/Controls";
 import { Facts } from "@/components/planner/Preview";
+import ResponsiveDetailSheet from "@/components/ResponsiveDetailSheet";
 import StatusChip from "@/components/StatusChip";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import type { PlannerStation } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
 import {
   demandObserved,
   formatMonth,
+  rankRationale,
   sourceLabel,
   stationSummary,
   windowLabel,
@@ -29,39 +26,61 @@ function StationDetails({
   site?: Site;
   onSelect: (selection: Selection) => void;
 }) {
+  const summary = stationSummary(station);
   return (
     <>
-      <p className="text-sm font-medium">{stationSummary(station).availability}</p>
-      <ul aria-label="Charger inventory" className="divide-y rounded-lg border">
-        {station.chargers.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-2 p-2 text-sm">
-            <span>
-              <strong>{c.code}</strong> · {c.charger_type} {c.power_kw} kW · {c.connector}
-            </span>
-            <StatusChip status={c.status} />
-          </li>
-        ))}
-      </ul>
+      <section className="rounded-xl border border-[#A5CEB9] bg-[#E3EFE8]/60 p-3.5">
+        <p className="text-xs font-medium text-[#134D32]">Live status</p>
+        <p className="mt-0.5 text-base font-bold text-[#252925] tabular-nums">
+          {summary.availability}
+        </p>
+        <p className="mt-0.5 text-xs text-[#5C6158] tabular-nums">
+          {summary.count} chargers · {summary.connectors} · up to {summary.maxPower} kW
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold text-[#252925]">Charger inventory</h3>
+        <ul
+          aria-label="Charger inventory"
+          className="divide-y divide-[#D8D0C0] rounded-xl border border-[#D8D0C0] bg-[#FFFCF6]"
+        >
+          {station.chargers.map((c) => (
+            <li key={c.id} className="flex items-center justify-between gap-2 p-3 text-sm">
+              <div className="min-w-0">
+                <p className="font-semibold text-[#252925]">{c.code}</p>
+                <p className="text-xs text-[#5C6158] tabular-nums">
+                  {c.charger_type} {c.power_kw} kW · {c.connector}
+                </p>
+              </div>
+              <StatusChip status={c.status} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <div className="flex flex-wrap items-center gap-3">
         {site && (
           <Button
-            className="h-auto min-h-10 py-1 whitespace-normal"
+            className="h-auto min-h-11 py-2 whitespace-normal"
             onClick={() => onSelect({ kind: "cell", id: site.h3_index })}
           >
             Show candidate area: {site.label}
           </Button>
         )}
         <a
-          className="text-sm underline"
+          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[#A13E22] underline-offset-4 hover:underline"
           target="_blank"
           rel="noreferrer"
           href={`https://www.openstreetmap.org/?mlat=${station.lat}&mlon=${station.lng}#map=16/${station.lat}/${station.lng}`}
         >
-          Open in OpenStreetMap
+          <span>Open in OpenStreetMap</span>
+          <ExternalLink className="size-3.5" aria-hidden />
         </a>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Planning view only. The station&apos;s operator manages bookings, faults and chargers.
+
+      <p className="rounded-lg bg-[#EAE3D3] px-3 py-2 text-xs text-[#5C6158]">
+        Planning view only. The station&apos;s operator manages bookings, faults, and chargers.
       </p>
     </>
   );
@@ -69,10 +88,12 @@ function StationDetails({
 
 function SiteDetails({
   site,
+  rank,
   stations,
   onSelect,
 }: {
   site: Site;
+  rank: number;
   stations: PlannerStation[];
   onSelect: (selection: Selection) => void;
 }) {
@@ -81,34 +102,62 @@ function SiteDetails({
   const delay = site.mean_booking_start_delay_minutes;
   return (
     <>
-      <section className="space-y-2">
-        <h3 className="text-sm">Score {site.score} out of 100</h3>
+      <section className="space-y-2 rounded-xl border border-[#CEB0CD] bg-[#F3EAF3]/65 p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-[#642962]">
+            Why it ranks #{rank}
+          </span>
+          <span className="rounded-full bg-[#642962] px-2.5 py-0.5 text-xs font-bold text-white tabular-nums">
+            Score {site.score} / 100
+          </span>
+        </div>
+        <p className="text-sm text-[#252925]">{rankRationale(site, rank)}</p>
+      </section>
+
+      <section className="space-y-2.5">
+        <h3 className="text-sm font-semibold text-[#252925]">Score drivers</h3>
         <table aria-label="Score drivers" className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b text-muted-foreground">
-              <th className="py-1 font-medium">Driver</th>
-              <th className="text-right font-medium">Points</th>
+            <tr className="border-b border-[#D8D0C0] text-xs text-[#5C6158]">
+              <th className="py-1.5 font-medium">Driver</th>
+              <th className="py-1.5 text-right font-medium">Points</th>
             </tr>
           </thead>
           <tbody>
-            {site.score_parts.map((part) => (
-              <tr key={part.key} className="border-b">
-                <td className="py-1">
-                  {part.label}
-                  {part.sample_input && (
-                    <span className="text-muted-foreground"> (sample input)</span>
-                  )}
-                </td>
-                <td className="text-right whitespace-nowrap">
-                  {part.available ? `${part.points} of ${part.max_points}` : "Unavailable"}
-                </td>
-              </tr>
-            ))}
+            {site.score_parts.map((part) => {
+              const pct =
+                part.max_points > 0 ? Math.min(100, (part.points / part.max_points) * 100) : 0;
+              return (
+                <tr key={part.key} className="border-b border-[#D8D0C0] last:border-b-0">
+                  <td className="py-2 pr-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[#252925]">{part.label}</span>
+                      {part.sample_input && (
+                        <span className="text-xs text-[#8F3F08]">(sample input)</span>
+                      )}
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#EAE3D3]">
+                      <div
+                        className="h-full rounded-full bg-[#642962]"
+                        style={{ width: `${part.available ? pct : 0}%` }}
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 text-right font-medium text-[#252925] whitespace-nowrap tabular-nums">
+                    {part.available ? `${part.points} of ${part.max_points}` : "Unavailable"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </section>
+
       <section className="space-y-2">
-        <h3 className="text-sm">Demand, {windowLabel(site)}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#252925]">Observed demand &amp; use</h3>
+          <span className="text-xs text-[#5C6158] tabular-nums">{windowLabel(site)}</span>
+        </div>
         <Facts
           rows={[
             ["Unmet CCS2 requests", observed ? site.unmet_7d : "Unavailable"],
@@ -126,16 +175,17 @@ function SiteDetails({
           ]}
         />
         {stations.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="rounded-lg bg-[#EAE3D3] px-3 py-2 text-xs text-[#5C6158]">
             No station within 3 km, so nothing here records demand or use.
           </p>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 pt-1">
             {stations.map((s) => (
               <Button
                 key={s.id}
+                size="sm"
                 variant="outline"
-                className="h-auto min-h-9 py-1 whitespace-normal"
+                className="h-auto py-1.5 whitespace-normal"
                 onClick={() => onSelect({ kind: "station", id: s.id })}
               >
                 Counted from {s.name}
@@ -144,19 +194,38 @@ function SiteDetails({
           </div>
         )}
       </section>
+
       <section className="space-y-2">
-        <h3 className="text-sm">Forecast</h3>
-        <p className="text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#252925]">4W registration forecast</h3>
+          <DataScopeBadge
+            tone={
+              site.registration_source === "vahan"
+                ? "verified"
+                : site.registration_source === "sample"
+                  ? "sample"
+                  : "unavailable"
+            }
+          >
+            {site.registration_source === "vahan"
+              ? "VAHAN"
+              : site.registration_source === "sample"
+                ? "Simulated"
+                : "Unavailable"}
+          </DataScopeBadge>
+        </div>
+        <p className="text-sm text-[#252925]">
           {site.projected_4w_growth_pct === null
             ? "Unavailable: this cell is outside the MH12 and MH14 registration coverage."
             : `${site.projected_4w_growth_pct}% projected 4W registration growth over the next 12 months. Source: ${sourceLabel(site.registration_source)} registrations, MH12 and MH14 combined${site.registration_through ? `, through ${formatMonth(site.registration_through)}` : ""}. It describes both RTOs together, not this cell.`}
         </p>
       </section>
-      <section className="space-y-2">
-        <h3 className="text-sm">
+
+      <section className="space-y-1.5 rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-3.5">
+        <h3 className="text-sm font-semibold text-[#252925] tabular-nums">
           Recommended: {site.charger_count} × {site.power_kw} kW CCS2
         </h3>
-        <p className="text-sm">
+        <p className="text-sm text-[#5C6158] tabular-nums">
           Illustrative payback {site.payback_years_low}–{site.payback_years_high} years per bay,
           assuming {formatRupees(pay.capex_inr_per_bay)} capital cost,{" "}
           {formatRupees(pay.margin_inr_per_kwh)} net margin per kWh and {pay.kwh_per_bay_day_low}–
@@ -167,7 +236,7 @@ function SiteDetails({
   );
 }
 
-/** Opens over the planner, so the map and the selection stay exactly as they were. */
+/** Opens over the planner, keeping map zoom, position, filters, and selection intact. */
 export default function Details({
   open,
   station,
@@ -185,35 +254,32 @@ export default function Details({
   onSelect: (selection: Selection) => void;
   onClose: () => void;
 }) {
+  const rank = site ? sites.findIndex((s) => s.h3_index === site.h3_index) + 1 : 0;
   return (
-    <Dialog open={open && Boolean(station || site)} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="pr-8 leading-snug">{station?.name ?? site?.label}</DialogTitle>
-          <DialogDescription>
-            {station
-              ? station.address
-              : `Candidate site · ${site?.district ?? "district unavailable"}`}
-          </DialogDescription>
-        </DialogHeader>
-        {station && (
-          <StationDetails
-            station={station}
-            site={sites.find((s) => s.h3_index === station.candidate_h3)}
-            onSelect={onSelect}
-          />
-        )}
-        {site && (
-          <SiteDetails
-            site={site}
-            stations={stations.filter((s) => site.station_ids.includes(s.id))}
-            onSelect={onSelect}
-          />
-        )}
-        <Button variant="outline" className="h-10" onClick={onClose}>
-          Back to map
-        </Button>
-      </DialogContent>
-    </Dialog>
+    <ResponsiveDetailSheet
+      open={open && Boolean(station || site)}
+      onClose={onClose}
+      title={station?.name ?? site?.label ?? "Details"}
+      description={
+        station ? station.address : `Candidate site · ${site?.district ?? "district unavailable"}`
+      }
+      backLabel="Back to map"
+    >
+      {station && (
+        <StationDetails
+          station={station}
+          site={sites.find((s) => s.h3_index === station.candidate_h3)}
+          onSelect={onSelect}
+        />
+      )}
+      {site && (
+        <SiteDetails
+          site={site}
+          rank={rank || 1}
+          stations={stations.filter((s) => site.station_ids.includes(s.id))}
+          onSelect={onSelect}
+        />
+      )}
+    </ResponsiveDetailSheet>
   );
 }

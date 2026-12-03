@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -50,10 +51,13 @@ export default function ChargerSetup({
   }
 
   return (
-    <details className="rounded-xl border p-4">
-      <summary className="cursor-pointer font-medium">Add a charger</summary>
+    <details className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+      <summary className="inline-flex min-h-10 cursor-pointer items-center gap-2 font-semibold text-[#252925]">
+        <PlusCircle className="size-4 text-[#A13E22]" aria-hidden />
+        <span>Add a charger</span>
+      </summary>
       <form onSubmit={add} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm font-medium text-[#252925]">
           Charger code
           <Input
             name="code"
@@ -63,7 +67,7 @@ export default function ChargerSetup({
             placeholder="L3"
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm font-medium text-[#252925]">
           Charger connector
           <NativeSelect name="connector" className="w-full">
             <NativeSelectOption value="CCS2">CCS2 (DC)</NativeSelectOption>
@@ -71,11 +75,12 @@ export default function ChargerSetup({
             <NativeSelectOption value="Type 2">Type 2 (AC)</NativeSelectOption>
           </NativeSelect>
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm font-medium text-[#252925]">
           Power (kW)
           <Input
             name="power"
             type="number"
+            className="tabular-nums"
             min="0.1"
             max="1000"
             step="0.1"
@@ -83,11 +88,12 @@ export default function ChargerSetup({
             required
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm font-medium text-[#252925]">
           Tariff (₹/kWh)
           <Input
             name="price"
             type="number"
+            className="tabular-nums"
             min="0"
             max="999999.99"
             step="0.01"
@@ -96,7 +102,7 @@ export default function ChargerSetup({
           />
         </label>
         <div className="sm:col-span-2 lg:col-span-4">
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" loading={pending} disabled={pending}>
             Add charger
           </Button>
         </div>
@@ -104,7 +110,9 @@ export default function ChargerSetup({
       {status && (
         <p
           role={status.error ? "alert" : "status"}
-          className={`mt-3 text-sm ${status.error ? "text-danger" : "text-muted-foreground"}`}
+          className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+            status.error ? "bg-[#FCECEB] text-[#A62B21]" : "bg-[#E3EFE8] text-[#134D32]"
+          }`}
         >
           {status.message}
         </p>

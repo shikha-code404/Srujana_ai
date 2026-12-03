@@ -1,46 +1,164 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
-import Link from "next/link";
-import { useMemo } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer, Tooltip } from "react-leaflet";
+import L from "leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { StationSummary } from "@/lib/api";
 
-export default function StationMap({ stations }: { stations: StationSummary[] }) {
-  const bounds = useMemo(() => stations.map((s) => [s.lat, s.lng] as [number, number]), [stations]);
+const VIEWPORT_STORAGE_KEY = "evc_owner_map_viewport";
+
+function pinIcon(free: number, total: number, active: boolean) {
+  const hasFree = free > 0;
+  const bg = active ? "#A13E22" : hasFree ? "#E3EFE8" : "#FFFCF6";
+  const border = active ? "#702814" : hasFree ? "#1B6B46" : "#5C6158";
+  const text = active ? "#FFFFFF" : hasFree ? "#134D32" : "#252925";
+  const w = active ? 48 : 38;
+  const h = active ? 26 : 22;
+  const ring = active
+    ? "box-shadow:0 0 0 4px rgba(161,62,34,0.28);"
+    : "box-shadow:0 1px 4px rgba(37,41,37,0.22);";
+  return L.divIcon({
+    className: "",
+    iconSize: [w, h],
+    iconAnchor: [w / 2, h / 2],
+    html: `<span style="display:inline-flex;align-items:center;justify-content:center;width:${w}px;height:${h}px;border-radius:999px;background:${bg};border:${active ? 2.5 : 2}px solid ${border};color:${text};font:700 11px sans-serif;font-variant-numeric:tabular-nums;${ring}">${free}/${total}</span>`,
+  });
+}
+
+function FitAndPersistViewport({
+  boundsKey,
+  bounds,
+}: {
+  boundsKey: string;
+  bounds: [number, number][];
+}) {
+  const map = useMap();
+  const prevKey = useRef("");
+
+  useEffect(() => {
+    if (!bounds.length || boundsKey === prevKey.current) return;
+    prevKey.current = boundsKey;
+    try {
+      const raw = sessionStorage.getItem(VIEWPORT_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { key: string; center: [number, number]; zoom: number };
+        if (
+          saved.key === boundsKey &&
+          Array.isArray(saved.center) &&
+          typeof saved.zoom === "number"
+        ) {
+          map.setView(saved.center, saved.zoom, { animate: false });
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage errors and fall back to fitting result bounds.
+    }
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
+  }, [map, boundsKey, bounds]);
+
+  useMapEvents({
+    moveend: () => {
+      try {
+        const c = map.getCenter();
+        sessionStorage.setItem(
+          VIEWPORT_STORAGE_KEY,
+          JSON.stringify({ key: boundsKey, center: [c.lat, c.lng], zoom: map.getZoom() }),
+        );
+      } catch {
+        // Ignore storage errors in private browsing.
+      }
+    },
+  });
+
+  return null;
+}
+
+function Follow({ lat, lng }: { lat?: number; lng?: number }) {
+  const map = useMap();
+  useEffect(() => {
+    if (lat === undefined || lng === undefined) return;
+    const isNarrow = window.innerWidth < 1024;
+    if (isNarrow) {
+      // Keep the selected pin visible above the mobile bottom sheet.
+      const size = map.getSize();
+      const targetPoint = map.project([lat, lng]);
+      const shiftedCenter = map.unproject(targetPoint.add([0, Math.round(size.y * 0.18)]));
+      map.panTo(shiftedCenter, { animate: true });
+      return;
+    }
+    if (!map.getBounds().contains([lat, lng])) {
+      map.panTo([lat, lng], { animate: true });
+    }
+  }, [map, lat, lng]);
+  return null;
+}
+
+export default function StationMap({
+  stations,
+  selectedId,
+  onSelect,
+}: {
+  stations: StationSummary[];
+  selectedId: number | null;
+  onSelect: (id: number) => void;
+}) {
+  const [tileFailed, setTileFailed] = useState(false);
+  const boundsKey = stations.map((s) => s.id).join("-");
+  const bounds = useMemo(
+    () => stations.map((s) => [s.lat, s.lng] as [number, number]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boundsKey],
+  );
+  const selected = stations.find((s) => s.id === selectedId);
+
   return (
-    <MapContainer
-      key={stations.map((s) => s.id).join("-")}
-      bounds={bounds}
-      boundsOptions={{ padding: [30, 30], maxZoom: 14 }}
-      className="h-full w-full"
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {stations.map((s) => (
-        <CircleMarker
-          key={s.id}
-          center={[s.lat, s.lng]}
-          radius={11}
-          pathOptions={{
-            color: "#101214",
-            weight: 2,
-            fillColor: s.free_charger_count > 0 ? "#b8f5d0" : "#ffffff",
-            fillOpacity: 1,
-          }}
+    <div className="relative h-full w-full">
+      <MapContainer
+        bounds={bounds}
+        boundsOptions={{ padding: [32, 32], maxZoom: 14 }}
+        className="h-full w-full bg-[#EAE3D3]"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          eventHandlers={{ tileerror: () => setTileFailed(true) }}
+        />
+        <FitAndPersistViewport boundsKey={boundsKey} bounds={bounds} />
+        <Follow lat={selected?.lat} lng={selected?.lng} />
+        {stations.map((s) => {
+          const active = s.id === selectedId;
+          return (
+            <Marker
+              key={s.id}
+              position={[s.lat, s.lng]}
+              title={s.name}
+              alt={s.name}
+              icon={pinIcon(s.free_charger_count, s.charger_count, active)}
+              zIndexOffset={active ? 1000 : 0}
+              eventHandlers={{
+                click: () => onSelect(s.id),
+                keydown: (e) => {
+                  if (e.originalEvent.key === "Enter") onSelect(s.id);
+                },
+              }}
+            >
+              <Tooltip direction="top">
+                {s.short_name} · {s.free_charger_count}/{s.charger_count} available
+              </Tooltip>
+            </Marker>
+          );
+        })}
+      </MapContainer>
+      {tileFailed && (
+        <div
+          role="status"
+          className="pointer-events-none absolute top-2 left-12 z-[450] rounded-lg border border-[#D8D0C0] bg-[#FFFCF6]/95 px-2.5 py-1 text-xs font-medium text-[#5C6158] shadow-md"
         >
-          <Tooltip direction="top">{s.short_name}</Tooltip>
-          <Popup>
-            <strong>{s.name}</strong>
-            <br />
-            {s.free_charger_count} of {s.charger_count} free
-            <br />
-            <Link href={`/owner/stations/${s.id}`}>View and book</Link>
-          </Popup>
-        </CircleMarker>
-      ))}
-    </MapContainer>
+          Map tiles unavailable; use List view or station pins.
+        </div>
+      )}
+    </div>
   );
 }

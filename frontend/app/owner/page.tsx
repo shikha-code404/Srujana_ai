@@ -1,63 +1,216 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
-import Field from "@/components/Field";
-import { EmptyState, ErrorState, LoadingState } from "@/components/States";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { ArrowRight, CheckCircle2, Clock, Search, SlidersHorizontal, X } from "lucide-react";
+import { ResetFiltersButton, SegmentedControl } from "@/components/Controls";
+import { ErrorState, FilteredEmptyState, MapWorkspaceSkeleton } from "@/components/States";
 import StationList from "@/components/StationList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAsync } from "@/hooks/useAsync";
-import { api, unwrap, type Connector } from "@/lib/api";
+import { api, unwrap, type Connector, type StationSummary } from "@/lib/api";
+import { formatRupees } from "@/lib/format";
 import { DEFAULT_PLACE, findPlace, PLACES } from "@/lib/places";
 
 const StationMap = dynamic(() => import("@/components/StationMap"), {
   ssr: false,
-  loading: () => <LoadingState label="Loading map…" />,
+  loading: () => <MapWorkspaceSkeleton label="Loading map…" />,
 });
 
 const CONNECTORS: Connector[] = ["CCS2", "Type 2", "CHAdeMO"];
+const QUICK_PLACES = ["Shivajinagar", "Baner", "Hinjewadi", "Talegaon", "Lonavala", "Panvel"];
 const RADIUS_KM = 15;
 
-function Toggle<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
+function DriverStationPreview({
+  station,
+  connectorFilter,
+  returnQuery,
+  onClear,
 }: {
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-  label: string;
+  station: StationSummary;
+  connectorFilter: Connector | "";
+  returnQuery: string;
+  onClear: () => void;
 }) {
+  const detail = useAsync(`owner-preview-${station.id}`, () =>
+    unwrap(
+      api.GET("/api/v1/stations/{station_id}", { params: { path: { station_id: station.id } } }),
+    ),
+  );
+
+  const chargers = detail.data?.chargers ?? [];
+  const connectors = [...new Set(chargers.map((c) => c.connector))];
+  const maxKw = chargers.length ? Math.max(...chargers.map((c) => c.power_kw)) : null;
+  const prices = chargers.map((c) => c.price_per_kwh);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const maxPrice = prices.length ? Math.max(...prices) : null;
+  const priceLabel =
+    minPrice === null || maxPrice === null
+      ? detail.loading
+        ? "Loading…"
+        : "Unavailable"
+      : minPrice === maxPrice
+        ? `${formatRupees(minPrice)}/kWh`
+        : `${formatRupees(minPrice)}–${formatRupees(maxPrice)}/kWh`;
+
+  const hasFree = station.free_charger_count > 0;
+  const distanceLabel =
+    station.distance_km != null
+      ? `${station.distance_km.toFixed(1)} km away`
+      : station.corridor_km != null
+        ? `km ${station.corridor_km} from Pune`
+        : station.address;
+
+  const params = new URLSearchParams();
+  if (connectorFilter) params.set("connector", connectorFilter);
+  if (returnQuery) params.set("back", returnQuery);
+  const stationHref = `/owner/stations/${station.id}${params.toString() ? `?${params.toString()}` : ""}`;
+
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-xl bg-muted p-1">
-      {options.map(([key, text]) => (
+    <section
+      aria-label="Selected station"
+      className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[460] space-y-2.5 rounded-xl border border-[#A13E22] bg-[#FFFCF6] p-3.5 shadow-xl lg:static lg:z-auto lg:border-[#D8D0C0] lg:p-4 lg:shadow-none"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-[16px] font-bold text-[#252925]">{station.name}</h2>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                hasFree
+                  ? "border-[#A5CEB9] bg-[#E3EFE8] text-[#134D32]"
+                  : "border-[#D8D0C0] bg-[#EAE3D3] text-[#5C6158]"
+              }`}
+            >
+              {hasFree ? (
+                <CheckCircle2 className="size-3" aria-hidden />
+              ) : (
+                <Clock className="size-3" aria-hidden />
+              )}
+              <span>
+                {station.free_charger_count}/{station.charger_count} available
+              </span>
+            </span>
+          </div>
+          <p className="text-[13px] text-[#5C6158] tabular-nums">{distanceLabel}</p>
+        </div>
         <button
-          key={key}
           type="button"
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-          className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-medium ${
-            value === key ? "bg-mint text-mint-ink" : ""
-          }`}
+          aria-label="Close station summary"
+          title="Close station summary"
+          onClick={onClear}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] text-[#5C6158] hover:bg-[#EAE3D3] hover:text-[#252925] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
         >
-          {text}
+          <X className="size-4" aria-hidden />
         </button>
-      ))}
-    </div>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-2 rounded-lg border border-[#D8D0C0] bg-[#F4F0E7]/85 px-3 py-2 text-[13px]">
+        <div>
+          <dt className="text-[12px] text-[#5C6158]">Connector</dt>
+          <dd className="mt-0.5 font-semibold text-[#252925]">
+            {connectors.length > 0
+              ? connectors.join(", ")
+              : detail.loading
+                ? "Loading…"
+                : "Unavailable"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[12px] text-[#5C6158]">Max power</dt>
+          <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
+            {maxKw ? `${maxKw} kW` : detail.loading ? "Loading…" : "Unavailable"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[12px] text-[#5C6158]">Tariff</dt>
+          <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">{priceLabel}</dd>
+        </div>
+      </dl>
+
+      <Link
+        href={stationHref}
+        className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#A13E22] px-4 text-[14px] font-semibold text-white transition hover:bg-[#88331B] active:bg-[#702814] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:ring-offset-2 focus-visible:outline-none"
+      >
+        <span>View slots</span>
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
+    </section>
   );
 }
 
-export default function OwnerHome() {
-  const [mode, setMode] = useState<"near" | "corridor">("near");
-  const [view, setView] = useState<"map" | "list">("list");
-  const [text, setText] = useState(DEFAULT_PLACE);
-  const [place, setPlace] = useState(DEFAULT_PLACE);
-  const [connector, setConnector] = useState<Connector | "">("");
-  const [minPower, setMinPower] = useState(0);
+type QueryState = {
+  mode: "near" | "corridor";
+  view: "map" | "list";
+  place: string;
+  connector: Connector | "";
+  minPower: number;
+  station: number | null;
+};
+
+function parseQuery(params: URLSearchParams): QueryState {
+  const mode = params.get("mode") === "corridor" ? "corridor" : "near";
+  const view = params.get("view") === "list" ? "list" : "map";
+  const rawPlace = params.get("place") ?? "";
+  const place = rawPlace in PLACES ? rawPlace : DEFAULT_PLACE;
+  const rawConnector = params.get("connector") ?? "";
+  const connector = CONNECTORS.includes(rawConnector as Connector)
+    ? (rawConnector as Connector)
+    : "";
+  const rawMinPower = Number(params.get("min_power") ?? "0");
+  const minPower = [30, 50, 60].includes(rawMinPower) ? rawMinPower : 0;
+  const rawStation = Number(params.get("station") ?? "");
+  const station = Number.isInteger(rawStation) && rawStation > 0 ? rawStation : null;
+  return { mode, view, place, connector, minPower, station };
+}
+
+function serializeQuery(state: QueryState): string {
+  const next = new URLSearchParams();
+  if (state.mode !== "near") next.set("mode", state.mode);
+  if (state.view !== "map") next.set("view", state.view);
+  if (state.place !== DEFAULT_PLACE) next.set("place", state.place);
+  if (state.connector) next.set("connector", state.connector);
+  if (state.minPower > 0) next.set("min_power", String(state.minPower));
+  if (state.station) next.set("station", String(state.station));
+  return next.toString();
+}
+
+function OwnerDashboard() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.toString();
+  const [query, setQuery] = useState<QueryState>(() =>
+    parseQuery(new URLSearchParams(initialQuery)),
+  );
+  const [syncedSearch, setSyncedSearch] = useState(initialQuery);
+  if (syncedSearch !== initialQuery) {
+    setSyncedSearch(initialQuery);
+    setQuery(parseQuery(new URLSearchParams(initialQuery)));
+  }
+
+  useEffect(() => {
+    if (window.location.pathname !== "/owner") return;
+    const qs = serializeQuery(query);
+    window.history.replaceState(null, "", qs ? `/owner?${qs}` : "/owner");
+  }, [query]);
+
+  const { mode, view, place, connector, minPower, station: selectedId } = query;
+
+  const [text, setText] = useState(place);
+  const [syncedPlace, setSyncedPlace] = useState(place);
+  if (syncedPlace !== place) {
+    setSyncedPlace(place);
+    setText(place);
+  }
   const [placeError, setPlaceError] = useState<string>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  function updateQuery(patch: Partial<QueryState>) {
+    setQuery((prev) => ({ ...prev, ...patch }));
+  }
 
   const key = `${mode}|${mode === "near" ? place : ""}|${connector}|${minPower}`;
   const { data, error, loading, reload } = useAsync(key, () => {
@@ -79,105 +232,291 @@ export default function OwnerHome() {
     event.preventDefault();
     const found = findPlace(text);
     if (!found) {
-      setPlaceError("Unknown place. Try Baner, Hinjewadi, Kothrud or Lonavala.");
+      setPlaceError("Unknown place. Try Baner, Hinjewadi, Talegaon, Lonavala or Panvel.");
       return;
     }
     setPlaceError(undefined);
     setText(found.name);
-    setPlace(found.name);
+    updateQuery({ place: found.name, station: null, view: "map" });
   }
 
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-2xl">Find a charger</h1>
-      <Toggle
-        label="Search type"
-        value={mode}
-        onChange={setMode}
-        options={[
-          ["near", "Near me"],
-          ["corridor", "Pune → Mumbai"],
-        ]}
-      />
-      {mode === "near" && (
-        <form onSubmit={search} noValidate className="flex items-start gap-2">
-          <div className="flex-1">
-            <Field id="place" label="Where are you?" error={placeError}>
-              <Input
-                id="place"
-                list="places"
-                className="h-11"
-                value={text}
-                aria-invalid={!!placeError}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </Field>
-            <datalist id="places">
-              {Object.keys(PLACES).map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </div>
-          <Button type="submit" className="mt-5 h-11">
-            Search
-          </Button>
-        </form>
-      )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <NativeSelect
-          aria-label="Connector"
-          className="w-full"
-          value={connector}
-          onChange={(e) => setConnector(e.target.value as Connector | "")}
-        >
-          <NativeSelectOption value="">Any connector</NativeSelectOption>
-          {CONNECTORS.map((c) => (
-            <NativeSelectOption key={c} value={c}>
-              {c}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="Minimum charger power"
-          className="w-full"
-          value={minPower}
-          onChange={(event) => setMinPower(Number(event.target.value))}
-        >
-          <NativeSelectOption value={0}>Any power</NativeSelectOption>
-          <NativeSelectOption value={30}>30 kW or more</NativeSelectOption>
-          <NativeSelectOption value={50}>50 kW or more</NativeSelectOption>
-          <NativeSelectOption value={60}>60 kW or more</NativeSelectOption>
-        </NativeSelect>
-        <div className="col-span-2 sm:col-span-1">
-          <Toggle
-            label="View"
-            value={view}
-            onChange={setView}
-            options={[
-              ["list", "List"],
-              ["map", "Map"],
-            ]}
-          />
-        </div>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {mode === "near"
-          ? `Within ${RADIUS_KM} km of ${place}, nearest first`
-          : "Expressway stations in order from Pune"}
-      </p>
+  function pickQuickPlace(name: string) {
+    setPlaceError(undefined);
+    setText(name);
+    updateQuery({ place: name, station: null, view: "map" });
+  }
 
-      {loading && <LoadingState label="Finding stations…" />}
+  function resetFilters() {
+    updateQuery({ connector: "", minPower: 0 });
+  }
+
+  const filterCount = (connector ? 1 : 0) + (minPower > 0 ? 1 : 0);
+  const selectedStation = data?.find((s) => s.id === selectedId);
+  const returnQuery = serializeQuery(query);
+
+  return (
+    <div className="grid min-w-0 gap-3">
+      {/* Compact Search & Filter Bar */}
+      <section
+        aria-label="Location search"
+        className="grid min-w-0 gap-2.5 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              label="Search type"
+              size="sm"
+              value={mode}
+              onChange={(next) => updateQuery({ mode: next, station: null })}
+              options={[
+                ["near", "Nearby"],
+                ["corridor", "Pune → Mumbai"],
+              ]}
+            />
+            {mode === "near" && (
+              <form
+                onSubmit={search}
+                noValidate
+                className="flex min-w-[200px] flex-1 gap-1.5 sm:w-72"
+              >
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="place" className="sr-only">
+                    Where are you?
+                  </label>
+                  <Input
+                    id="place"
+                    list="places"
+                    placeholder="Area (e.g. Baner, Lonavala)"
+                    className="h-9 text-[14px]"
+                    value={text}
+                    aria-invalid={!!placeError}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setText(e.target.value)}
+                  />
+                  <datalist id="places">
+                    {Object.keys(PLACES).map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                </div>
+                <Button type="submit" size="sm" className="min-h-9 px-3">
+                  <Search className="size-3.5" aria-hidden />
+                  <span>Search</span>
+                </Button>
+              </form>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((v) => !v)}
+              className="lg:hidden"
+            >
+              <SlidersHorizontal className="size-3.5 text-[#A13E22]" aria-hidden />
+              <span>Filters{filterCount > 0 ? ` (${filterCount})` : ""}</span>
+            </Button>
+            <SegmentedControl
+              label="View"
+              size="sm"
+              value={view}
+              onChange={(next) => updateQuery({ view: next })}
+              options={[
+                ["map", "Map"],
+                ["list", "List"],
+              ]}
+            />
+          </div>
+        </div>
+
+        {placeError && (
+          <p role="alert" className="text-[13px] font-medium text-[#A62B21]">
+            {placeError}
+          </p>
+        )}
+
+        {/* Mobile Collapsible Secondary Filters */}
+        {filtersOpen && (
+          <div className="grid gap-2 border-t border-[#D8D0C0] pt-2.5 lg:hidden">
+            {mode === "near" && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {QUICK_PLACES.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => pickQuickPlace(name)}
+                    className={`min-h-8 shrink-0 rounded-lg border px-2.5 text-[13px] font-medium transition ${
+                      place === name
+                        ? "border-[#A13E22] bg-[#FAF0E1] text-[#A13E22]"
+                        : "border-[#D8D0C0] bg-[#F4F0E7] text-[#5C6158] hover:text-[#252925]"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <NativeSelect
+                aria-label="Mobile connector filter"
+                size="sm"
+                className="w-full"
+                value={connector}
+                onChange={(e) => updateQuery({ connector: e.target.value as Connector | "" })}
+              >
+                <NativeSelectOption value="">Any connector</NativeSelectOption>
+                {CONNECTORS.map((c) => (
+                  <NativeSelectOption key={c} value={c}>
+                    {c}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                aria-label="Mobile minimum charger power"
+                size="sm"
+                className="w-full"
+                value={minPower}
+                onChange={(event) => updateQuery({ minPower: Number(event.target.value) })}
+              >
+                <NativeSelectOption value={0}>Any power</NativeSelectOption>
+                <NativeSelectOption value={30}>30 kW+</NativeSelectOption>
+                <NativeSelectOption value={50}>50 kW+</NativeSelectOption>
+                <NativeSelectOption value={60}>60 kW+</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <ResetFiltersButton count={filterCount} onReset={resetFilters} />
+          </div>
+        )}
+
+        {/* Desktop Connector & Power Filters Close to Map */}
+        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-[#D8D0C0] pt-2.5 lg:flex">
+          <div className="flex flex-wrap items-center gap-2">
+            <NativeSelect
+              aria-label="Connector"
+              size="sm"
+              className="w-36"
+              value={connector}
+              onChange={(e) => updateQuery({ connector: e.target.value as Connector | "" })}
+            >
+              <NativeSelectOption value="">Any connector</NativeSelectOption>
+              {CONNECTORS.map((c) => (
+                <NativeSelectOption key={c} value={c}>
+                  {c}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label="Minimum charger power"
+              size="sm"
+              className="w-40"
+              value={minPower}
+              onChange={(event) => updateQuery({ minPower: Number(event.target.value) })}
+            >
+              <NativeSelectOption value={0}>Any power</NativeSelectOption>
+              <NativeSelectOption value={30}>30 kW or more</NativeSelectOption>
+              <NativeSelectOption value={50}>50 kW or more</NativeSelectOption>
+              <NativeSelectOption value={60}>60 kW or more</NativeSelectOption>
+            </NativeSelect>
+            <ResetFiltersButton count={filterCount} onReset={resetFilters} />
+          </div>
+
+          {mode === "near" && (
+            <div className="flex items-center gap-1.5">
+              {QUICK_PLACES.slice(0, 5).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => pickQuickPlace(name)}
+                  className={`min-h-8 rounded-lg border px-2.5 text-[13px] font-medium transition ${
+                    place === name
+                      ? "border-[#A13E22] bg-[#FAF0E1] text-[#A13E22]"
+                      : "border-[#D8D0C0] bg-[#F4F0E7] text-[#5C6158] hover:text-[#252925]"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {loading && <MapWorkspaceSkeleton label="Finding stations…" />}
       {error && <ErrorState message={error} onRetry={reload} />}
       {data && data.length === 0 && (
-        <EmptyState>No stations match. Try a different connector, power or place.</EmptyState>
+        <FilteredEmptyState
+          message="No stations match. Try a different connector, power, or place."
+          onReset={resetFilters}
+        />
       )}
-      {data && data.length > 0 && view === "list" && <StationList stations={data} />}
+
+      {/* Desktop 2/3 Map + 360–380px Results & Details Rail */}
       {data && data.length > 0 && view === "map" && (
-        <div className="isolate h-[60vh] min-h-80 overflow-hidden rounded-xl border">
-          <StationMap stations={data} />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0">
+            <div className="isolate h-[64dvh] min-h-[380px] overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-13.5rem)] lg:min-h-[480px] lg:max-h-[780px]">
+              <StationMap
+                stations={data}
+                selectedId={selectedId}
+                onSelect={(id) => updateQuery({ station: id })}
+              />
+            </div>
+          </div>
+
+          <aside className="min-w-0 space-y-3 lg:flex lg:max-h-[calc(100dvh-13.5rem)] lg:flex-col">
+            {selectedStation && (
+              <DriverStationPreview
+                station={selectedStation}
+                connectorFilter={connector}
+                returnQuery={returnQuery}
+                onClear={() => updateQuery({ station: null })}
+              />
+            )}
+            <div className="hidden min-h-0 flex-1 flex-col gap-2 lg:flex">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-[14px] font-semibold text-[#252925] tabular-nums">
+                  {data.length} matching stations
+                </h2>
+                <span className="text-[12px] text-[#5C6158]">
+                  {mode === "near" ? `Within ${RADIUS_KM} km of ${place}` : "Pune → Mumbai"}
+                </span>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+                <StationList
+                  stations={data}
+                  connectorFilter={connector}
+                  minPowerFilter={minPower}
+                  selectedId={selectedId}
+                  returnQuery={returnQuery}
+                  onSelect={(id) => updateQuery({ station: id })}
+                />
+              </div>
+            </div>
+          </aside>
         </div>
       )}
+
+      {data && data.length > 0 && view === "list" && (
+        <StationList
+          stations={data}
+          connectorFilter={connector}
+          minPowerFilter={minPower}
+          selectedId={selectedId}
+          returnQuery={returnQuery}
+          onSelect={(id) => updateQuery({ station: id })}
+        />
+      )}
     </div>
+  );
+}
+
+export default function OwnerHome() {
+  return (
+    <Suspense fallback={<MapWorkspaceSkeleton label="Finding stations…" />}>
+      <OwnerDashboard />
+    </Suspense>
   );
 }

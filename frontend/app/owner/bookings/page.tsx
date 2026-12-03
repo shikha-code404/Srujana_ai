@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { QrCode as QrIcon, ScanLine, XCircle } from "lucide-react";
 import { QrCode } from "@/components/owner/BookingCard";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import StatusChip from "@/components/StatusChip";
@@ -54,57 +55,63 @@ function Booking({ reservation, onChange }: { reservation: Reservation; onChange
     );
 
   return (
-    <li className="grid gap-3 rounded-xl border p-4">
+    <li className="grid gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-1">
           <Link
             href={`/owner/stations/${reservation.station_id}`}
-            className="font-heading font-bold underline-offset-4 hover:underline"
+            className="font-heading text-base font-bold text-[#252925] underline-offset-4 hover:text-[#A13E22] hover:underline"
           >
             {reservation.station_name}
           </Link>
-          <p className="text-sm">
+          <p className="text-sm font-medium text-[#252925] tabular-nums">
             {formatDay(reservation.slot_start)},{" "}
-            {formatRange(reservation.slot_start, reservation.slot_end)}
+            {formatRange(reservation.slot_start, reservation.slot_end)} IST
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-[#5C6158] tabular-nums">
             Charger {reservation.charger_code} · deposit {formatRupees(reservation.deposit_amount)}
             {reservation.deposit_status && ` (${words(reservation.deposit_status)})`}
           </p>
         </div>
         <StatusChip status={reservation.status} />
       </div>
+
       {reservation.status === "booked" && (
         <>
           <div className="flex flex-wrap gap-2">
-            <Button className="h-10" disabled={busy} onClick={checkIn}>
-              Simulate QR scan
+            <Button size="sm" loading={busy} disabled={busy} onClick={checkIn}>
+              <ScanLine className="size-4" aria-hidden />
+              <span>Simulate QR scan</span>
             </Button>
             <Button
+              size="sm"
               variant="outline"
-              className="h-10"
               aria-expanded={showQr}
               onClick={() => setShowQr(!showQr)}
             >
-              {showQr ? "Hide QR" : "Show QR"}
+              <QrIcon className="size-4" aria-hidden />
+              <span>{showQr ? "Hide QR" : "Show QR"}</span>
             </Button>
             <Button
-              variant="outline"
-              className="h-10 text-danger"
+              size="sm"
+              variant="destructive"
               disabled={busy}
               onClick={() => setConfirming(true)}
             >
-              Cancel
+              <XCircle className="size-4" aria-hidden />
+              <span>Cancel</span>
             </Button>
           </div>
           {showQr && <QrCode reservation={reservation} />}
         </>
       )}
+
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rounded-lg bg-[#FCECEB] px-3 py-2 text-sm text-[#A62B21]">
           {error}
         </p>
       )}
+
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
@@ -114,10 +121,10 @@ function Booking({ reservation, onChange }: { reservation: Reservation; onChange
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" className="h-10" onClick={() => setConfirming(false)}>
+            <Button variant="outline" onClick={() => setConfirming(false)}>
               Keep booking
             </Button>
-            <Button className="h-10" disabled={busy} onClick={cancel}>
+            <Button variant="destructive-solid" loading={busy} disabled={busy} onClick={cancel}>
               Yes, cancel it
             </Button>
           </DialogFooter>
@@ -133,24 +140,51 @@ export default function Bookings() {
   );
   useInterval(reload, 15_000);
 
+  const upcoming = data?.filter((r) => r.status === "booked" || r.status === "checked_in") ?? [];
+  const past = data?.filter((r) => r.status !== "booked" && r.status !== "checked_in") ?? [];
+
   return (
-    <div className="grid gap-4">
-      <h1 className="text-2xl">My bookings</h1>
+    <div className="grid gap-6">
       {loading && <LoadingState label="Loading bookings…" />}
       {error && <ErrorState message={error} onRetry={reload} />}
       {data && data.length === 0 && (
         <EmptyState>
           No bookings yet.{" "}
-          <Link href="/owner" className="underline">
+          <Link href="/owner" className="font-semibold text-[#A13E22] underline">
             Find a charger
           </Link>
         </EmptyState>
       )}
-      <ul className="grid gap-3">
-        {data?.map((r) => (
-          <Booking key={r.id} reservation={r} onChange={reload} />
-        ))}
-      </ul>
+
+      {upcoming.length > 0 && (
+        <section className="grid gap-3">
+          <div className="flex items-center justify-between border-b border-[#D8D0C0] pb-2">
+            <h2 className="text-lg font-bold text-[#252925]">Upcoming &amp; active</h2>
+            <span className="text-xs font-medium text-[#5C6158] tabular-nums">
+              {upcoming.length} {upcoming.length === 1 ? "pass" : "passes"}
+            </span>
+          </div>
+          <ul className="grid gap-3">
+            {upcoming.map((r) => (
+              <Booking key={r.id} reservation={r} onChange={reload} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {past.length > 0 && (
+        <section className="grid gap-3">
+          <div className="flex items-center justify-between border-b border-[#D8D0C0] pb-2">
+            <h2 className="text-lg font-bold text-[#252925]">Past activity</h2>
+            <span className="text-xs font-medium text-[#5C6158] tabular-nums">{past.length}</span>
+          </div>
+          <ul className="grid gap-3">
+            {past.map((r) => (
+              <Booking key={r.id} reservation={r} onChange={reload} />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

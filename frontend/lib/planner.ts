@@ -1,4 +1,4 @@
-import type { PlannerStation, SiteRecommendation } from "@/lib/api";
+import type { ForecastSeries, PlannerStation, SiteRecommendation } from "@/lib/api";
 import { formatDay } from "@/lib/format";
 
 // The API client widens the [lat, lng] pairs to number arrays.
@@ -9,21 +9,21 @@ export type CellLayer = "demand" | "opportunity" | "off";
 
 export type Bin = { label: string; color: string; from: number };
 
-// Two separate one-hue ordinal ramps, so demand is never read on the score's scale.
+// Two separate one-hue ordinal ramps: amber for observed demand, deep plum for site opportunity (no royal blue).
 export const DEMAND_BINS: Bin[] = [
-  { label: "0", color: "#f1f2f3", from: 0 },
-  { label: "1", color: "#f09a5a", from: 1 },
-  { label: "2–3", color: "#cc5a14", from: 2 },
-  { label: "4 or more", color: "#823708", from: 4 },
+  { label: "0", color: "#F3EFE6", from: 0 },
+  { label: "1", color: "#EBB471", from: 1 },
+  { label: "2–3", color: "#C46514", from: 2 },
+  { label: "4 or more", color: "#873A08", from: 4 },
 ];
 export const SCORE_BINS: Bin[] = [
-  { label: "under 35", color: "#84b9f3", from: 0 },
-  { label: "35–49", color: "#338ced", from: 35 },
-  { label: "50–64", color: "#1b64be", from: 50 },
-  { label: "65 or more", color: "#0e3d7e", from: 65 },
+  { label: "under 35", color: "#E3CFE2", from: 0 },
+  { label: "35–49", color: "#B886B6", from: 35 },
+  { label: "50–64", color: "#7C3B7A", from: 50 },
+  { label: "65 or more", color: "#541F53", from: 65 },
 ];
 
-/** Whether white text reads better than black on this ramp step. */
+/** Whether white text reads better than dark ink on this ramp step. */
 export const isDark = (color: string) =>
   [DEMAND_BINS[2], DEMAND_BINS[3], SCORE_BINS[2], SCORE_BINS[3]].some((b) => b.color === color);
 
@@ -57,7 +57,7 @@ export function stationSummary(station: PlannerStation) {
     count: total,
     connectors: [...new Set(station.chargers.map((c) => c.connector))].join(", ") || "none",
     maxPower: Math.max(0, ...station.chargers.map((c) => c.power_kw)),
-    availability: reporting ? `${free} of ${total} free now` : "Live availability unavailable",
+    availability: reporting ? `${free} of ${total} available` : "Live availability unavailable",
   };
 }
 
@@ -66,7 +66,34 @@ export const formatMonth = (month: string) =>
     new Date(month),
   );
 
+export function seriesPeriodLabel(series: ForecastSeries): string {
+  const first = series.history[0]?.month;
+  const lastHistory = series.history.at(-1)?.month;
+  const lastForecast = series.forecast.at(-1)?.month;
+  if (!first || !lastHistory) return "No historical observations";
+  const historySpan = `${formatMonth(first)} – ${formatMonth(lastHistory)}`;
+  return lastForecast
+    ? `History ${historySpan} · Forecast through ${formatMonth(lastForecast)}`
+    : `History ${historySpan}`;
+}
+
 export function sourceLabel(source: Site["registration_source"]) {
   if (source === "vahan") return "VAHAN";
   return source === "sample" ? "simulated" : "unavailable";
+}
+
+/** Synthesizes the primary ranking reason from available score drivers without inventing fields. */
+export function rankRationale(site: Site, rank: number): string {
+  const top = [...site.score_parts]
+    .filter((part) => part.available && part.points > 0)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 2)
+    .map((part) => part.label.toLowerCase());
+  const observedText = demandObserved(site)
+    ? `${site.unmet_7d} unmet CCS2 ${site.unmet_7d === 1 ? "request" : "requests"} in 7 days`
+    : "no nearby stations to measure live demand";
+  if (top.length === 0) {
+    return `Ranks #${rank} overall (${site.score}/100) with ${observedText}.`;
+  }
+  return `Ranks #${rank} (${site.score}/100) primarily on ${top.join(" and ")}, with ${observedText}.`;
 }

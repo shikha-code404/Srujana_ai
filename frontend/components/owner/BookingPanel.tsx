@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import Field from "@/components/Field";
 import BookingConfirmation from "@/components/owner/BookingCard";
 import { ErrorState, LoadingState } from "@/components/States";
@@ -44,6 +45,10 @@ export default function BookingPanel({
   const slots = slotStarts(rules, now);
   const slot = chosen ?? slots[0];
   const slotValid = slots.includes(slot);
+  const matchedChargers = station.chargers.filter((c) => c.connector === connector);
+  const minPrice = matchedChargers.length
+    ? Math.min(...matchedChargers.map((c) => c.price_per_kwh))
+    : null;
 
   async function book(stationId: number, wanted: Connector, start: number) {
     setBusy(true);
@@ -80,8 +85,8 @@ export default function BookingPanel({
   if (reservation) {
     return (
       <div className="grid gap-3">
-        <BookingConfirmation reservation={reservation} />
-        <Button variant="outline" className="h-11" onClick={() => setAttempt(null)}>
+        <BookingConfirmation reservation={reservation} tariffPerKwh={minPrice} />
+        <Button variant="outline" className="min-h-11" onClick={() => setAttempt(null)}>
           Book another slot
         </Button>
       </div>
@@ -90,10 +95,72 @@ export default function BookingPanel({
 
   const alternative = attempt?.result.alternative;
   return (
-    <section className="grid gap-3 rounded-xl border p-4">
-      <h2 className="text-lg">Book a {rules.slot_minutes}-minute slot</h2>
-      <form onSubmit={submit} noValidate className="grid gap-3">
-        <div className="grid grid-cols-2 gap-3">
+    <section className="grid gap-4 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+      {/* Refusal + Suggested Alternative First */}
+      {attempt?.result.unmet && (
+        <div
+          aria-live="polite"
+          className="grid gap-3 rounded-xl border border-[#E5B2AE] bg-[#FCECEB] p-4"
+        >
+          <div className="flex items-start gap-2.5 text-[#A62B21]">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <div>
+              <h3 className="text-base font-bold text-[#252925]">
+                No slot here: logged as unmet demand
+              </h3>
+              <p className="mt-0.5 text-sm text-[#252925] tabular-nums">
+                No {attempt.connector} charger is available at {formatTime(attempt.slot)} IST. The
+                operator and planner can now see this demand signal.
+              </p>
+            </div>
+          </div>
+
+          {alternative ? (
+            <div className="grid gap-2.5 rounded-xl border border-[#A5CEB9] bg-[#FFFCF6] p-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#134D32]">
+                Suggested corridor alternative
+              </p>
+              <p className="text-sm text-[#252925] tabular-nums">
+                <strong>{alternative.station_name}</strong> has charger{" "}
+                <strong>{alternative.charger_code}</strong> ({alternative.power_kw} kW) available,{" "}
+                <strong>{alternative.distance_km} km</strong> away.
+              </p>
+              <Button
+                className="h-auto min-h-11 gap-2 py-2.5 whitespace-normal"
+                loading={busy}
+                disabled={busy}
+                onClick={() => book(alternative.station_id, attempt.connector, attempt.slot)}
+              >
+                <span>
+                  Book {alternative.station_name} for{" "}
+                  {formatRange(
+                    new Date(attempt.slot).toISOString(),
+                    new Date(attempt.slot + rules.slot_minutes * 60_000).toISOString(),
+                  )}
+                </span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden />
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-[#252925]">
+              No other station has an available charger then. Try another time below.
+            </p>
+          )}
+        </div>
+      )}
+
+      <div>
+        <h2 className="text-lg font-bold text-[#252925]">
+          Book a {rules.slot_minutes}-minute slot
+        </h2>
+        <p className="text-xs text-[#5C6158] tabular-nums">
+          Book {rules.min_lead_minutes} min to {rules.max_lead_minutes / 60} hours ahead · Arrive
+          within {rules.grace_minutes} min of start
+        </p>
+      </div>
+
+      <form onSubmit={submit} noValidate className="grid gap-3.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field id="connector" label="Connector" error={errors.connector}>
             <NativeSelect
               id="connector"
@@ -132,51 +199,45 @@ export default function BookingPanel({
             </NativeSelect>
           </Field>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Slots open {rules.min_lead_minutes} minutes to {rules.max_lead_minutes / 60} hours ahead.
-          Refundable test deposit: <strong>{formatRupees(rules.deposit_amount)}</strong>. Arrive
-          within {rules.grace_minutes} minutes of the start.
-        </p>
+
+        {/* Review Summary Before Confirmation: Connector, Slot IST, Tariff & Deposit Together */}
+        <dl className="grid grid-cols-2 gap-3 rounded-lg border border-[#D8D0C0] bg-[#F4F0E7]/85 p-3.5 text-xs sm:grid-cols-4">
+          <div>
+            <dt className="text-[#5C6158]">Connector</dt>
+            <dd className="mt-0.5 font-semibold text-[#252925]">{connector || "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt className="text-[#5C6158]">Slot (IST)</dt>
+            <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
+              {slotValid
+                ? `${formatTime(slot)} – ${formatTime(slot + rules.slot_minutes * 60_000)} IST`
+                : "Select time"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[#5C6158]">Tariff</dt>
+            <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
+              {minPrice !== null ? `${formatRupees(minPrice)}/kWh` : "Unavailable"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[#5C6158]">Test deposit</dt>
+            <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
+              {formatRupees(rules.deposit_amount)} (test)
+            </dd>
+          </div>
+        </dl>
+
         {errors.form && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-[#FCECEB] px-3 py-2 text-sm text-[#A62B21]">
             {errors.form}
           </p>
         )}
-        <Button type="submit" disabled={busy || connectors.length === 0} className="h-11">
-          {busy ? "Booking…" : `Confirm and pay ${formatRupees(rules.deposit_amount)} (test)`}
+
+        <Button type="submit" loading={busy} disabled={busy || connectors.length === 0}>
+          Confirm booking · {formatRupees(rules.deposit_amount)} (test)
         </Button>
       </form>
-
-      {attempt?.result.unmet && (
-        <div aria-live="polite" className="grid gap-2 rounded-xl border-2 border-danger p-4">
-          <h3 className="text-base">No slot here: logged as unmet demand</h3>
-          <p className="text-sm">
-            No {attempt.connector} charger is free at {formatTime(attempt.slot)}. The operator can
-            now see this request.
-          </p>
-          {alternative ? (
-            <>
-              <p className="text-sm">
-                <strong>{alternative.station_name}</strong> has charger {alternative.charger_code} (
-                {alternative.power_kw} kW) free, {alternative.distance_km} km away.
-              </p>
-              <Button
-                className="h-auto min-h-11 py-2 whitespace-normal"
-                disabled={busy}
-                onClick={() => book(alternative.station_id, attempt.connector, attempt.slot)}
-              >
-                Book {alternative.station_name} for{" "}
-                {formatRange(
-                  new Date(attempt.slot).toISOString(),
-                  new Date(attempt.slot + rules.slot_minutes * 60_000).toISOString(),
-                )}
-              </Button>
-            </>
-          ) : (
-            <p className="text-sm">No other station has a free charger then. Try another time.</p>
-          )}
-        </div>
-      )}
     </section>
   );
 }

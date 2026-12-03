@@ -1,16 +1,62 @@
-import AppHeader from "@/components/AppHeader";
+"use client";
 
-const NAV = [
-  { href: "/owner", label: "Find" },
-  { href: "/owner/bookings", label: "My bookings" },
-  { href: "/owner/trip", label: "Trip planner" },
-];
+import { usePathname } from "next/navigation";
+import { CalendarCheck, Compass, Route } from "lucide-react";
+import AppShell, { type ShellNavItem } from "@/components/AppShell";
+
+function pageMeta(pathname: string): { title: string; subtitle: string } {
+  if (pathname.startsWith("/owner/stations/")) {
+    return { title: "Station details", subtitle: "Live charger status & slot reservation" };
+  }
+  if (pathname.startsWith("/owner/bookings")) {
+    return { title: "My bookings", subtitle: "Upcoming QR passes & past activity (IST)" };
+  }
+  if (pathname.startsWith("/owner/trip")) {
+    return { title: "Trip planner", subtitle: "Pune → Mumbai expressway charging stops" };
+  }
+  return { title: "Find chargers", subtitle: "Pune & Pune–Mumbai expressway" };
+}
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const meta = pageMeta(path);
+
+  const nav: ShellNavItem[] = [
+    {
+      id: "find",
+      href: "/owner",
+      label: "Find chargers",
+      mobileLabel: "Find",
+      icon: <Compass className="size-4 shrink-0" aria-hidden />,
+      active: path === "/owner" || path.startsWith("/owner/stations/"),
+    },
+    {
+      id: "bookings",
+      href: "/owner/bookings",
+      label: "My bookings",
+      mobileLabel: "Bookings",
+      icon: <CalendarCheck className="size-4 shrink-0" aria-hidden />,
+      active: path.startsWith("/owner/bookings"),
+    },
+    {
+      id: "trip",
+      href: "/owner/trip",
+      label: "Trip planner",
+      mobileLabel: "Trips",
+      icon: <Route className="size-4 shrink-0" aria-hidden />,
+      active: path.startsWith("/owner/trip"),
+    },
+  ];
+
   return (
-    <>
-      <AppHeader title="EV owner app" nav={NAV} />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4">{children}</main>
-    </>
+    <AppShell
+      layout="driver"
+      pageTitle={meta.title}
+      pageSubtitle={meta.subtitle}
+      roleTag="Corridor Driver"
+      nav={nav}
+    >
+      {children}
+    </AppShell>
   );
 }

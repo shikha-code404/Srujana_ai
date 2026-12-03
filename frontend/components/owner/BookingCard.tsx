@@ -1,43 +1,100 @@
 import { QRCodeSVG } from "qrcode.react";
 import Link from "next/link";
+import { ArrowRight, QrCode as QrIcon } from "lucide-react";
 import StatusChip from "@/components/StatusChip";
 import type { Reservation } from "@/lib/api";
 import { formatDay, formatRange, formatRupees } from "@/lib/format";
 
 export function QrCode({ reservation }: { reservation: Reservation }) {
   return (
-    <div className="flex justify-center rounded-xl border bg-white p-4">
-      <QRCodeSVG value={reservation.qr_token} size={180} title="Booking QR code" />
+    <div className="flex flex-col items-center gap-2.5 rounded-xl border border-[#D8D0C0] bg-white p-5">
+      <QRCodeSVG value={reservation.qr_token} size={184} title="Booking QR code" />
+      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C6158]">
+        <QrIcon className="size-3.5 text-[#A13E22]" aria-hidden />
+        <span>Show this pass at charger {reservation.charger_code} to check in</span>
+      </p>
     </div>
   );
 }
 
-export default function BookingConfirmation({ reservation }: { reservation: Reservation }) {
+export default function BookingConfirmation({
+  reservation,
+  tariffPerKwh,
+}: {
+  reservation: Reservation;
+  tariffPerKwh?: number | null;
+}) {
   return (
     <section
       aria-live="polite"
-      className="grid gap-3 rounded-xl border-2 border-mint bg-mint/30 p-4"
+      className="relative overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6]"
     >
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="text-xl">Booking confirmed</h2>
+      {/* Ticket Header */}
+      <div className="flex items-start justify-between gap-2 border-b border-[#D8D0C0] bg-[#1E2C26] p-4 text-[#FAF7EE] sm:px-5">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-[#E6BE94]">
+            Corridor slot pass
+          </p>
+          <h2 className="text-xl font-bold text-[#FAF7EE]">Booking confirmed</h2>
+        </div>
         <StatusChip status={reservation.status} />
       </div>
-      <p className="text-sm">
-        <strong>{reservation.station_name}</strong> · charger {reservation.charger_code}
-        <br />
-        {formatDay(reservation.slot_start)},{" "}
-        {formatRange(reservation.slot_start, reservation.slot_end)}
-        <br />
-        Test deposit {formatRupees(reservation.deposit_amount)} (no real money)
-      </p>
-      <QrCode reservation={reservation} />
-      <p className="text-center text-xs">Show this code at the charger to check in.</p>
-      <Link
-        href="/owner/bookings"
-        className="rounded-lg bg-foreground px-4 py-3 text-center text-sm font-medium text-background"
-      >
-        Go to My bookings
-      </Link>
+
+      {/* Ticket Metadata */}
+      <div className="p-4 sm:p-5">
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <div className="col-span-2 sm:col-span-3">
+            <dt className="text-xs text-[#5C6158]">Station &amp; charger</dt>
+            <dd className="font-bold text-[#252925]">
+              {reservation.station_name} · {reservation.charger_code}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[#5C6158]">Time (IST)</dt>
+            <dd className="font-medium text-[#252925] tabular-nums">
+              {formatDay(reservation.slot_start)},{" "}
+              {formatRange(reservation.slot_start, reservation.slot_end)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[#5C6158]">Tariff</dt>
+            <dd className="font-medium text-[#252925] tabular-nums">
+              {tariffPerKwh != null ? `${formatRupees(tariffPerKwh)}/kWh` : "See station"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[#5C6158]">Test deposit</dt>
+            <dd className="font-medium text-[#252925] tabular-nums">
+              {formatRupees(reservation.deposit_amount)} (no real money)
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* Perforated Ticket Tear Line */}
+      <div className="relative flex items-center px-4">
+        <span
+          aria-hidden
+          className="absolute -left-2.5 size-5 rounded-full border border-[#D8D0C0] bg-[#F4F0E7]"
+        />
+        <div className="w-full border-t border-dashed border-[#D8D0C0]" />
+        <span
+          aria-hidden
+          className="absolute -right-2.5 size-5 rounded-full border border-[#D8D0C0] bg-[#F4F0E7]"
+        />
+      </div>
+
+      {/* Ticket QR Stub */}
+      <div className="grid gap-4 p-4 sm:p-5">
+        <QrCode reservation={reservation} />
+        <Link
+          href="/owner/bookings"
+          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#A13E22] px-4 text-sm font-semibold text-white transition hover:bg-[#88331B]"
+        >
+          <span>Go to My bookings</span>
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </div>
     </section>
   );
 }

@@ -1,15 +1,77 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { ArrowLeft, Eye, EyeOff, Zap } from "lucide-react";
 import Field from "@/components/Field";
+import { LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const DEMO = ["rahul@demo", "sneha@demo", "meera@demo", "arjun@demo"];
+const DEMO = [
+  { email: "rahul@demo", role: "Driver" },
+  { email: "sneha@demo", role: "Driver" },
+  { email: "meera@demo", role: "Operator" },
+  { email: "arjun@demo", role: "Planner" },
+];
 
-export default function LoginPage() {
+const CORRIDOR_POINTS = [
+  { city: "Pune", meta: "Urban hubs · 0 km" },
+  { city: "Talegaon", meta: "Expressway ramp · 34 km" },
+  { city: "Lonavala", meta: "Midway fast stop · 65 km" },
+  { city: "Khalapur", meta: "Rest plaza · 90 km" },
+  { city: "Panvel", meta: "Mumbai gateway · 120 km" },
+];
+
+type EntranceKind = "driver" | "operator" | "shared";
+
+function resolveEntrance(nextParam: string | null, entranceParam: string | null): EntranceKind {
+  if (entranceParam === "driver" || nextParam?.startsWith("/owner")) return "driver";
+  if (
+    entranceParam === "operator" ||
+    nextParam?.startsWith("/operator") ||
+    nextParam?.startsWith("/planner")
+  ) {
+    return "operator";
+  }
+  return "shared";
+}
+
+function entranceCopy(kind: EntranceKind) {
+  if (kind === "driver") {
+    return {
+      badge: "For drivers · Find & book chargers",
+      headline: "Welcome back to the corridor.",
+      subtitle:
+        "Sign in with your EVConnect driver account to search stations, book 30-minute IST slots, and open your QR pass.",
+    };
+  }
+  if (kind === "operator") {
+    return {
+      badge: "For operators & planners",
+      headline: "Sign in to station control.",
+      subtitle:
+        "Sign in to open your station timeline and walk-in queue, or infrastructure planning if your account has planning access.",
+    };
+  }
+  return {
+    badge: "EVConnect · Pune–Mumbai Pilot",
+    headline: "Sign in to EVConnect.",
+    subtitle:
+      "One sign-in opens the workspace for your role: driver search, operator station control, or infrastructure planning.",
+  };
+}
+
+function LoginForm() {
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next");
+  const entrance = resolveEntrance(nextParam, searchParams.get("entrance"));
+  const copy = entranceCopy(entrance);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
 
@@ -35,10 +97,10 @@ export default function LoginPage() {
         setBusy(false);
         return;
       }
-      const next = new URLSearchParams(window.location.search).get("next");
-      // Only follow "next" inside the user's own area; never to another site.
-      const ownArea = next && (next === body.home || next.startsWith(`${body.home}/`));
-      window.location.assign(ownArea ? next : body.home);
+      // Only follow "next" when it stays inside the user's authorized workspace.
+      const ownArea =
+        nextParam && (nextParam === body.home || nextParam.startsWith(`${body.home}/`));
+      window.location.assign(ownArea ? nextParam : body.home);
     } catch {
       setErrors({ form: "Cannot reach the server. Check your connection." });
       setBusy(false);
@@ -46,56 +108,175 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-4">
-      <h1 className="text-3xl">Log in</h1>
-      <p className="mt-1 text-sm text-muted-foreground">EVConnect · Pune pilot</p>
-      <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
-        <Field id="email" label="Email" error={errors.email}>
-          <Input
-            id="email"
-            inputMode="email"
-            autoComplete="username"
-            className="h-11"
-            value={email}
-            aria-invalid={!!errors.email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </Field>
-        <Field id="password" label="Password" error={errors.password}>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            className="h-11"
-            value={password}
-            aria-invalid={!!errors.password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
-        {errors.form && (
-          <p role="alert" className="text-sm text-danger">
-            {errors.form}
-          </p>
-        )}
-        <Button type="submit" disabled={busy} className="h-11">
-          {busy ? "Logging in…" : "Log in"}
-        </Button>
-      </form>
-      <div className="mt-6 rounded-xl bg-mint p-4 text-sm text-mint-ink">
-        <p className="font-semibold">Demo accounts (sample data, password demo1234)</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {DEMO.map((account) => (
-            <button
-              key={account}
-              type="button"
-              className="rounded-md border border-mint-ink px-2 py-1"
-              onClick={() => setEmail(account)}
-            >
-              {account}
-            </button>
-          ))}
+    <div className="flex min-h-dvh flex-col bg-[#F4F0E7] text-[#252925]">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mb-4 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#252925] transition hover:bg-[#EAE3D3] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
+          >
+            <ArrowLeft className="size-4 text-[#A13E22]" aria-hidden />
+            <span>EVConnect home</span>
+          </Link>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch">
+          {/* Sign-In Card (First at top on mobile) */}
+          <div className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-6 sm:p-8">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-[#1E2C26] text-[#FAF7EE]">
+                <Zap className="size-4" aria-hidden />
+              </span>
+              <span className="rounded-full border border-[#D8D0C0] bg-[#EAE3D3] px-2.5 py-0.5 text-xs font-semibold text-[#252925]">
+                {copy.badge}
+              </span>
+            </div>
+
+            <h1 className="font-editorial mt-4 text-4xl leading-tight font-normal tracking-tight text-[#252925]">
+              {copy.headline}
+            </h1>
+            <p className="mt-1.5 text-[14px] text-[#5C6158]">{copy.subtitle}</p>
+
+            <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
+              <Field id="email" label="Email" error={errors.email}>
+                <Input
+                  id="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  placeholder="rahul@demo"
+                  value={email}
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </Field>
+
+              <Field id="password" label="Password" error={errors.password}>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    className="pr-11"
+                    value={password}
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? "password-error" : undefined}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-controls="password"
+                    aria-label={showPassword ? "Hide characters" : "Show characters"}
+                    aria-pressed={showPassword}
+                    title={showPassword ? "Hide characters" : "Show characters"}
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#5C6158] transition hover:bg-[#EAE3D3] hover:text-[#252925] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="size-4" aria-hidden />
+                    ) : (
+                      <Eye className="size-4" aria-hidden />
+                    )}
+                  </button>
+                </div>
+              </Field>
+
+              {errors.form && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[#E5B2AE] bg-[#FCECEB] px-3 py-2 text-[13px] font-medium text-[#A62B21]"
+                >
+                  {errors.form}
+                </p>
+              )}
+
+              <Button type="submit" loading={busy} className="w-full">
+                Log in
+              </Button>
+            </form>
+
+            <div className="mt-6 rounded-xl border border-[#D8D0C0] bg-[#F4F0E7] p-4">
+              <p className="text-[13px] font-semibold text-[#252925]">
+                Pilot accounts (password <code className="font-mono">demo1234</code>)
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {DEMO.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(account.email);
+                      setErrors({});
+                    }}
+                    className="min-h-9 rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] px-2.5 py-1 text-[13px] font-medium text-[#252925] transition hover:border-[#A13E22] hover:text-[#A13E22] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
+                  >
+                    {account.email} <span className="text-[#5C6158]">({account.role})</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Dark Pine Corridor Road-Atlas Panel */}
+          <aside
+            aria-label="Pune to Mumbai corridor illustration"
+            className="flex flex-col justify-between gap-6 rounded-xl border border-[#32463D] bg-[#1E2C26] p-6 text-[#FAF7EE] sm:p-8"
+          >
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#E6BE94]">
+                Route atlas · MH 12 to Panvel
+              </p>
+              <h2 className="font-editorial mt-2 text-3xl font-normal text-[#FAF7EE]">
+                One corridor, live bay state.
+              </h2>
+              <p className="mt-1.5 text-sm text-[#C2CDC7]">
+                Every reservation attempt, walk-in arrival, and bay fault stays synchronized across
+                driver search, operator control, and infrastructure planning.
+              </p>
+            </div>
+
+            <ol className="grid gap-3.5">
+              {CORRIDOR_POINTS.map((stop, idx) => (
+                <li key={stop.city} className="relative flex items-center gap-3.5">
+                  {idx < CORRIDOR_POINTS.length - 1 && (
+                    <span
+                      aria-hidden
+                      className="absolute top-5 left-[7px] h-[calc(100%+0.4rem)] w-px bg-[#445C51]"
+                    />
+                  )}
+                  <span
+                    aria-hidden
+                    className={`relative z-10 size-3.5 shrink-0 rounded-full border-2 ${
+                      stop.city === "Lonavala"
+                        ? "border-[#E6BE94] bg-[#A13E22]"
+                        : "border-[#A5CEB9] bg-[#1E2C26]"
+                    }`}
+                  />
+                  <div className="flex flex-1 items-baseline justify-between gap-2 border-b border-[#2B3E35] pb-2">
+                    <span className="font-heading text-sm font-semibold text-[#FAF7EE]">
+                      {stop.city}
+                    </span>
+                    <span className="text-xs text-[#C2CDC7] tabular-nums">{stop.meta}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <p className="text-xs text-[#9FB0A7]">
+              Authorized accounts automatically open their permitted workspace while respecting
+              verified return destinations.
+            </p>
+          </aside>
         </div>
       </div>
-    </main>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading sign in…" />}>
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft, MapPin } from "lucide-react";
+import { LiveBadge } from "@/components/Controls";
 import BookingPanel from "@/components/owner/BookingPanel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import StatusChip from "@/components/StatusChip";
@@ -15,6 +17,8 @@ function Station() {
   const raw = Number(useParams<{ id: string }>().id);
   const id = Number.isInteger(raw) && raw > 0 ? raw : null;
   const query = useSearchParams();
+  const backQuery = query.get("back");
+  const backHref = backQuery ? `/owner?${backQuery}` : `/owner?station=${raw}`;
   const station = useAsync(id === null ? null : `station-${id}`, () =>
     unwrap(api.GET("/api/v1/stations/{station_id}", { params: { path: { station_id: id! } } })),
   );
@@ -27,54 +31,95 @@ function Station() {
     return <ErrorState message={station.error ?? "Station unavailable"} onRetry={station.reload} />;
   }
 
+  const freeCount = data.chargers.filter((c) => c.status === "available").length;
+
   return (
     <div className="grid gap-4">
-      <Link href="/owner" className="text-sm underline">
-        ← All stations
-      </Link>
-      <div>
-        <h1 className="text-2xl">{data.name}</h1>
-        <p className="text-sm text-muted-foreground">{data.address}</p>
-        {data.amenities.length > 0 && (
-          <p className="text-sm text-muted-foreground">{data.amenities.map(words).join(" · ")}</p>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={backHref}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-[#A13E22] underline-offset-4 transition hover:bg-[#EAE3D3] hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          <span>All stations</span>
+        </Link>
+        <LiveBadge connected={connected} />
       </div>
-      {station.error && <ErrorState message={station.error} onRetry={station.reload} />}
-      <section className="grid gap-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg">Chargers</h2>
-          <span className="text-xs text-muted-foreground">
-            {connected ? "● Live" : "○ Reconnecting…"}
-          </span>
+
+      {/* Availability & Lead Header */}
+      <div className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-xl font-bold tracking-tight text-[#252925] sm:text-2xl">
+              {data.name}
+            </h2>
+            <p className="inline-flex items-center gap-1.5 text-sm text-[#5C6158]">
+              <MapPin className="size-4 shrink-0 text-[#A13E22]" aria-hidden />
+              <span>{data.address}</span>
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#A5CEB9] bg-[#E3EFE8] px-3 py-2 text-right">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#134D32]">
+              Live availability
+            </p>
+            <p className="text-base font-bold text-[#134D32] tabular-nums">
+              {freeCount} of {data.chargers.length} Available
+            </p>
+          </div>
         </div>
-        {data.chargers.length === 0 && <EmptyState>No chargers at this station.</EmptyState>}
-        <ul className="grid gap-2">
-          {data.chargers.map((c) => (
-            <li
-              key={c.id}
-              className="flex items-center justify-between gap-3 rounded-xl border p-3"
-            >
-              <div>
-                <p className="font-heading font-bold">{c.code}</p>
-                <p className="text-sm text-muted-foreground">
-                  {c.charger_type} {c.power_kw} kW · {c.connector} · {formatRupees(c.price_per_kwh)}
-                  /kWh
-                </p>
-              </div>
-              <StatusChip status={c.status} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      {data.chargers.length > 0 && (
-        <BookingPanel
-          key={data.id}
-          station={data}
-          initialConnector={query.get("connector")}
-          initialSlot={query.get("slot")}
-          onBooked={station.reload}
-        />
-      )}
+      </div>
+
+      {station.error && <ErrorState message={station.error} onRetry={station.reload} />}
+
+      {/* Available Chargers + Booking Flow */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0">
+          {data.chargers.length > 0 && (
+            <BookingPanel
+              key={data.id}
+              station={data}
+              initialConnector={query.get("connector")}
+              initialSlot={query.get("slot")}
+              onBooked={station.reload}
+            />
+          )}
+        </div>
+
+        <div className="grid gap-4">
+          <section className="grid gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#252925]">Chargers</h2>
+              <span className="text-xs font-medium text-[#5C6158] tabular-nums">
+                {data.chargers.length} total
+              </span>
+            </div>
+            {data.chargers.length === 0 && <EmptyState>No chargers at this station.</EmptyState>}
+            <ul className="divide-y divide-[#D8D0C0] rounded-lg border border-[#D8D0C0] bg-[#F4F0E7]/60">
+              {data.chargers.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="font-heading font-semibold text-[#252925]">{c.code}</p>
+                    <p className="text-xs text-[#5C6158] tabular-nums">
+                      {c.charger_type} {c.power_kw} kW · {c.connector} ·{" "}
+                      {formatRupees(c.price_per_kwh)}/kWh
+                    </p>
+                  </div>
+                  <StatusChip status={c.status} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {data.amenities.length > 0 && (
+            <section className="rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-4 text-sm">
+              <h2 className="text-sm font-semibold text-[#252925]">Amenities &amp; site notes</h2>
+              <p className="mt-1 capitalize text-[#5C6158]">
+                {data.amenities.map(words).join(" · ")}
+              </p>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

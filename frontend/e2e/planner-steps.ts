@@ -26,7 +26,7 @@ export async function checkPins(page: Page) {
   await page.getByRole("button", { name: "Station: Lonavala food plaza" }).press("Enter");
   await expect(preview(page)).toContainText("Existing station");
   await expect(preview(page)).toContainText("60 kW");
-  await expect(preview(page)).toContainText("free now");
+  await expect(preview(page)).toContainText("available");
   let dialog = await openDetails(page);
   const inventory = dialog.getByRole("list", { name: "Charger inventory" });
   await expect(inventory.getByRole("listitem")).toHaveCount(2);
