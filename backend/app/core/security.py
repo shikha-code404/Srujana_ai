@@ -1,8 +1,9 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import jwt
 from passlib.context import CryptContext
 
+from app.core import clock
 from app.core.config import get_settings
 
 ALGORITHM = "HS256"
@@ -19,7 +20,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 def create_access_token(user_id: int, role: str) -> str:
     settings = get_settings()
-    now = datetime.now(UTC)
+    now = clock.real_now()  # token expiry must ignore any demo clock
     payload = {
         "sub": str(user_id),
         "role": role,

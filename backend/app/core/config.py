@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
     JWT_SECRET: SecretStr = Field(min_length=32)
     JWT_EXPIRE_MINUTES: int = 60
+    SCHEDULER_ENABLED: bool = True
+    # Lets the simulator list chargers (development only).
+    SIM_TOKEN: SecretStr | None = None
+    # Razorpay TEST keys; the mock provider is used unless both are set.
+    RAZORPAY_KEY_ID: str | None = None
+    RAZORPAY_KEY_SECRET: SecretStr | None = None
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

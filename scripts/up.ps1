@@ -1,15 +1,13 @@
-# Start Postgres + Redis + backend in Docker, apply migrations and load sample data.
+# Start database, Redis, backend and charger simulator in Docker.
+# The backend applies migrations and loads sample data as it starts.
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
-if (-not (Test-Path backend\.env)) { throw "backend\.env is missing. Run .\scripts\setup.ps1 first." }
-
-function Invoke-Step([scriptblock]$Command) {
-    & $Command
-    if ($LASTEXITCODE -ne 0) { throw "Failed: $Command" }
+foreach ($file in "backend\.env", "simulator\.env") {
+    if (-not (Test-Path $file)) { throw "$file is missing. Run .\scripts\setup.ps1 first." }
 }
 
-Invoke-Step { docker compose up -d --build --wait }
-Invoke-Step { docker compose exec backend alembic upgrade head }
-Invoke-Step { docker compose exec backend python -m app.seed }
-Start-Sleep -Seconds 3
+docker compose up -d --build --wait
+if ($LASTEXITCODE -ne 0) { throw "docker compose up failed. See: docker compose logs" }
+Start-Sleep -Seconds 5
+docker compose logs --tail 10 simulator
 Invoke-RestMethod http://localhost:8000/api/v1/health | ConvertTo-Json

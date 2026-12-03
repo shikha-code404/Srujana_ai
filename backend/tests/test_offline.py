@@ -39,3 +39,10 @@ def test_sample_data_shape():
     assert len({s["name"] for s in stations}) == len(stations)
     ocpp_ids = [(s["key"], c[0]) for s in stations for c in s["chargers"]]
     assert len(set(ocpp_ids)) == len(ocpp_ids)
+
+
+@pytest.mark.parametrize(("kwh", "kw", "minutes"), [(20, 60, 22), (20, 30, 44), (10, 22, 30)])
+def test_predicted_walk_in_minutes(kwh, kw, minutes):
+    from app.services.walkin import predicted_minutes
+
+    assert predicted_minutes(kwh, kw) == minutes

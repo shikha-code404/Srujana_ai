@@ -11,3 +11,7 @@ passlib[bcrypt]>=1.7.4,<2
 # passlib 1.7.4 breaks with newer bcrypt releases
 bcrypt==4.0.1
 pyjwt>=2.9
+apscheduler>=3.10,<4
+ocpp>=2.0
+websockets>=13
+httpx>=0.27

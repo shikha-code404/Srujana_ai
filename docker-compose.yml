@@ -10,10 +10,11 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U evconnect -d evconnect"]
+      # -h forces TCP: during first-run initialisation Postgres only listens on a socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U evconnect -d evconnect"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   redis:
     image: redis:7
@@ -22,13 +23,18 @@ services:
 
   backend:
     build: ./backend
-    # JWT_SECRET comes from backend/.env (created by scripts/setup.ps1).
+    # Secrets come from backend/.env (created by scripts/setup.ps1).
     env_file: ./backend/.env
     environment:
       ENV: dev
       DATABASE_URL: postgresql+psycopg://evconnect:evconnect@db:5432/evconnect
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: http://localhost:3000
+    # Development convenience: migrate and load sample data on every start (both are idempotent).
+    # One process only: the scheduler and OCPP connections live in memory.
+    command: >
+      sh -c "alembic upgrade head && python -m app.seed &&
+      exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports:
       - "8000:8000"
     volumes:
@@ -38,6 +44,30 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  simulator:
+    build: ./simulator
+    # SIM_TOKEN comes from simulator/.env (created by scripts/setup.ps1).
+    env_file: ./simulator/.env
+    environment:
+      BACKEND_HTTP: http://backend:8000
+      BACKEND_WS: ws://backend:8000
+      SIM_SPEED: ${SIM_SPEED:-60}
+      SIM_WALKIN_RATE: ${SIM_WALKIN_RATE:-0}
+      SIM_FAULT_RATE: ${SIM_FAULT_RATE:-0}
+      SIM_SEED: ${SIM_SEED:-42}
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:

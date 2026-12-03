@@ -70,6 +70,12 @@ class ChargingSession(Base):
     __tablename__ = "sessions"
     __table_args__ = (
         Index("ix_sessions_charger_id_started_at", "charger_id", "started_at"),
+        Index(
+            "uq_sessions_open_per_charger",
+            "charger_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
         CheckConstraint("ended_at IS NULL OR ended_at >= started_at", name="ends_after_start"),
         CheckConstraint("is_walk_in = (reservation_id IS NULL)", name="walk_in_matches"),
         CheckConstraint("energy_kwh >= 0", name="energy_not_negative"),
@@ -82,6 +88,9 @@ class ChargingSession(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expected_end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    energy_requested_kwh: Mapped[float | None]
+    meter_start_wh: Mapped[int | None]
     energy_kwh: Mapped[float] = mapped_column(server_default=text("0"))
     revenue: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default=text("0"))
     is_walk_in: Mapped[bool] = mapped_column(server_default=false())

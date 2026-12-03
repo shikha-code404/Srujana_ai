@@ -21,6 +21,10 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
     env:
       # Throwaway values for the CI database only.
       DATABASE_URL: postgresql+psycopg://evconnect:evconnect@localhost:5432/evconnect
@@ -40,7 +44,18 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
-      - run: pytest
+      - run: ruff check ../simulator --config pyproject.toml
+      - run: ruff format --check ../simulator --config pyproject.toml
+      - name: Tests
+        run: |
+          set -o pipefail
+          pytest --tb=short -p no:warnings 2>&1 | tee /tmp/pytest.log
+      - name: Test report
+        if: always()
+        run: |
+          level=notice; grep -qE "[0-9]+ (failed|error)" /tmp/pytest.log && level=error
+          tail -n 120 /tmp/pytest.log > /tmp/pytest.tail
+          python ../.github/annotate.py $level pytest /tmp/pytest.tail
       - name: Migrate and seed (twice, to prove it is idempotent)
         run: |
           alembic upgrade head
@@ -49,11 +64,58 @@ jobs:
           python -m app.seed
       - name: Models match migrations
         run: alembic check
+      - name: Booking scenario (Pune to Mumbai)
+        run: |
+          set -o pipefail
+          python -m app.demo.scenario 2>&1 | tee /tmp/scenario.log
+      - name: Scenario report
+        if: always()
+        run: python ../.github/annotate.py notice scenario /tmp/scenario.log
       - name: Show the corridor response
         run: |
           uvicorn app.main:app --port 8000 &
           curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 \
             "http://localhost:8000/api/v1/stations?corridor=pune-mumbai" | python -m json.tool
+
+  compose:
+    # Proves `docker compose up` works and the simulated chargers connect.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Throwaway local secrets
+        run: |
+          cp backend/.env.example backend/.env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" backend/.env
+          token=$(openssl rand -hex 32)
+          sed -i "s/^SIM_TOKEN=.*/SIM_TOKEN=$token/" backend/.env
+          echo "SIM_TOKEN=$token" > simulator/.env
+      - run: docker compose up -d --build --wait
+      - name: Wait for every charger to connect
+        run: |
+          total=$(docker compose exec -T db psql -U evconnect -tAc "select count(*) from chargers")
+          for attempt in $(seq 1 30); do
+            online=$(docker compose exec -T db psql -U evconnect -tAc \
+              "select count(*) from chargers where status <> 'offline' and last_seen_at is not null")
+            echo "$online of $total chargers connected"
+            [ "$online" -eq "$total" ] && exit 0
+            sleep 3
+          done
+          exit 1
+      - name: Booking scenario inside the stack
+        run: docker compose exec -T backend python -m app.demo.scenario
+      - name: Logs
+        if: always()
+        run: |
+          docker compose logs backend | grep -E "charger connected|ERROR|Traceback" | head -80
+          docker compose logs simulator | tail -30
+          {
+            docker compose ps --format "{{.Service}} {{.Status}}"
+            echo "charger connections logged: $(docker compose logs backend | grep -c 'charger connected')"
+            docker compose logs backend | grep -E "charger connected" | head -5
+            docker compose logs backend | grep -E -A3 "ERROR|Traceback" | tail -25
+            docker compose logs simulator | grep -E "simulator ready|WARNING|ERROR" | head -8
+          } > /tmp/stack.log 2>&1 || true
+          python3 .github/annotate.py notice stack /tmp/stack.log
 
   frontend:
     runs-on: ubuntu-latest

@@ -1,0 +1,287 @@
+"""Booking engine.
+
+Nothing here commits: the caller owns the transaction and calls `events.commit(db)`.
+Locks are always taken charger first, then reservation.
+"""
+
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import Range
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, aliased
+
+from app.core import clock
+from app.core.rules import rules
+from app.models import Charger, Reservation, Station, UnmetRequest, User
+from app.models.enums import ChargerStatus, Connector, ReservationStatus, UnmetReason
+from app.services import availability, events, sessions, status
+from app.services.payments import get_provider
+
+_EXCLUSION_VIOLATION = "23P01"
+
+
+class BookingError(Exception):
+    def __init__(self, message: str, status_code: int = 409) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+@dataclass
+class Alternative:
+    station: Station
+    charger: Charger
+    distance_km: float
+
+
+@dataclass
+class BookingOutcome:
+    reservation: Reservation | None = None
+    unmet: UnmetRequest | None = None
+    alternative: Alternative | None = None
+
+
+def validate_slot(start: datetime, now: datetime) -> None:
+    if start.minute % rules.slot_alignment_minutes or start.second or start.microsecond:
+        raise BookingError(
+            f"Slots start every {rules.slot_alignment_minutes} minutes on the clock", 422
+        )
+    lead = start - now
+    if not (
+        timedelta(minutes=rules.min_lead_minutes)
+        <= lead
+        <= timedelta(minutes=rules.max_lead_minutes)
+    ):
+        raise BookingError(
+            f"A slot must start between {rules.min_lead_minutes} and "
+            f"{rules.max_lead_minutes} minutes from now",
+            422,
+        )
+
+
+def _by_power(chargers) -> list[Charger]:
+    return sorted(chargers, key=lambda c: (-c.power_kw, c.code))
+
+
+def _try_reserve(
+    db: Session, charger_id: int, user_id: int, start: datetime, end: datetime
+) -> Reservation | None:
+    """Reserve this charger, or None if it is taken (including by a concurrent request)."""
+    savepoint = db.begin_nested()
+    try:
+        charger = availability.lock_charger(db, charger_id)
+        if not availability.is_free_for_slot(db, charger, start, end):
+            savepoint.rollback()  # releases the row lock
+            return None
+        reservation = Reservation(
+            charger_id=charger_id,
+            user_id=user_id,
+            slot=Range(start, end),
+            status=ReservationStatus.BOOKED,
+            deposit_amount=rules.deposit_amount,
+            qr_token=secrets.token_urlsafe(24),
+            created_at=clock.now(),
+        )
+        db.add(reservation)
+        db.flush()
+    except IntegrityError as exc:
+        savepoint.rollback()
+        # The database constraint is the final word on overlaps.
+        if getattr(exc.orig, "sqlstate", None) != _EXCLUSION_VIOLATION:
+            raise
+        return None
+    savepoint.commit()
+    return reservation
+
+
+def create(
+    db: Session, user: User, station_id: int, connector: Connector, slot_start: datetime
+) -> BookingOutcome:
+    station = db.get(Station, station_id)
+    if station is None or not station.is_active:
+        raise BookingError("Station not found", 404)
+    start = slot_start.astimezone(UTC)
+    validate_slot(start, clock.now())
+    end = start + rules.slot
+
+    compatible = _by_power(c for c in station.chargers if c.connector == connector)
+    for candidate in compatible:
+        reservation = _try_reserve(db, candidate.id, user.id, start, end)
+        if reservation is not None:
+            charger = db.get(Charger, reservation.charger_id)
+            get_provider().hold(db, reservation)
+            status.refresh(db, charger)
+            announce(db, charger, reservation)
+            return BookingOutcome(reservation=reservation)
+
+    if not compatible:
+        reason = UnmetReason.NONE_COMPATIBLE
+    elif all(c.status in availability.UNUSABLE for c in compatible):
+        reason = UnmetReason.CHARGER_FAULTY
+    else:
+        reason = UnmetReason.ALL_FULL
+    alternative = find_alternative(db, station, connector, start, end)
+    unmet = record_unmet(db, station, user.id, connector, Range(start, end), reason, alternative)
+    return BookingOutcome(unmet=unmet, alternative=alternative)
+
+
+def find_alternative(
+    db: Session, station: Station, connector: Connector, start: datetime, end: datetime
+) -> Alternative | None:
+    """Nearest other station with a free compatible charger for the same slot.
+
+    From a corridor station, other corridor stations come first, ordered by corridor km.
+    Otherwise, and as a fallback, stations are ordered by straight-line distance.
+    """
+    origin = aliased(Station)  # an alias, so the subquery does not correlate with the outer query
+    distance = func.ST_Distance(
+        func.geography(Station.location),
+        select(func.geography(origin.location)).where(origin.id == station.id).scalar_subquery(),
+    )
+    rows = db.execute(
+        select(Station, distance).where(Station.id != station.id, Station.is_active)
+    ).all()
+
+    def ranking(row) -> tuple:
+        other, metres = row
+        if station.corridor_km is not None and other.corridor_km is not None:
+            return (0, abs(other.corridor_km - station.corridor_km))
+        return (1, metres / 1000)
+
+    for other, metres in sorted(rows, key=ranking):
+        for charger in _by_power(c for c in other.chargers if c.connector == connector):
+            if availability.is_free_for_slot(db, charger, start, end):
+                group, km = ranking((other, metres))
+                return Alternative(other, charger, round(km, 1))
+    return None
+
+
+def record_unmet(
+    db: Session,
+    station: Station,
+    user_id: int,
+    connector: Connector,
+    slot: Range,
+    reason: UnmetReason,
+    alternative: Alternative | None,
+) -> UnmetRequest:
+    unmet = UnmetRequest(
+        station_id=station.id,
+        user_id=user_id,
+        requested_slot=slot,
+        connector=connector,
+        reason=reason,
+        suggested_station_id=alternative.station.id if alternative else None,
+        created_at=clock.now(),
+    )
+    db.add(unmet)
+    db.flush()
+    events.queue_event(
+        db,
+        "unmet_request",
+        station.id,
+        unmet_request_id=unmet.id,
+        connector=connector.value,
+        reason=reason.value,
+        slot_start=slot.lower.isoformat(),
+        suggested_station_id=unmet.suggested_station_id,
+    )
+    return unmet
+
+
+def announce(db: Session, charger: Charger, reservation: Reservation, **extra) -> None:
+    events.queue_event(
+        db,
+        "reservation",
+        charger.station_id,
+        reservation_id=reservation.id,
+        charger_id=charger.id,
+        status=reservation.status.value,
+        slot_start=reservation.slot.lower.isoformat(),
+        slot_end=reservation.slot.upper.isoformat(),
+        **extra,
+    )
+
+
+def _lock_reservation(db: Session, reservation_id: int) -> tuple[Charger, Reservation]:
+    charger_id = db.scalar(select(Reservation.charger_id).where(Reservation.id == reservation_id))
+    charger = availability.lock_charger(db, charger_id)  # also flushes
+    reservation = db.execute(
+        select(Reservation)
+        .where(Reservation.id == reservation_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one()
+    return charger, reservation
+
+
+def _own_booked(db: Session, user: User, reservation_id: int) -> tuple[Charger, Reservation]:
+    owner = db.scalar(select(Reservation.user_id).where(Reservation.id == reservation_id))
+    if owner != user.id:
+        raise BookingError("Reservation not found", 404)
+    charger, reservation = _lock_reservation(db, reservation_id)
+    if reservation.status != ReservationStatus.BOOKED:
+        raise BookingError(f"Reservation is {reservation.status.value}")
+    if clock.now() > reservation.slot.lower + rules.grace:
+        raise BookingError("Reservation has expired: the grace period is over")
+    return charger, reservation
+
+
+def cancel(db: Session, user: User, reservation_id: int) -> Reservation:
+    """Refunded before the slot starts; a late cancel keeps the deposit."""
+    charger, reservation = _own_booked(db, user, reservation_id)
+    reservation.status = ReservationStatus.CANCELLED
+    db.flush()
+    if clock.now() < reservation.slot.lower:
+        get_provider().refund(db, reservation)
+    else:
+        get_provider().keep(db, reservation)
+    status.refresh(db, charger)
+    announce(db, charger, reservation)
+    return reservation
+
+
+def check_in(db: Session, user: User, reservation_id: int, qr_token: str) -> Reservation:
+    charger, reservation = _own_booked(db, user, reservation_id)
+    if not secrets.compare_digest(qr_token.encode(), reservation.qr_token.encode()):
+        raise BookingError("Wrong QR code for this reservation", 403)
+    opens = reservation.slot.lower - timedelta(minutes=rules.checkin_opens_before_minutes)
+    if clock.now() < opens:
+        raise BookingError(f"Check-in opens at {clock.local(opens):%H:%M}")
+    if charger.status == ChargerStatus.FAULTY:
+        raise BookingError("The charger is faulty")
+    if availability.open_session(db, charger.id) is not None:
+        raise BookingError("The charger is still in use")
+
+    reservation.status = ReservationStatus.CHECKED_IN
+    get_provider().refund(db, reservation)
+    session = sessions.start(
+        db, charger, expected_end=reservation.slot.upper, reservation=reservation
+    )
+    announce(db, charger, reservation)
+    events.queue_remote_start(db, charger.ocpp_id, sessions.id_tag(session))
+    return reservation
+
+
+def expire_overdue(db: Session) -> int:
+    """Expire unclaimed bookings once the grace period has passed. The deposit is kept."""
+    cutoff = clock.now() - rules.grace
+    ids = db.scalars(
+        select(Reservation.id)
+        .where(Reservation.status == ReservationStatus.BOOKED, availability.slot_start() < cutoff)
+        .order_by(Reservation.charger_id)
+    ).all()
+    expired = 0
+    for reservation_id in ids:
+        charger, reservation = _lock_reservation(db, reservation_id)
+        if reservation.status != ReservationStatus.BOOKED:
+            continue
+        reservation.status = ReservationStatus.EXPIRED
+        db.flush()
+        get_provider().keep(db, reservation)
+        status.refresh(db, charger)
+        announce(db, charger, reservation)
+        expired += 1
+    return expired

@@ -1,0 +1,78 @@
+"""Operator actions, limited to the operator's own stations."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.api.deps import DbSession, require_role
+from app.models import Charger, Station, User
+from app.models.enums import Role
+from app.repositories import operators as operators_repo
+from app.schemas.booking import FaultOut, RejectionOut, WalkInCreate, WalkInOut
+from app.services import booking, events, faults, walkin
+
+router = APIRouter()
+
+OperatorUser = Annotated[User, Depends(require_role(Role.OPERATOR))]
+
+
+def _own_station(db, user: User, station_id: int) -> Station:
+    station = db.get(Station, station_id)
+    if station is None:
+        raise HTTPException(404, "Station not found")
+    if not operators_repo.manages(db, user.id, station):
+        raise HTTPException(403, "You do not manage this station")
+    return station
+
+
+def _own_charger(db, user: User, charger_id: int) -> Charger:
+    charger = db.get(Charger, charger_id)
+    if charger is None:
+        raise HTTPException(404, "Charger not found")
+    _own_station(db, user, charger.station_id)
+    return charger
+
+
+@router.post("/stations/{station_id}/walk-ins", response_model=WalkInOut)
+def start_walk_in(
+    station_id: int, body: WalkInCreate, db: DbSession, user: OperatorUser
+) -> WalkInOut:
+    station = _own_station(db, user, station_id)
+    booking.expire_overdue(db)
+    events.commit(db)
+    result = walkin.start_at_station(db, station, body.connector, body.energy_kwh)
+    events.commit(db)
+    session = result.session
+    return WalkInOut(
+        accepted=session is not None,
+        session_id=session.id if session else None,
+        charger_id=result.charger.id if result.charger else None,
+        charger_code=result.charger.code if result.charger else None,
+        predicted_minutes=result.predicted_minutes,
+        predicted_end=session.expected_end_at if session else None,
+        rejected=[
+            RejectionOut(charger_id=r.charger.id, charger_code=r.charger.code, reason=r.reason)
+            for r in result.rejected
+        ],
+    )
+
+
+@router.post("/chargers/{charger_id}/fault", response_model=FaultOut)
+def fault(charger_id: int, db: DbSession, user: OperatorUser) -> FaultOut:
+    charger = _own_charger(db, user, charger_id)
+    result = faults.report_fault(db, charger.id)
+    events.commit(db)
+    return FaultOut(
+        charger_id=charger.id,
+        status=charger.status,
+        moved_reservation_ids=[r.id for r in result.moved],
+        cancelled_reservation_ids=[r.id for r in result.cancelled],
+    )
+
+
+@router.post("/chargers/{charger_id}/repair", response_model=FaultOut)
+def repair(charger_id: int, db: DbSession, user: OperatorUser) -> FaultOut:
+    charger = _own_charger(db, user, charger_id)
+    faults.repair(db, charger.id)
+    events.commit(db)
+    return FaultOut(charger_id=charger.id, status=charger.status)

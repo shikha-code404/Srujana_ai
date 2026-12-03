@@ -1,1 +1,2 @@
-ocpp
+ocpp>=2.0
+websockets>=13
