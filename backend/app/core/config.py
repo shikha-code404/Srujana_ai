@@ -1,7 +1,9 @@
+import json
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -12,7 +14,8 @@ class Settings(BaseSettings):
     ENV: str = "dev"
     DATABASE_URL: str
     REDIS_URL: str
-    CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    # NoDecode: otherwise pydantic-settings insists on JSON before the validator runs.
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
     JWT_SECRET: SecretStr = Field(min_length=32)
     JWT_EXPIRE_MINUTES: int = 60
     SCHEDULER_ENABLED: bool = True
@@ -25,10 +28,12 @@ class Settings(BaseSettings):
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _split_origins(cls, v):
-        # Allow a plain comma-separated string in .env
-        if isinstance(v, str) and not v.strip().startswith("["):
-            return [o.strip() for o in v.split(",") if o.strip()]
-        return v
+        # A plain comma-separated string, or a JSON list.
+        if not isinstance(v, str):
+            return v
+        if v.strip().startswith("["):
+            return json.loads(v)
+        return [o.strip() for o in v.split(",") if o.strip()]
 
 
 @lru_cache

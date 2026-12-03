@@ -46,3 +46,19 @@ def test_predicted_walk_in_minutes(kwh, kw, minutes):
     from app.services.walkin import predicted_minutes
 
     assert predicted_minutes(kwh, kw) == minutes
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "http://localhost:3000,http://example.test",
+        '["http://localhost:3000", "http://example.test"]',
+    ],
+)
+def test_cors_origins_from_the_environment(monkeypatch, raw):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("CORS_ORIGINS", raw)
+
+    origins = Settings(_env_file=None).CORS_ORIGINS
+    assert origins == ["http://localhost:3000", "http://example.test"]
