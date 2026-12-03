@@ -296,6 +296,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registration Forecasts */
+        get: operations["registration_forecasts_api_v1_analytics_registrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Site Recommendations */
+        get: operations["site_recommendations_api_v1_analytics_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Existing Chargers */
+        get: operations["existing_chargers_api_v1_analytics_stations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -475,6 +526,36 @@ export interface components {
              */
             cancelled_reservation_ids: number[];
         };
+        /** ForecastPoint */
+        ForecastPoint: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Predicted */
+            predicted: number;
+            /** Lower */
+            lower: number;
+            /** Upper */
+            upper: number;
+        };
+        /** ForecastSeries */
+        ForecastSeries: {
+            /** District */
+            district: string;
+            vehicle_class: components["schemas"]["VehicleClass"];
+            /** Sample */
+            sample: boolean;
+            /** History */
+            history: components["schemas"]["RegistrationPoint"][];
+            /** Forecast */
+            forecast: components["schemas"]["ForecastPoint"][];
+            /** Backtest Mae */
+            backtest_mae: number | null;
+            /** Seasonal Naive Mae */
+            seasonal_naive_mae: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -525,6 +606,29 @@ export interface components {
          * @enum {string}
          */
         PaymentStatus: "held" | "refunded" | "kept";
+        /** PlannerStation */
+        PlannerStation: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Chargers */
+            chargers: components["schemas"]["StationCharger"][];
+        };
+        /** RegistrationPoint */
+        RegistrationPoint: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Count */
+            count: number;
+        };
         /** RejectionOut */
         RejectionOut: {
             /** Charger Id */
@@ -615,6 +719,50 @@ export interface components {
         SimCharger: {
             /** Ocpp Id */
             ocpp_id: string;
+            /** Power Kw */
+            power_kw: number;
+        };
+        /** SiteRecommendation */
+        SiteRecommendation: {
+            /** H3 Index */
+            h3_index: string;
+            /** Label */
+            label: string;
+            /** District */
+            district: string | null;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Boundary */
+            boundary: [
+                number,
+                number
+            ][];
+            /** Score */
+            score: number;
+            /** Projected 4W Growth Pct */
+            projected_4w_growth_pct: number | null;
+            /** Nearby Fast Chargers */
+            nearby_fast_chargers: number;
+            /** Unmet 7D */
+            unmet_7d: number;
+            /** Utilisation 7D Pct */
+            utilisation_7d_pct: number;
+            /** Mean Booking Start Delay Minutes */
+            mean_booking_start_delay_minutes: number | null;
+            /** Charger Count */
+            charger_count: number;
+            /** Power Kw */
+            power_kw: number;
+            /** Payback Years Low */
+            payback_years_low: number;
+            /** Payback Years High */
+            payback_years_high: number;
+        };
+        /** StationCharger */
+        StationCharger: {
+            connector: components["schemas"]["Connector"];
             /** Power Kw */
             power_kw: number;
         };
@@ -738,6 +886,11 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VehicleClass
+         * @enum {string}
+         */
+        VehicleClass: "2W" | "3W" | "4W" | "other";
         /** WalkInCreate */
         WalkInCreate: {
             /** Energy Kwh */
@@ -1265,6 +1418,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registration_forecasts_api_v1_analytics_registrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSeries"][];
+                };
+            };
+        };
+    };
+    site_recommendations_api_v1_analytics_recommendations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteRecommendation"][];
+                };
+            };
+        };
+    };
+    existing_chargers_api_v1_analytics_stations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerStation"][];
                 };
             };
         };

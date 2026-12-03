@@ -20,3 +20,6 @@ export type Dashboard = Schemas["DashboardOut"];
 export type BoardCharger = Schemas["BoardCharger"];
 export type OperatorStation = Schemas["OperatorStationOut"];
 export type WalkInResult = Schemas["WalkInOut"];
+export type ForecastSeries = Schemas["ForecastSeries"];
+export type PlannerStation = Schemas["PlannerStation"];
+export type SiteRecommendation = Schemas["SiteRecommendation"];

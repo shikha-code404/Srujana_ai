@@ -773,6 +773,96 @@
           }
         }
       }
+    },
+    "/api/v1/analytics/registrations": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Registration Forecasts",
+        "operationId": "registration_forecasts_api_v1_analytics_registrations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ForecastSeries"
+                  },
+                  "type": "array",
+                  "title": "Response Registration Forecasts Api V1 Analytics Registrations Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/recommendations": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Site Recommendations",
+        "operationId": "site_recommendations_api_v1_analytics_recommendations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SiteRecommendation"
+                  },
+                  "type": "array",
+                  "title": "Response Site Recommendations Api V1 Analytics Recommendations Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/stations": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Existing Chargers",
+        "operationId": "existing_chargers_api_v1_analytics_stations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannerStation"
+                  },
+                  "type": "array",
+                  "title": "Response Existing Chargers Api V1 Analytics Stations Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1231,6 +1321,97 @@
         ],
         "title": "FaultOut"
       },
+      "ForecastPoint": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "predicted": {
+            "type": "integer",
+            "title": "Predicted"
+          },
+          "lower": {
+            "type": "integer",
+            "title": "Lower"
+          },
+          "upper": {
+            "type": "integer",
+            "title": "Upper"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "predicted",
+          "lower",
+          "upper"
+        ],
+        "title": "ForecastPoint"
+      },
+      "ForecastSeries": {
+        "properties": {
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "vehicle_class": {
+            "$ref": "#/components/schemas/VehicleClass"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationPoint"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPoint"
+            },
+            "type": "array",
+            "title": "Forecast"
+          },
+          "backtest_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Mae"
+          },
+          "seasonal_naive_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasonal Naive Mae"
+          }
+        },
+        "type": "object",
+        "required": [
+          "district",
+          "vehicle_class",
+          "sample",
+          "history",
+          "forecast",
+          "backtest_mae",
+          "seasonal_naive_mae"
+        ],
+        "title": "ForecastSeries"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1366,6 +1547,61 @@
           "kept"
         ],
         "title": "PaymentStatus"
+      },
+      "PlannerStation": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "chargers": {
+            "items": {
+              "$ref": "#/components/schemas/StationCharger"
+            },
+            "type": "array",
+            "title": "Chargers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lng",
+          "chargers"
+        ],
+        "title": "PlannerStation"
+      },
+      "RegistrationPoint": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "count"
+        ],
+        "title": "RegistrationPoint"
       },
       "RejectionOut": {
         "properties": {
@@ -1576,6 +1812,145 @@
           "power_kw"
         ],
         "title": "SimCharger"
+      },
+      "SiteRecommendation": {
+        "properties": {
+          "h3_index": {
+            "type": "string",
+            "title": "H3 Index"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "boundary": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Boundary"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "projected_4w_growth_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected 4W Growth Pct"
+          },
+          "nearby_fast_chargers": {
+            "type": "integer",
+            "title": "Nearby Fast Chargers"
+          },
+          "unmet_7d": {
+            "type": "integer",
+            "title": "Unmet 7D"
+          },
+          "utilisation_7d_pct": {
+            "type": "number",
+            "title": "Utilisation 7D Pct"
+          },
+          "mean_booking_start_delay_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Booking Start Delay Minutes"
+          },
+          "charger_count": {
+            "type": "integer",
+            "title": "Charger Count"
+          },
+          "power_kw": {
+            "type": "integer",
+            "title": "Power Kw"
+          },
+          "payback_years_low": {
+            "type": "number",
+            "title": "Payback Years Low"
+          },
+          "payback_years_high": {
+            "type": "number",
+            "title": "Payback Years High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "h3_index",
+          "label",
+          "district",
+          "lat",
+          "lng",
+          "boundary",
+          "score",
+          "projected_4w_growth_pct",
+          "nearby_fast_chargers",
+          "unmet_7d",
+          "utilisation_7d_pct",
+          "mean_booking_start_delay_minutes",
+          "charger_count",
+          "power_kw",
+          "payback_years_low",
+          "payback_years_high"
+        ],
+        "title": "SiteRecommendation"
+      },
+      "StationCharger": {
+        "properties": {
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connector",
+          "power_kw"
+        ],
+        "title": "StationCharger"
       },
       "StationDetail": {
         "properties": {
@@ -1904,6 +2279,16 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VehicleClass": {
+        "type": "string",
+        "enum": [
+          "2W",
+          "3W",
+          "4W",
+          "other"
+        ],
+        "title": "VehicleClass"
       },
       "WalkInCreate": {
         "properties": {

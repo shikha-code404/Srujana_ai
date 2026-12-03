@@ -45,7 +45,7 @@ async function book(page: Page, slot: string) {
   await page.getByRole("button", { name: /Confirm and pay/ }).click();
 }
 
-test("booking appears live for the operator; a failed booking shows the alternative", async ({
+test("bookings update the operator, and unmet demand changes the planner ranking", async ({
   browser,
 }) => {
   const visitor = await open(browser, PHONE);
@@ -67,6 +67,14 @@ test("booking appears live for the operator; a failed booking shows the alternat
   await expect(meera.getByTestId("booking-bar")).toHaveCount(0);
   // Survives only as long as the page is not reloaded.
   await meera.evaluate(() => Object.assign(window, { notReloaded: true }));
+
+  const arjun = await open(browser, PHONE);
+  await login(arjun, "arjun");
+  await expect(arjun).toHaveURL(/\/planner/);
+  await expect(arjun.getByRole("heading", { name: "Planner portal" })).toBeVisible();
+  await expect(arjun.getByText("Live demand updates")).toBeVisible();
+  const ranked = arjun.getByRole("list", { name: "Ranked candidate sites" }).getByRole("listitem");
+  await expect(ranked.first()).toContainText("Talegaon");
 
   const rahul = await open(browser, PHONE);
   await login(rahul, "rahul");
@@ -115,6 +123,9 @@ test("booking appears live for the operator; a failed booking shows the alternat
   // A second refusal at a full station triggers the expansion alert.
   await sneha.getByRole("button", { name: /Confirm and pay/ }).click();
   await expect(meera.getByText("Add 2 more DC chargers")).toBeVisible();
+  await expect(ranked.first()).toContainText("Lonavala");
+  await expect(ranked.first()).toContainText("2 unmet CCS2 requests");
+  await shoot(arjun, "13-planner");
 
   await sneha.getByRole("button", { name: /Book Khalapur rest stop/ }).click();
   await expect(sneha.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
@@ -155,10 +166,4 @@ test("booking appears live for the operator; a failed booking shows the alternat
   await meera.getByRole("button", { name: "Repair L2" }).click();
   await meera.getByRole("button", { name: "Confirm repair" }).click();
   await expect(meera.getByRole("button", { name: "Report fault on L2" })).toBeVisible();
-
-  const arjun = await open(browser, PHONE);
-  await login(arjun, "arjun");
-  await expect(arjun).toHaveURL(/\/planner/);
-  await expect(arjun.getByRole("heading", { name: "Planner portal" })).toBeVisible();
-  await shoot(arjun, "13-planner-placeholder");
 });

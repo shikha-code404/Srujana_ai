@@ -41,7 +41,9 @@ class Cell(Base):
         Geometry(geometry_type="POINT", srid=4326, spatial_index=False)
     )
     district: Mapped[str | None] = mapped_column(String(80), index=True)
+    label: Mapped[str | None] = mapped_column(String(120))
     traffic_index: Mapped[float | None]
+    access_index: Mapped[float | None]
     forecast_growth: Mapped[float | None]
     last_scored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

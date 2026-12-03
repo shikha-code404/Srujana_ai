@@ -146,6 +146,9 @@ jobs:
   e2e:
     # The owner and operator story in a real browser, against the full stack and simulator.
     runs-on: ubuntu-latest
+    env:
+      PW_CHANNEL: chrome
+      E2E_START_FRONTEND: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -171,14 +174,15 @@ jobs:
             sleep 3
           done
           exit 1
-      - name: Build and start the frontend
+      - name: Install frontend dependencies
         working-directory: frontend
-        run: |
-          npm ci
-          npm run build
-          nohup npm start > /tmp/frontend.log 2>&1 &
-          curl --silent --fail --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:3000/
-          npx playwright install --with-deps chromium
+        run: npm ci --prefer-offline --no-audit --maxsockets=10 --fetch-retries=3
+        timeout-minutes: 10
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Check runner browser
+        run: google-chrome --version
       - name: Browser story and screenshots
         working-directory: frontend
         run: |

@@ -12,7 +12,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
-DATABASE_URL = get_settings().DATABASE_URL
+settings = get_settings()
+DATABASE_URL = settings.MIGRATION_DATABASE_URL or settings.DATABASE_URL
 
 
 def include_object(obj, name, type_, reflected, compare_to) -> bool:

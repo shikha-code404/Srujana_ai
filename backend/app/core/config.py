@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     ENV: str = "dev"
     DATABASE_URL: str
+    MIGRATION_DATABASE_URL: str | None = None
     REDIS_URL: str
     # NoDecode: otherwise pydantic-settings insists on JSON before the validator runs.
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]

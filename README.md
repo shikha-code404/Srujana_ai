@@ -6,7 +6,7 @@ EV charging platform, Pune pilot (PoC). Three modules share one backend:
 2. **EV owner app** - find chargers, live availability, reserve slots, trip planning.
 3. **Operator dashboard** - chargers, bookings, walk-ins, utilisation, revenue.
 
-Chargers are simulated over OCPP in the PoC. **Current state: Stage 4** - owner app and operator dashboard on top of the booking engine, charger simulator and live events. The planner portal is still a placeholder.
+Chargers are simulated over OCPP in the PoC. The owner, operator and planner apps use the same booking and charger data. The planner forecasts and site inputs use sample data until the pilot data is loaded.
 
 ## Prerequisites
 
@@ -45,9 +45,11 @@ Open http://localhost:3000 and log in with a demo account below. You are sent to
 | `/owner/bookings` | status, cancel, "Simulate QR scan" (check-in opens 15 minutes before the slot) |
 | `/owner/trip` | furthest expressway station reachable with 15% battery in reserve, at 60 km/h from Pune |
 | `/operator` | KPIs, live charger timeline, walk-ins, fault and repair, unmet requests, expansion alert, hourly charts |
-| `/planner` | placeholder until Stage 5 |
+| `/planner` | district and vehicle-class registration forecasts, charger filters, and site rankings updated by unmet demand |
 
 **Try the live update:** log in as `meera@demo` in one browser, choose Lonavala, then log in as `rahul@demo` in another (or a private window) and book Lonavala. The booking appears on Meera's timeline without refreshing. To see a refusal, also book the same time as `imran@demo`, then as `sneha@demo`.
+
+Open the planner as `arjun@demo` in a separate session. With the sample data, Talegaon starts first. After two refused CCS2 requests at Lonavala, Lonavala moves to first without a page refresh.
 
 ### How the frontend talks to the backend
 
@@ -70,7 +72,7 @@ $env:PW_CHANNEL="msedge"   # use the installed Edge; or run: npx playwright inst
 npm run e2e                # screenshots at 380 px and 1280 px land in frontend\screenshots\
 ```
 
-CI runs the same test against the full stack and attaches the screenshots to the run as `screenshots-and-traces`.
+CI runs the same test against the full stack with the runner's Chrome and attaches the screenshots to the run as `screenshots-and-traces`.
 
 ## Sample data
 **All seeded data is sample data.** Stations, operators, users, prices and coordinates are made up or approximate; none of it describes real chargers or people. It holds 6 corridor stations (Pune to Panvel, chargers copied from the PoC page), 18 Pune city stations and 2 operators.
@@ -103,6 +105,9 @@ The seed only inserts missing rows, so re-running it does not overwrite changes.
 | `GET /rules` | booking limits and the server's current time |
 | `GET /operator/stations` | operator only: own stations |
 | `GET /operator/stations/{id}/dashboard` | operator only: today's KPIs, timeline, hourly figures, unmet requests, expansion alert |
+| `GET /analytics/registrations` | planner and admin: monthly registration history, 24-month forecast with ranges, and 2025 forecast backtest |
+| `GET /analytics/recommendations` | planner and admin: ranked H3 cells and their demand, capacity and recent utilisation signals |
+| `GET /analytics/stations` | planner and admin: charger locations, connectors and power for the map |
 
 With `connector`, only stations that have it are listed, and both charger counts cover that connector only. Interactive docs: http://localhost:8000/docs
 
@@ -184,9 +189,9 @@ scripts/     PowerShell helpers (setup, up, demo, test)
 
 Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGINS`, `JWT_SECRET`, `SIM_TOKEN`, `RAZORPAY_KEY_ID/SECRET`, `TEST_DATABASE_URL`), `simulator/.env.example` (`SIM_TOKEN`) and `frontend/.env.example` (`BACKEND_URL`, `NEXT_PUBLIC_WS_URL`).
 
-## Next stages
+## Planner data and deployment
 
-- ~~**Stage 2** - database models, seed data, read APIs, auth~~ (done)
-- ~~**Stage 3** - booking engine + charger simulator~~ (done)
-- ~~**Stage 4** - owner app + operator dashboard~~ (done)
-- **Stage 5** - analytics, forecast and feedback loop
+- Normalize monthly EV-only counts from the [VAHAN dashboard](https://www.analytics.parivahan.gov.in/analytics/publicdashboard/vahan) to a UTF-8 CSV with `state,district,rto_code,month,vehicle_class,count`. Use the source RTO code, the first date of each month and the `2W`, `3W` or `4W` class. From `backend/` run `python -m app.import_registrations <csv>` with the target database environment loaded. Re-importing updates existing counts. Provide complete monthly observations through 2024 for training and separately through 2025 for the forecast backtest. For each district and class, source rows supersede the synthetic `SAMPLE-` rows.
+- Validate the site picks with a separate set of geocoded chargers with confirmed 2025 opening dates. The [Bureau of Energy Efficiency inventory](https://beeindia.gov.in/show_content.php?lang=1&level=2&lid=67&ls_id=345) includes a 2025 snapshot. Opening dates still need to be verified before calculating the share captured by the model's top picks.
+- The forecast uses the median year-over-year monthly change, preserving the last year's monthly pattern. Its range uses historical variation in those changes. The illustrative payback assumes ₹12 lakh per 60 kW bay, ₹7/kWh net margin and 90–180 kWh/day sold per bay. Wait is measured as delay from the reserved slot to recorded charging start where a booked session exists. Traffic and accessibility are sample inputs.
+- See [Supabase and private pilot deployment](docs/supabase.md) for hosted database configuration and runtime requirements.

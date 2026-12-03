@@ -16,6 +16,7 @@ TEST_DATABASE_URL = os.environ.get(
 )
 # Set before the app is imported. Overrides DATABASE_URL so tests never touch dev data.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["MIGRATION_DATABASE_URL"] = TEST_DATABASE_URL
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("JWT_SECRET", "test-only-secret-not-used-anywhere-else")
 os.environ["SCHEDULER_ENABLED"] = "false"

@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 const MAX_DELAY_MS = 15_000;
 
-function liveUrl(stationId: number): string {
+type StationSubscription = number | "all";
+
+function liveUrl(stationId: StationSubscription): string {
   const base =
     process.env.NEXT_PUBLIC_WS_URL ||
     `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.hostname}:8000`;
-  return `${base}/ws/live?station_id=${stationId}`;
+  return `${base}/ws/live${stationId === "all" ? "" : `?station_id=${stationId}`}`;
 }
 
 /**
@@ -16,8 +18,8 @@ function liveUrl(stationId: number): string {
  * `onChange` runs after each burst of events, and after every (re)connection so that
  * nothing missed while offline stays stale.
  */
-export function useLiveStation(stationId: number | null, onChange: () => void) {
-  const [connectedTo, setConnectedTo] = useState<number | null>(null);
+export function useLiveStation(stationId: StationSubscription | null, onChange: () => void) {
+  const [connectedTo, setConnectedTo] = useState<StationSubscription | null>(null);
   const callback = useRef(onChange);
   useEffect(() => {
     callback.current = onChange;

@@ -2,6 +2,7 @@ import sys
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal
+from app.seed.planner import seed_planner
 from app.seed.runner import seed
 
 
@@ -10,6 +11,7 @@ def main() -> None:
         sys.exit("Refusing to seed sample users with a public password into production.")
     with SessionLocal.begin() as db:
         created = seed(db)
+        seed_planner(db)
     print("Sample data ready. Created:", ", ".join(f"{k}={v}" for k, v in created.items()))
 
 
