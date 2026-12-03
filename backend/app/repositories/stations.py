@@ -23,7 +23,7 @@ def _geography(expr):
     return func.geography(expr, type_=Geography)
 
 
-def _charger_counts(connector: Connector | None):
+def _charger_counts(connector: Connector | None, min_power_kw: float | None):
     stmt = select(
         Charger.station_id,
         func.count().label("total"),
@@ -31,6 +31,8 @@ def _charger_counts(connector: Connector | None):
     ).group_by(Charger.station_id)
     if connector is not None:
         stmt = stmt.where(Charger.connector == connector)
+    if min_power_kw is not None:
+        stmt = stmt.where(Charger.power_kw >= min_power_kw)
     return stmt.subquery()
 
 
@@ -47,14 +49,15 @@ def list_stations(
     near: tuple[float, float] | None = None,
     radius_km: float | None = None,
     connector: Connector | None = None,
+    min_power_kw: float | None = None,
     corridor_only: bool = False,
 ) -> list[StationRow]:
     """Active stations.
 
-    With `connector`, only stations that have it are returned, and both counts cover
-    just that connector. Ordering: corridor km, else distance, else name.
+    With a charger filter, both counts cover only matching chargers.
+    Ordering: corridor km, else distance, else name.
     """
-    counts = _charger_counts(connector)
+    counts = _charger_counts(connector, min_power_kw)
     columns = [
         Station,
         *_coords(),
@@ -69,7 +72,7 @@ def list_stations(
         columns.append(distance.label("distance_m"))
 
     stmt: Select = select(*columns).where(Station.is_active)
-    if connector is None:
+    if connector is None and min_power_kw is None:
         stmt = stmt.outerjoin(counts, counts.c.station_id == Station.id)
     else:
         stmt = stmt.join(counts, counts.c.station_id == Station.id)

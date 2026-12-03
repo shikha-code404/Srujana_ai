@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import AppHeader from "@/components/AppHeader";
 import ChargerBoard from "@/components/operator/ChargerBoard";
+import ChargerSetup from "@/components/operator/ChargerSetup";
 import KpiRow from "@/components/operator/KpiRow";
 import UnmetList from "@/components/operator/UnmetList";
 import WalkInPanel from "@/components/operator/WalkInPanel";
@@ -87,6 +88,14 @@ function Dashboard() {
             <WalkInPanel key={data.station_id} data={data} onChange={board.reload} />
             <UnmetList data={data} />
           </div>
+          <ChargerSetup
+            key={`charger-setup-${data.station_id}`}
+            stationId={data.station_id}
+            onAdded={() => {
+              board.reload();
+              stations.reload();
+            }}
+          />
           <HourlyCharts data={data} />
         </>
       )}

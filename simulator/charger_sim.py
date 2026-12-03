@@ -206,17 +206,27 @@ async def main(args: argparse.Namespace) -> None:
     http = os.environ.get("BACKEND_HTTP", "http://localhost:8000")
     ws = os.environ.get("BACKEND_WS", "ws://localhost:8000")
     token = os.environ.get("SIM_TOKEN", "")
-    while True:
-        try:
-            chargers = await asyncio.to_thread(fetch_chargers, http, token)
-            if chargers:
-                break
-            log.info("no chargers seeded yet; retrying")
-        except OSError as exc:
-            log.info("waiting for the backend (%s)", exc)
-        await asyncio.sleep(3)
-    log.info("simulator ready: %d chargers, speed x%g", len(chargers), args.speed)
-    await asyncio.gather(*(serve(c["ocpp_id"], c["power_kw"], ws, args) for c in chargers))
+    running: dict[str, asyncio.Task] = {}
+    try:
+        while True:
+            try:
+                chargers = await asyncio.to_thread(fetch_chargers, http, token)
+            except OSError as exc:
+                log.info("waiting for the backend (%s)", exc)
+            else:
+                if not running and chargers:
+                    log.info("simulator ready: %d chargers, speed x%g", len(chargers), args.speed)
+                for charger in chargers:
+                    ocpp_id = charger["ocpp_id"]
+                    if ocpp_id not in running:
+                        running[ocpp_id] = asyncio.create_task(
+                            serve(ocpp_id, charger["power_kw"], ws, args)
+                        )
+            await asyncio.sleep(5)
+    finally:
+        for task in running.values():
+            task.cancel()
+        await asyncio.gather(*running.values(), return_exceptions=True)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

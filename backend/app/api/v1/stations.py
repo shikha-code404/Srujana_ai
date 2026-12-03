@@ -46,6 +46,7 @@ def list_stations(
     near: Annotated[str | None, Query(description="lat,lng")] = None,
     radius_km: Annotated[float | None, Query(gt=0, le=500)] = None,
     connector: Connector | None = None,
+    min_power_kw: Annotated[float | None, Query(gt=0, le=1000)] = None,
     corridor: Literal["pune-mumbai"] | None = None,
 ) -> list[StationSummary]:
     if radius_km is not None and near is None:
@@ -55,6 +56,7 @@ def list_stations(
         near=_parse_near(near) if near is not None else None,
         radius_km=radius_km,
         connector=connector,
+        min_power_kw=min_power_kw,
         corridor_only=corridor is not None,
     )
     return [StationSummary(**_summary(r)) for r in rows]

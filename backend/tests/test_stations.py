@@ -36,6 +36,15 @@ def test_connector_filter_limits_stations_and_counts(client):
     assert counts == {"Pune": 2, "Hinjewadi": 1, "Talegaon": 1, "Panvel": 1}
 
 
+def test_power_and_connector_filters_apply_to_the_same_chargers(client):
+    counts = {
+        s["short_name"]: s["charger_count"]
+        for s in _corridor(client, min_power_kw=50, connector="CCS2")
+    }
+    assert counts == {"Pune": 2, "Hinjewadi": 2, "Lonavala": 2, "Khalapur": 1, "Panvel": 2}
+    assert _corridor(client, min_power_kw=50, connector="Type 2") == []
+
+
 def test_station_detail_and_charger(client):
     lonavala = next(s for s in _corridor(client) if s["short_name"] == "Lonavala")
 

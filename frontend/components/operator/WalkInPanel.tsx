@@ -9,6 +9,7 @@ import { api, unwrap, type Connector, type Dashboard, type WalkInResult } from "
 import { formatTime } from "@/lib/format";
 
 const MAX_KWH = 200;
+const OPERATOR_STATION = "/api/v1/operator/stations/{station_id}";
 
 export default function WalkInPanel({ data, onChange }: { data: Dashboard; onChange: () => void }) {
   const connectors = [...new Set(data.chargers.map((c) => c.connector))];
@@ -16,7 +17,9 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
   const [connector, setConnector] = useState<string>(connectors[0] ?? "");
   const [errors, setErrors] = useState<{ energy?: string; connector?: string; form?: string }>({});
   const [result, setResult] = useState<WalkInResult | null>(null);
+  const [resultArrival, setResultArrival] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const stationPath = { station_id: data.station_id };
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -28,18 +31,43 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
     if (!connectors.includes(connector as Connector)) found.connector = "Choose a connector";
     setErrors(found);
     setResult(null);
+    setResultArrival(null);
     if (Object.keys(found).length) return;
 
     setBusy(true);
     try {
-      setResult(
-        await unwrap(
-          api.POST("/api/v1/operator/stations/{station_id}/walk-ins", {
-            params: { path: { station_id: data.station_id } },
-            body: { energy_kwh: kwh, connector: connector as Connector },
-          }),
-        ),
+      await unwrap(
+        api.POST(`${OPERATOR_STATION}/walk-in-arrivals`, {
+          params: { path: stationPath },
+          body: { energy_kwh: kwh, connector: connector as Connector },
+        }),
       );
+      onChange();
+    } catch (error) {
+      setErrors({ form: (error as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateArrival(arrivalId: number, action: "start" | "dismiss") {
+    setBusy(true);
+    setErrors({});
+    setResult(null);
+    setResultArrival(arrivalId);
+    const params = { path: { ...stationPath, arrival_id: arrivalId } };
+    try {
+      if (action === "start") {
+        setResult(
+          await unwrap(
+            api.POST(`${OPERATOR_STATION}/walk-in-arrivals/{arrival_id}/start`, { params }),
+          ),
+        );
+      } else {
+        await unwrap(
+          api.POST(`${OPERATOR_STATION}/walk-in-arrivals/{arrival_id}/dismiss`, { params }),
+        );
+      }
       onChange();
     } catch (error) {
       setErrors({ form: (error as Error).message });
@@ -79,9 +107,31 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
           </Field>
         </div>
         <Button type="submit" className="h-10" disabled={busy}>
-          {busy ? "Checking…" : "Start walk-in"}
+          Record arrival
         </Button>
       </form>
+      <ul aria-label="Waiting walk-ins" className="grid gap-2">
+        {data.walk_in_arrivals.map((arrival) => (
+          <li key={arrival.id} className="grid gap-2 rounded-lg border p-3 text-sm">
+            <p>
+              Walk-in #{arrival.id} · {arrival.connector} · {arrival.energy_kwh} kWh
+            </p>
+            <p className="text-muted-foreground">Arrived {formatTime(arrival.arrived_at)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => updateArrival(arrival.id, "start")}>
+                Start walk-in
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => updateArrival(arrival.id, "dismiss")}
+              >
+                Left queue
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
       {errors.form && (
         <p role="alert" className="text-sm text-danger">
           {errors.form}
@@ -94,13 +144,13 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
         >
           {result.accepted ? (
             <p>
-              <strong>Accepted</strong> on charger {result.charger_code}. Expected to finish at{" "}
-              {result.predicted_end && formatTime(result.predicted_end)} (about{" "}
-              {result.predicted_minutes} min).
+              <strong>Accepted</strong> walk-in #{resultArrival} on charger {result.charger_code}.
+              Expected to finish at {result.predicted_end && formatTime(result.predicted_end)}{" "}
+              (about {result.predicted_minutes} min).
             </p>
           ) : (
             <p>
-              <strong>Refused.</strong> No charger can take this walk-in:
+              <strong>Refused for now.</strong> Walk-in #{resultArrival} is still in the queue.
             </p>
           )}
           {result.rejected.length > 0 && (

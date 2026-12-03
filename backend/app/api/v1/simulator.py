@@ -1,4 +1,4 @@
-"""Tells the simulator which chargers exist. Development only, and needs SIM_TOKEN."""
+"""Tells the simulator which chargers exist in the dev or private pilot environment."""
 
 import secrets
 from typing import Annotated
@@ -25,7 +25,7 @@ class SimCharger(BaseModel):
 def chargers(db: DbSession, x_sim_token: Annotated[str, Header()] = "") -> list[Charger]:
     settings = get_settings()
     expected = settings.SIM_TOKEN.get_secret_value() if settings.SIM_TOKEN else ""
-    if settings.ENV != "dev" or not expected:
+    if settings.ENV not in {"dev", "pilot"} or not expected:
         raise HTTPException(404, "Not found")
     if not secrets.compare_digest(x_sim_token.encode(), expected.encode()):
         raise HTTPException(401, "Wrong simulator token")

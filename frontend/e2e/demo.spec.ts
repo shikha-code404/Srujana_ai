@@ -86,6 +86,12 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await rahul.getByRole("button", { name: "List", exact: true }).click();
   await rahul.getByRole("button", { name: "Pune → Mumbai" }).click();
   await expect(rahul.getByRole("link", { name: /Panvel/ })).toBeVisible();
+  await expect(rahul.getByRole("link", { name: /Talegaon/ })).toBeVisible();
+  await rahul.getByLabel("Minimum charger power").selectOption("50");
+  await expect(rahul.getByRole("link", { name: /Lonavala/ })).toBeVisible();
+  await expect(rahul.getByRole("link", { name: /Talegaon/ })).toHaveCount(0);
+  await rahul.getByLabel("Minimum charger power").selectOption("0");
+  await expect(rahul.getByRole("link", { name: /Talegaon/ })).toBeVisible();
   await shoot(rahul, "05-owner-corridor");
 
   await openLonavala(rahul);
@@ -99,7 +105,11 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await shoot(rahul, "07-booking-confirmed");
 
   // Done when 1: the booking reaches the operator without a refresh.
-  await expect(meera.getByTestId("booking-bar").filter({ hasText: "Rahul" })).toBeVisible();
+  const rahulBooking = meera
+    .getByRole("list", { name: "Bookings for L1" })
+    .getByRole("listitem", { name: /Rahul/ });
+  await expect(rahulBooking).toHaveCount(1);
+  await expect(rahulBooking.first()).toBeVisible();
 
   const imran = await open(browser, PHONE);
   await login(imran, "imran");
@@ -117,7 +127,11 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   const unmet = meera.getByRole("list", { name: "Unmet requests" });
   await expect(unmet.getByText("CCS2 · all full")).toBeVisible();
   await expect(unmet.getByText(/sent to Khalapur rest stop/)).toBeVisible();
-  await expect(meera.getByTestId("booking-bar").filter({ hasText: "Imran" })).toBeVisible();
+  const imranBooking = meera
+    .getByRole("list", { name: "Bookings for L2" })
+    .getByRole("listitem", { name: /Imran/ });
+  await expect(imranBooking).toHaveCount(1);
+  await expect(imranBooking.first()).toBeVisible();
   expect(await meera.evaluate(() => "notReloaded" in window)).toBe(true);
 
   // A second refusal at a full station triggers the expansion alert.
@@ -153,8 +167,12 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(rahul.getByLabel("Start time")).toHaveValue(/^\d+$/);
 
   await meera.getByLabel("Energy needed (kWh)").fill("20");
+  await meera.getByRole("button", { name: "Record arrival" }).click();
+  await expect(meera.getByRole("list", { name: "Waiting walk-ins" })).toContainText("20 kWh");
   await meera.getByRole("button", { name: "Start walk-in" }).click();
-  await expect(meera.getByText(/Accepted|Refused/).first()).toBeVisible();
+  await expect(meera.getByText("Accepted", { exact: true })).toBeVisible();
+  await expect(meera.getByText("1 measured in 7 days")).toBeVisible();
+  await expect(ranked.first()).toContainText("Mean walk-in wait");
   await expect(meera.getByRole("heading", { name: "Today by hour" })).toBeVisible();
   await shoot(meera, "11-operator");
 
@@ -166,4 +184,10 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await meera.getByRole("button", { name: "Repair L2" }).click();
   await meera.getByRole("button", { name: "Confirm repair" }).click();
   await expect(meera.getByRole("button", { name: "Report fault on L2" })).toBeVisible();
+
+  await meera.getByText("Add a charger", { exact: true }).click();
+  await meera.getByLabel("Charger code").fill("L3");
+  await meera.getByRole("button", { name: "Add charger", exact: true }).click();
+  await expect(meera.getByText(/L3 added/)).toBeVisible();
+  await expect(meera.getByTestId("charger-L3").getByText("free", { exact: true })).toBeVisible();
 });

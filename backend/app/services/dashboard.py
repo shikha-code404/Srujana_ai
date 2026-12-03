@@ -2,11 +2,11 @@
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
-from app.models import ChargingSession, Reservation, Station, UnmetRequest, User
+from app.models import ChargingSession, Reservation, Station, UnmetRequest, User, WalkInArrival
 from app.models.enums import ReservationStatus
 from app.schemas.dashboard import (
     BoardCharger,
@@ -17,6 +17,7 @@ from app.schemas.dashboard import (
     HourOut,
     KpiOut,
     UnmetOut,
+    WalkInArrivalOut,
 )
 from app.services import metrics
 from app.services.availability import slot_end, slot_start
@@ -91,6 +92,27 @@ def build(db: Session, station: Station) -> DashboardOut:
     names = dict(
         db.execute(select(Station.id, Station.name).where(Station.id.in_(suggested_ids))).all()
     )
+    wait_seconds, measured = db.execute(
+        select(
+            func.avg(func.extract("epoch", ChargingSession.started_at - WalkInArrival.arrived_at)),
+            func.count(WalkInArrival.id),
+        )
+        .join(ChargingSession, ChargingSession.id == WalkInArrival.session_id)
+        .where(
+            WalkInArrival.station_id == station.id,
+            ChargingSession.started_at.between(now - UNMET_WINDOW, now),
+        )
+    ).one()
+    queue = db.scalars(
+        select(WalkInArrival)
+        .where(
+            WalkInArrival.station_id == station.id,
+            WalkInArrival.arrived_at >= now - UNMET_WINDOW,
+            WalkInArrival.session_id.is_(None),
+            WalkInArrival.dismissed_at.is_(None),
+        )
+        .order_by(WalkInArrival.arrived_at, WalkInArrival.id)
+    )
 
     peak_pct, peak_at = metrics.peak_half_hour(occupied, len(chargers), day_start)
     reason = metrics.expansion_reason(len(unmet), peak_pct)
@@ -119,6 +141,8 @@ def build(db: Session, station: Station) -> DashboardOut:
             unmet_7d=len(unmet),
             peak_occupancy_pct=peak_pct,
             peak_at=peak_at,
+            mean_walk_in_wait_minutes=round(float(wait_seconds) / 60, 1) if measured else None,
+            measured_walk_ins_7d=measured,
         ),
         chargers=[
             BoardCharger(
@@ -157,6 +181,7 @@ def build(db: Session, station: Station) -> DashboardOut:
             for c in chargers
         ],
         hourly=hourly,
+        walk_in_arrivals=[WalkInArrivalOut.model_validate(arrival) for arrival in queue],
         unmet=[
             UnmetOut(
                 id=u.id,

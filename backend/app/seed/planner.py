@@ -6,34 +6,32 @@ import h3
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.pilot import REGISTRATION_DISTRICT, REGISTRATION_STATE, SAMPLE_RTO
 from app.models import Cell, EvRegistration
 from app.models.enums import VehicleClass
 
-SAMPLE_RTOS = ("SAMPLE-PUNE", "SAMPLE-RAIGAD")
 VEHICLE_CLASSES = (VehicleClass.TWO_W, VehicleClass.THREE_W, VehicleClass.FOUR_W)
 RESOLUTION = 8
 
 
 def seed_planner(db: Session) -> None:
     registrations = []
-    for index, district in enumerate(("Pune", "Raigad")):
-        for vehicle, baseline, growth in zip(
-            VEHICLE_CLASSES, (580, 80, 110), (74, 18, 45), strict=True
-        ):
-            for year in range(2021, 2026):
-                for month in range(1, 13):
-                    noise = (year * 7 + month * month) % 29 - 14
-                    registrations.append(
-                        {
-                            "state": "Maharashtra",
-                            "district": district,
-                            "rto_code": SAMPLE_RTOS[index],
-                            "month": date(year, month, 1),
-                            "vehicle_class": vehicle,
-                            "count": (baseline + growth * (year - 2021) + month * 4 + noise)
-                            // (index + 1),
-                        }
-                    )
+    for vehicle, baseline, growth in zip(
+        VEHICLE_CLASSES, (580, 80, 110), (74, 18, 45), strict=True
+    ):
+        for year in range(2021, 2026):
+            for month in range(1, 13):
+                noise = (year * 7 + month * month) % 29 - 14
+                registrations.append(
+                    {
+                        "state": REGISTRATION_STATE,
+                        "district": REGISTRATION_DISTRICT,
+                        "rto_code": SAMPLE_RTO,
+                        "month": date(year, month, 1),
+                        "vehicle_class": vehicle,
+                        "count": baseline + growth * (year - 2021) + month * 4 + noise,
+                    }
+                )
     db.execute(insert(EvRegistration).values(registrations).on_conflict_do_nothing())
 
     candidates = [

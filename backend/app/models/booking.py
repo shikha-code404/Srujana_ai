@@ -96,6 +96,24 @@ class ChargingSession(Base):
     is_walk_in: Mapped[bool] = mapped_column(server_default=false())
 
 
+class WalkInArrival(Base):
+    __tablename__ = "walk_in_arrivals"
+    __table_args__ = (
+        Index("ix_walk_in_arrivals_station_id_arrived_at", "station_id", "arrived_at"),
+        enum_check("connector", Connector),
+        CheckConstraint("energy_kwh > 0 AND energy_kwh <= 200", name="energy_valid"),
+        CheckConstraint("session_id IS NULL OR dismissed_at IS NULL", name="one_outcome"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    station_id: Mapped[int] = mapped_column(ForeignKey("stations.id"))
+    connector: Mapped[Connector] = mapped_column(str_enum(Connector))
+    energy_kwh: Mapped[float]
+    arrived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("sessions.id"), unique=True)
+    dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class UnmetRequest(Base):
     __tablename__ = "unmet_requests"
     __table_args__ = (

@@ -8,6 +8,13 @@ export default function KpiRow({ data }: { data: Dashboard }) {
     { label: "Revenue today", value: formatRupees(k.revenue), note: "sample data" },
     { label: "Unmet requests", value: String(k.unmet_7d), note: "last 7 days" },
     {
+      label: "Average walk-in wait",
+      value: k.mean_walk_in_wait_minutes === null ? "—" : `${k.mean_walk_in_wait_minutes} min`,
+      note: k.measured_walk_ins_7d
+        ? `${k.measured_walk_ins_7d} measured in 7 days`
+        : "No measured waits yet",
+    },
+    {
       label: "Peak half-hour",
       value: `${k.peak_occupancy_pct}%`,
       note: k.peak_at ? `at ${formatTime(k.peak_at)}, incl. bookings` : "nothing yet today",

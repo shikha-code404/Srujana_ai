@@ -1,6 +1,8 @@
 from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.models.enums import ChargerStatus, ChargerType, Connector, ReservationStatus, UnmetReason
 
@@ -18,6 +20,37 @@ class KpiOut(BaseModel):
     unmet_7d: int
     peak_occupancy_pct: float
     peak_at: datetime | None
+    mean_walk_in_wait_minutes: float | None
+    measured_walk_ins_7d: int
+
+
+class ChargerCreate(BaseModel):
+    code: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, to_upper=True, pattern=r"^[A-Z0-9][A-Z0-9_-]{0,19}$"
+        ),
+    ]
+    charger_type: ChargerType
+    connector: Connector
+    power_kw: float = Field(gt=0, le=1000)
+    price_per_kwh: Decimal = Field(ge=0, max_digits=8, decimal_places=2)
+
+    @model_validator(mode="after")
+    def compatible_type(self) -> "ChargerCreate":
+        ac_connector = self.connector == Connector.TYPE2
+        if ac_connector != (self.charger_type == ChargerType.AC):
+            raise ValueError("use AC with Type 2 or DC with CCS2 or CHAdeMO")
+        return self
+
+
+class WalkInArrivalOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    connector: Connector
+    energy_kwh: float
+    arrived_at: datetime
 
 
 class BoardReservation(BaseModel):
@@ -80,5 +113,6 @@ class DashboardOut(BaseModel):
     kpis: KpiOut
     chargers: list[BoardCharger]
     hourly: list[HourOut]
+    walk_in_arrivals: list[WalkInArrivalOut]
     unmet: list[UnmetOut]
     expansion: ExpansionOut

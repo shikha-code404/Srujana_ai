@@ -7,7 +7,12 @@ from pathlib import Path
 
 from sqlalchemy.dialects.postgresql import insert
 
-from app.db.session import SessionLocal
+from app.core.pilot import (
+    BACKTEST_MONTHS,
+    REGISTRATION_DISTRICT,
+    REGISTRATION_RTOS,
+    REGISTRATION_STATE,
+)
 from app.models import EvRegistration
 from app.models.enums import VehicleClass
 
@@ -29,11 +34,19 @@ def read_registrations(path: Path) -> list[dict]:
                 month = date.fromisoformat(month)
                 vehicle = VehicleClass(vehicle)
                 count = int(count)
-                if not (0 < len(state) <= 80 and 0 < len(district) <= 80 and 0 < len(rto) <= 20):
-                    raise ValueError("invalid state, district or RTO code")
-                if rto.upper().startswith("SAMPLE-") or month.day != 1 or count < 0:
+                rto = rto.upper().replace("-", "").replace(" ", "")
+                if (state, district) != (
+                    REGISTRATION_STATE,
+                    REGISTRATION_DISTRICT,
+                ) or rto not in REGISTRATION_RTOS:
+                    raise ValueError("expected Maharashtra, Pune and RTO MH12 or MH14")
+                if (
+                    month.day != 1
+                    or not 0 <= count <= 2_147_483_647
+                    or vehicle == VehicleClass.OTHER
+                ):
                     raise ValueError(
-                        "expected a source RTO code, first-of-month date and count ≥ 0"
+                        "expected a first-of-month date, 2W/3W/4W and a nonnegative count"
                     )
                 key = (state, district, rto, month, vehicle)
                 if key in keys:
@@ -42,17 +55,41 @@ def read_registrations(path: Path) -> list[dict]:
                 raise ValueError(f"Line {line}: {error}") from error
             keys.add(key)
             records.append(dict(zip(_COLUMNS, (*key, count), strict=True)))
+    if not records:
+        raise ValueError("The CSV has no monthly counts")
+    for vehicle in sorted({row["vehicle_class"] for row in records}):
+        for rto in REGISTRATION_RTOS:
+            months = {
+                row["month"]
+                for row in records
+                if row["vehicle_class"] == vehicle and row["rto_code"] == rto
+            }
+            missing = BACKTEST_MONTHS - months
+            if missing:
+                raise ValueError(
+                    f"{rto} {vehicle} is missing {len(missing)} months for 2021–2025, "
+                    f"starting {min(missing):%Y-%m}"
+                )
     return records
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
+    parser.add_argument(
+        "--check", action="store_true", help="validate coverage without writing to PostgreSQL"
+    )
     args = parser.parse_args()
     try:
         records = read_registrations(args.csv)
     except (OSError, ValueError) as error:
         parser.error(str(error))
+
+    if args.check:
+        print(f"Validated {len(records)} monthly registration rows for MH12 and MH14.")
+        return
+
+    from app.db.session import SessionLocal
 
     batch_size = 1000
     with SessionLocal.begin() as db:

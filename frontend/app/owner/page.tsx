@@ -56,12 +56,13 @@ export default function OwnerHome() {
   const [text, setText] = useState(DEFAULT_PLACE);
   const [place, setPlace] = useState(DEFAULT_PLACE);
   const [connector, setConnector] = useState<Connector | "">("");
+  const [minPower, setMinPower] = useState(0);
   const [placeError, setPlaceError] = useState<string>();
 
-  const key = `${mode}|${mode === "near" ? place : ""}|${connector}`;
+  const key = `${mode}|${mode === "near" ? place : ""}|${connector}|${minPower}`;
   const { data, error, loading, reload } = useAsync(key, () => {
     const [lat, lng] = PLACES[place];
-    const filter = connector ? { connector } : {};
+    const filter = { connector: connector || undefined, min_power_kw: minPower || undefined };
     return unwrap(
       api.GET("/api/v1/stations", {
         params: {
@@ -123,7 +124,7 @@ export default function OwnerHome() {
           </Button>
         </form>
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <NativeSelect
           aria-label="Connector"
           className="w-full"
@@ -137,15 +138,28 @@ export default function OwnerHome() {
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <Toggle
-          label="View"
-          value={view}
-          onChange={setView}
-          options={[
-            ["list", "List"],
-            ["map", "Map"],
-          ]}
-        />
+        <NativeSelect
+          aria-label="Minimum charger power"
+          className="w-full"
+          value={minPower}
+          onChange={(event) => setMinPower(Number(event.target.value))}
+        >
+          <NativeSelectOption value={0}>Any power</NativeSelectOption>
+          <NativeSelectOption value={30}>30 kW or more</NativeSelectOption>
+          <NativeSelectOption value={50}>50 kW or more</NativeSelectOption>
+          <NativeSelectOption value={60}>60 kW or more</NativeSelectOption>
+        </NativeSelect>
+        <div className="col-span-2 sm:col-span-1">
+          <Toggle
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              ["list", "List"],
+              ["map", "Map"],
+            ]}
+          />
+        </div>
       </div>
       <p className="text-sm text-muted-foreground">
         {mode === "near"
@@ -156,7 +170,7 @@ export default function OwnerHome() {
       {loading && <LoadingState label="Finding stations…" />}
       {error && <ErrorState message={error} onRetry={reload} />}
       {data && data.length === 0 && (
-        <EmptyState>No stations match. Try another connector or place.</EmptyState>
+        <EmptyState>No stations match. Try a different connector, power or place.</EmptyState>
       )}
       {data && data.length > 0 && view === "list" && <StationList stations={data} />}
       {data && data.length > 0 && view === "map" && (

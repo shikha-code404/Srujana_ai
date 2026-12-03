@@ -65,13 +65,17 @@ export default function PlannerPage() {
               <h2 id="registrations-title" className="text-lg">
                 EV registrations and two-year outlook
               </h2>
-              {series?.sample && (
-                <p className="text-sm text-muted-foreground">Simulated registration data</p>
+              {series && (
+                <p className="text-sm text-muted-foreground">
+                  {series.sample
+                    ? "Simulated registrations · MH12 and MH14 pilot scope"
+                    : "VAHAN registrations · MH12 and MH14"}
+                </p>
               )}
             </div>
             {series && (
               <label className="grid gap-1 text-sm">
-                District and vehicle type
+                Vehicle type
                 <NativeSelect
                   value={seriesKey(series)}
                   onChange={(event) => setSelected(event.target.value)}
@@ -167,8 +171,19 @@ export default function PlannerPage() {
                 <p className="text-sm">
                   {site.nearby_fast_chargers} nearby fast chargers
                   {site.projected_4w_growth_pct !== null &&
-                    ` · ${site.projected_4w_growth_pct}% projected 4W growth`}
+                    ` · ${site.projected_4w_growth_pct}% projected 4W growth (${site.registration_source === "sample" ? "simulated" : "VAHAN"})`}
                 </p>
+                {site.registration_source === "unavailable" && (
+                  <p className="text-sm text-muted-foreground">
+                    Outside MH12 and MH14 registration coverage
+                  </p>
+                )}
+                {site.mean_walk_in_wait_minutes !== null && (
+                  <p className="text-sm">
+                    Mean walk-in wait {site.mean_walk_in_wait_minutes} min ·{" "}
+                    {site.measured_walk_ins_7d} measured
+                  </p>
+                )}
                 {site.mean_booking_start_delay_minutes !== null && (
                   <p className="text-sm">
                     Mean booked-session start delay {site.mean_booking_start_delay_minutes} min

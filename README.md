@@ -40,11 +40,11 @@ Open http://localhost:3000 and log in with a demo account below. You are sent to
 
 | Page | What it does |
 | --- | --- |
-| `/owner` | find stations near a typed Pune place (default Shivajinagar) or along Pune → Mumbai; list or map |
+| `/owner` | find stations near a typed Pune place (default Shivajinagar) or along Pune → Mumbai, with connector and minimum power filters in the list or map |
 | `/owner/stations/{id}` | live chargers; book a slot, get a QR code, or see the suggested alternative |
 | `/owner/bookings` | status, cancel, "Simulate QR scan" (check-in opens 15 minutes before the slot) |
 | `/owner/trip` | furthest expressway station reachable with 15% battery in reserve, at 60 km/h from Pune |
-| `/operator` | KPIs, live charger timeline, walk-ins, fault and repair, unmet requests, expansion alert, hourly charts |
+| `/operator` | KPIs, live charger timeline, charger onboarding, walk-in queue and measured waits, fault and repair, unmet requests, expansion alert, hourly charts |
 | `/planner` | district and vehicle-class registration forecasts, charger filters, and site rankings updated by unmet demand |
 
 **Try the live update:** log in as `meera@demo` in one browser, choose Lonavala, then log in as `rahul@demo` in another (or a private window) and book Lonavala. The booking appears on Meera's timeline without refreshing. To see a refusal, also book the same time as `imran@demo`, then as `sneha@demo`.
@@ -105,6 +105,8 @@ The seed only inserts missing rows, so re-running it does not overwrite changes.
 | `GET /rules` | booking limits and the server's current time |
 | `GET /operator/stations` | operator only: own stations |
 | `GET /operator/stations/{id}/dashboard` | operator only: today's KPIs, timeline, hourly figures, unmet requests, expansion alert |
+| `POST /operator/stations/{id}/chargers` | operator only: add a charger with connector, power and tariff |
+| `POST /operator/stations/{id}/walk-in-arrivals` | operator only: record when a walk-in joined the queue |
 | `GET /analytics/registrations` | planner and admin: monthly registration history, 24-month forecast with ranges, and 2025 forecast backtest |
 | `GET /analytics/recommendations` | planner and admin: ranked H3 cells and their demand, capacity and recent utilisation signals |
 | `GET /analytics/stations` | planner and admin: charger locations, connectors and power for the map |
@@ -126,6 +128,7 @@ Invoke-RestMethod http://localhost:8000/api/v1/auth/me -Headers @{ Authorization
 | driver | `POST /api/v1/reservations/{id}/cancel` | cancel |
 | driver | `POST /api/v1/reservations/{id}/check-in` `{qr_token}` | start charging |
 | operator (own stations) | `POST /api/v1/operator/stations/{id}/walk-ins` `{energy_kwh, connector}` | walk-in, with a reason for each rejected charger |
+| operator (own stations) | `POST /api/v1/operator/stations/{id}/walk-in-arrivals/{arrival_id}/start` or `/dismiss` | start a queued walk-in when it fits before the next booking, or record that the driver left |
 | operator (own stations) | `POST /api/v1/operator/chargers/{id}/fault` and `/repair` | fault handling |
 | anyone | `ws /ws/live?station_id=` | live status, booking, session and unmet events (no personal data) |
 | charger | `ws /ocpp/{ocpp_id}` | OCPP 1.6J |
@@ -191,7 +194,7 @@ Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, 
 
 ## Planner data and deployment
 
-- Normalize monthly EV-only counts from the [VAHAN dashboard](https://www.analytics.parivahan.gov.in/analytics/publicdashboard/vahan) to a UTF-8 CSV with `state,district,rto_code,month,vehicle_class,count`. Use the source RTO code, the first date of each month and the `2W`, `3W` or `4W` class. From `backend/` run `python -m app.import_registrations <csv>` with the target database environment loaded. Re-importing updates existing counts. Provide complete monthly observations through 2024 for training and separately through 2025 for the forecast backtest. For each district and class, source rows supersede the synthetic `SAMPLE-` rows.
+- Normalize monthly EV-only counts from the [VAHAN public report](https://analytics.parivahan.gov.in/analytics/vahanpublicreport) to a UTF-8 CSV with `state,district,rto_code,month,vehicle_class,count`. Include `Maharashtra,Pune` and only `MH12` and `MH14`. Each vehicle class you import needs both RTOs for every month of 2021–2025. From `backend/` run `python -m app.import_registrations <csv> --check` before applying the same command without `--check`. Re-importing updates counts. Complete source data supersedes the synthetic series for the matching vehicle class.
 - Validate the site picks with a separate set of geocoded chargers with confirmed 2025 opening dates. The [Bureau of Energy Efficiency inventory](https://beeindia.gov.in/show_content.php?lang=1&level=2&lid=67&ls_id=345) includes a 2025 snapshot. Opening dates still need to be verified before calculating the share captured by the model's top picks.
-- The forecast uses the median year-over-year monthly change, preserving the last year's monthly pattern. Its range uses historical variation in those changes. The illustrative payback assumes ₹12 lakh per 60 kW bay, ₹7/kWh net margin and 90–180 kWh/day sold per bay. Wait is measured as delay from the reserved slot to recorded charging start where a booked session exists. Traffic and accessibility are sample inputs.
-- See [Supabase and private pilot deployment](docs/supabase.md) for hosted database configuration and runtime requirements.
+- The forecast uses the median year-over-year monthly change, preserving the last year's monthly pattern. Its range uses historical variation in those changes. The illustrative payback assumes ₹12 lakh per 60 kW bay, ₹7/kWh net margin and 90–180 kWh/day sold per bay. The planner uses measured walk-in time from arrival to session start when available and shows booked-session start delay separately. Traffic and accessibility are sample inputs.
+- See [Pune PoC presentation](docs/presentation.md) for the demo sequence and historical backtest inputs, and [Supabase and private pilot deployment](docs/supabase.md) for the runtime requirements.

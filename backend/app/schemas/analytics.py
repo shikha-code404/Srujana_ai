@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -40,6 +41,9 @@ class SiteRecommendation(BaseModel):
     unmet_7d: int
     utilisation_7d_pct: float
     mean_booking_start_delay_minutes: float | None
+    mean_walk_in_wait_minutes: float | None
+    measured_walk_ins_7d: int
+    registration_source: Literal["vahan", "sample", "unavailable"]
     charger_count: int
     power_kw: int
     payback_years_low: float

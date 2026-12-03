@@ -228,6 +228,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operator/stations/{station_id}/chargers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Charger */
+        post: operations["add_charger_api_v1_operator_stations__station_id__chargers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/stations/{station_id}/walk-in-arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Arrival */
+        post: operations["record_arrival_api_v1_operator_stations__station_id__walk_in_arrivals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/stations/{station_id}/walk-in-arrivals/{arrival_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Queued Walk In */
+        post: operations["start_queued_walk_in_api_v1_operator_stations__station_id__walk_in_arrivals__arrival_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/stations/{station_id}/walk-in-arrivals/{arrival_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Walk In */
+        post: operations["dismiss_walk_in_api_v1_operator_stations__station_id__walk_in_arrivals__arrival_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operator/stations/{station_id}/walk-ins": {
         parameters: {
             query?: never;
@@ -435,6 +503,17 @@ export interface components {
             reason?: components["schemas"]["UnmetReason"] | null;
             alternative?: components["schemas"]["AlternativeOut"] | null;
         };
+        /** ChargerCreate */
+        ChargerCreate: {
+            /** Code */
+            code: string;
+            charger_type: components["schemas"]["ChargerType"];
+            connector: components["schemas"]["Connector"];
+            /** Power Kw */
+            power_kw: number;
+            /** Price Per Kwh */
+            price_per_kwh: number | string;
+        };
         /** ChargerOut */
         ChargerOut: {
             /** Id */
@@ -499,6 +578,8 @@ export interface components {
             chargers: components["schemas"]["BoardCharger"][];
             /** Hourly */
             hourly: components["schemas"]["HourOut"][];
+            /** Walk In Arrivals */
+            walk_in_arrivals: components["schemas"]["WalkInArrivalOut"][];
             /** Unmet */
             unmet: components["schemas"]["UnmetOut"][];
             expansion: components["schemas"]["ExpansionOut"];
@@ -582,6 +663,10 @@ export interface components {
             peak_occupancy_pct: number;
             /** Peak At */
             peak_at: string | null;
+            /** Mean Walk In Wait Minutes */
+            mean_walk_in_wait_minutes: number | null;
+            /** Measured Walk Ins 7D */
+            measured_walk_ins_7d: number;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -751,6 +836,15 @@ export interface components {
             utilisation_7d_pct: number;
             /** Mean Booking Start Delay Minutes */
             mean_booking_start_delay_minutes: number | null;
+            /** Mean Walk In Wait Minutes */
+            mean_walk_in_wait_minutes: number | null;
+            /** Measured Walk Ins 7D */
+            measured_walk_ins_7d: number;
+            /**
+             * Registration Source
+             * @enum {string}
+             */
+            registration_source: "vahan" | "sample" | "unavailable";
             /** Charger Count */
             charger_count: number;
             /** Power Kw */
@@ -891,6 +985,19 @@ export interface components {
          * @enum {string}
          */
         VehicleClass: "2W" | "3W" | "4W" | "other";
+        /** WalkInArrivalOut */
+        WalkInArrivalOut: {
+            /** Id */
+            id: number;
+            connector: components["schemas"]["Connector"];
+            /** Energy Kwh */
+            energy_kwh: number;
+            /**
+             * Arrived At
+             * Format: date-time
+             */
+            arrived_at: string;
+        };
         /** WalkInCreate */
         WalkInCreate: {
             /** Energy Kwh */
@@ -1025,6 +1132,7 @@ export interface operations {
                 near?: string | null;
                 radius_km?: number | null;
                 connector?: components["schemas"]["Connector"] | null;
+                min_power_kw?: number | null;
                 corridor?: "pune-mumbai" | null;
             };
             header?: never;
@@ -1281,6 +1389,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_charger_api_v1_operator_stations__station_id__chargers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_arrival_api_v1_operator_stations__station_id__walk_in_arrivals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkInCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkInArrivalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_queued_walk_in_api_v1_operator_stations__station_id__walk_in_arrivals__arrival_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+                arrival_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkInOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_walk_in_api_v1_operator_stations__station_id__walk_in_arrivals__arrival_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+                arrival_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkInArrivalOut"];
                 };
             };
             /** @description Validation Error */

@@ -41,6 +41,7 @@ def _prepare_database() -> None:
         conn.execute(text("CREATE SCHEMA public"))
     engine.dispose()
     os.environ["DATABASE_URL"] = target
+    os.environ["MIGRATION_DATABASE_URL"] = target
     get_settings.cache_clear()
 
 
@@ -58,11 +59,13 @@ def main() -> None:
     from app.models import Station, User
     from app.models.enums import Role
     from app.seed.data import DEMO_PASSWORD
+    from app.seed.planner import seed_planner
     from app.seed.runner import seed
 
     command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
     with SessionLocal.begin() as db:
         seed(db)
+        seed_planner(db)
         db.add(
             User(
                 name="Kavya",
@@ -82,20 +85,22 @@ def main() -> None:
 
     client = TestClient(app)
 
-    def call(who: str, path: str, body: dict) -> dict:
+    def call(who: str, path: str, body: dict | None = None):
         login = client.post(
             "/api/v1/auth/login", json={"email": f"{who}@demo", "password": DEMO_PASSWORD}
         )
         headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
-        response = client.post(f"/api/v1{path}", json=body, headers=headers)
-        print(f"\n> {who}: POST /api/v1{path} {json.dumps(body)}")
+        method = "GET" if body is None else "POST"
+        response = client.request(method, f"/api/v1{path}", json=body, headers=headers)
         data = response.json()
-        shown = json.loads(json.dumps(data))
-        if shown.get("reservation"):
-            shown["reservation"]["qr_token"] = "<hidden>"
-        print(f"< {response.status_code} {json.dumps(shown, indent=2)}")
-        if response.is_error:
-            raise SystemExit("Scenario failed: request was refused")
+        if method == "POST":
+            shown = json.loads(json.dumps(data))
+            if shown.get("reservation"):
+                shown["reservation"]["qr_token"] = "<hidden>"
+            print(f"\n> {who}: POST /api/v1{path} {json.dumps(body)}")
+            print(f"< {response.status_code} {json.dumps(shown, indent=2)}")
+        if not response.is_success:
+            raise SystemExit(f"Scenario failed: {method} {path} returned {response.status_code}")
         return data
 
     def expect(condition: bool, what: str) -> None:
@@ -111,19 +116,23 @@ def main() -> None:
         }
 
     set_time(14, 0)
+    station_endpoint = f"/operator/stations/{lonavala}"
+    baseline = call("arjun", "/analytics/recommendations")
+    expect(baseline[0]["label"] == "Talegaon", "Talegaon leads the baseline ranking")
     print("Setup: another driver (Kavya) already holds one of Lonavala's two chargers at 3:30.")
     call("kavya", "/reservations", slot(15, 30))
     rahul = call("rahul", "/reservations", slot(15, 30))
     expect(not rahul["unmet"], "Rahul books Lonavala 3:30-4:00 PM")
 
+    queue = f"{station_endpoint}/walk-in-arrivals"
+    set_time(14, 35)
+    arrival = call("meera", queue, {"energy_kwh": 20, "connector": "CCS2"})
     set_time(14, 45)
-    walk_in = call(
-        "meera",
-        f"/operator/stations/{lonavala}/walk-ins",
-        {"energy_kwh": 20, "connector": "CCS2"},
-    )
+    walk_in = call("meera", f"{queue}/{arrival['id']}/start", {})
     expect(walk_in["accepted"], "the 20 kWh walk-in is accepted")
     expect(walk_in["predicted_minutes"] == 22, "it is predicted to end at 3:07 PM")
+    retry = call("meera", f"{queue}/{arrival['id']}/start", {})
+    expect(retry["session_id"] == walk_in["session_id"], "repeating start reuses the session")
 
     for who, minute in (("sneha", 30), ("imran", 45)):
         outcome = call(who, "/reservations", slot(15, minute))
@@ -132,6 +141,22 @@ def main() -> None:
             outcome["alternative"]["station_name"] == "Khalapur rest stop",
             f"{who.title()} is offered Khalapur",
         )
+
+    board = call("meera", f"{station_endpoint}/dashboard")
+    expect(
+        board["kpis"]["mean_walk_in_wait_minutes"] == 10,
+        "the operator sees a measured 10-minute wait",
+    )
+    expect(
+        board["expansion"]["suggested"],
+        "two failed bookings and a full peak trigger an expansion alert",
+    )
+    ranked = call("arjun", "/analytics/recommendations")
+    expect(ranked[0]["label"] == "Lonavala", "Lonavala moves to the top of the planner ranking")
+    expect(
+        ranked[0]["unmet_7d"] == 2 and ranked[0]["mean_walk_in_wait_minutes"] == 10,
+        "the planner sees both unmet CCS2 requests and the measured wait",
+    )
 
     clock.reset()
     print("\nScenario passed.")

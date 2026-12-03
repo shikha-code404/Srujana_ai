@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     JWT_SECRET: SecretStr = Field(min_length=32)
     JWT_EXPIRE_MINUTES: int = 60
     SCHEDULER_ENABLED: bool = True
-    # Lets the simulator list chargers (development only).
+    # Lets the simulator list chargers in dev or the private pilot.
     SIM_TOKEN: SecretStr | None = None
     # Razorpay TEST keys; the mock provider is used unless both are set.
     RAZORPAY_KEY_ID: str | None = None

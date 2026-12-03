@@ -179,6 +179,24 @@
             }
           },
           {
+            "name": "min_power_kw",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Power Kw"
+            }
+          },
+          {
             "name": "corridor",
             "in": "query",
             "required": false,
@@ -559,6 +577,232 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/chargers": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Add Charger",
+        "operationId": "add_charger_api_v1_operator_stations__station_id__chargers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargerCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/walk-in-arrivals": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Record Arrival",
+        "operationId": "record_arrival_api_v1_operator_stations__station_id__walk_in_arrivals_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkInCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkInArrivalOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/walk-in-arrivals/{arrival_id}/start": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Start Queued Walk In",
+        "operationId": "start_queued_walk_in_api_v1_operator_stations__station_id__walk_in_arrivals__arrival_id__start_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "arrival_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Arrival Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkInOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/walk-in-arrivals/{arrival_id}/dismiss": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Dismiss Walk In",
+        "operationId": "dismiss_walk_in_api_v1_operator_stations__station_id__walk_in_arrivals__arrival_id__dismiss_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "arrival_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Arrival Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkInArrivalOut"
                 }
               }
             }
@@ -1094,6 +1338,48 @@
         ],
         "title": "BookingResult"
       },
+      "ChargerCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$",
+            "title": "Code"
+          },
+          "charger_type": {
+            "$ref": "#/components/schemas/ChargerType"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "power_kw": {
+            "type": "number",
+            "maximum": 1000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Power Kw"
+          },
+          "price_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Per Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "charger_type",
+          "connector",
+          "power_kw",
+          "price_per_kwh"
+        ],
+        "title": "ChargerCreate"
+      },
       "ChargerOut": {
         "properties": {
           "id": {
@@ -1237,6 +1523,13 @@
             "type": "array",
             "title": "Hourly"
           },
+          "walk_in_arrivals": {
+            "items": {
+              "$ref": "#/components/schemas/WalkInArrivalOut"
+            },
+            "type": "array",
+            "title": "Walk In Arrivals"
+          },
           "unmet": {
             "items": {
               "$ref": "#/components/schemas/UnmetOut"
@@ -1258,6 +1551,7 @@
           "kpis",
           "chargers",
           "hourly",
+          "walk_in_arrivals",
           "unmet",
           "expansion"
         ],
@@ -1477,6 +1771,21 @@
               }
             ],
             "title": "Peak At"
+          },
+          "mean_walk_in_wait_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Walk In Wait Minutes"
+          },
+          "measured_walk_ins_7d": {
+            "type": "integer",
+            "title": "Measured Walk Ins 7D"
           }
         },
         "type": "object",
@@ -1485,7 +1794,9 @@
           "revenue",
           "unmet_7d",
           "peak_occupancy_pct",
-          "peak_at"
+          "peak_at",
+          "mean_walk_in_wait_minutes",
+          "measured_walk_ins_7d"
         ],
         "title": "KpiOut"
       },
@@ -1897,6 +2208,30 @@
             ],
             "title": "Mean Booking Start Delay Minutes"
           },
+          "mean_walk_in_wait_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Walk In Wait Minutes"
+          },
+          "measured_walk_ins_7d": {
+            "type": "integer",
+            "title": "Measured Walk Ins 7D"
+          },
+          "registration_source": {
+            "type": "string",
+            "enum": [
+              "vahan",
+              "sample",
+              "unavailable"
+            ],
+            "title": "Registration Source"
+          },
           "charger_count": {
             "type": "integer",
             "title": "Charger Count"
@@ -1928,6 +2263,9 @@
           "unmet_7d",
           "utilisation_7d_pct",
           "mean_booking_start_delay_minutes",
+          "mean_walk_in_wait_minutes",
+          "measured_walk_ins_7d",
+          "registration_source",
           "charger_count",
           "power_kw",
           "payback_years_low",
@@ -2289,6 +2627,34 @@
           "other"
         ],
         "title": "VehicleClass"
+      },
+      "WalkInArrivalOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "arrived_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "connector",
+          "energy_kwh",
+          "arrived_at"
+        ],
+        "title": "WalkInArrivalOut"
       },
       "WalkInCreate": {
         "properties": {
