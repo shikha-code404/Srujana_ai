@@ -60,10 +60,10 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await login(meera, "meera");
   await expect(meera).toHaveURL(/\/operator/);
   const lonavala = await meera
-    .getByLabel("Station")
+    .getByLabel("Station", { exact: true })
     .locator("option", { hasText: "Lonavala" })
     .getAttribute("value");
-  await meera.getByLabel("Station").selectOption(lonavala!);
+  await meera.getByLabel("Station", { exact: true }).selectOption(lonavala!);
   await expect(meera.getByRole("heading", { name: "Lonavala food plaza" })).toBeVisible();
   await expect(meera.getByText("● Live")).toBeVisible();
   await expect(meera.getByTestId("booking-bar")).toHaveCount(0);
@@ -76,6 +76,11 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(arjun.getByRole("heading", { name: "Planner portal" })).toBeVisible();
   await expect(arjun.getByText("Live demand updates")).toBeVisible();
   const ranked = arjun.getByRole("list", { name: "Ranked candidate sites" }).getByRole("listitem");
+  // A phone opens on the map; the rankings are in the list view.
+  await arjun
+    .getByRole("group", { name: "Planner view" })
+    .getByRole("button", { name: "List" })
+    .click();
   await expect(ranked.first()).toContainText("Talegaon");
   await arjun.setViewportSize(DESKTOP);
   await checkPins(arjun);
