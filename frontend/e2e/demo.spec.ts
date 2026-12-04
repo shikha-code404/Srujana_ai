@@ -200,7 +200,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
 
   await meera.getByText("Add a charger", { exact: true }).click();
   await meera.getByLabel("Charger code").fill("L3");
-  await meera.getByRole("button", { name: "Add charger", exact: true }).click();
+  await meera.locator("#onboarding").getByRole("button", { name: "Add charger", exact: true }).click();
   await expect(meera.getByText(/L3 added/)).toBeVisible();
   await expect(
     meera.getByTestId("charger-L3").getByText("Available", { exact: true }),
