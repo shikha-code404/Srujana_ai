@@ -99,10 +99,10 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(rahul.getByRole("link", { name: /Talegaon/ })).toBeVisible();
   const filtersBtn = rahul.getByRole("button", { name: /^Filters/ });
   if (await filtersBtn.isVisible()) await filtersBtn.click();
-  await rahul.getByLabel("Minimum charger power").selectOption("50");
+  await rahul.getByLabel("Mobile minimum charger power").selectOption("50");
   await expect(rahul.getByRole("link", { name: /Lonavala/ })).toBeVisible();
   await expect(rahul.getByRole("link", { name: /Talegaon/ })).toHaveCount(0);
-  await rahul.getByLabel("Minimum charger power").selectOption("0");
+  await rahul.getByLabel("Mobile minimum charger power").selectOption("0");
   await expect(rahul.getByRole("link", { name: /Talegaon/ })).toBeVisible();
   await shoot(rahul, "05-owner-corridor");
 
