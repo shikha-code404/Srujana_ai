@@ -166,7 +166,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(rahul.getByText(/Check-in opens/)).toBeVisible();
   await rahul.getByRole("button", { name: "Cancel", exact: true }).click();
   await rahul.getByRole("button", { name: "Yes, cancel it" }).click();
-  await expect(rahul.getByText("cancelled", { exact: true })).toBeVisible();
+  await expect(rahul.getByText("Cancelled", { exact: true })).toBeVisible();
 
   await rahul.goto("/owner/trip");
   await rahul.getByLabel("Battery now (%)").fill("500");
