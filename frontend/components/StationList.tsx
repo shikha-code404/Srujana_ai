@@ -85,6 +85,12 @@ export default function StationList({
                   </span>
                 </div>
 
+                <p
+                  className="text-xs text-muted-foreground"
+                  title="Operator-assessed nearby amenities within a short walk, separate from customer reviews."
+                >
+                  Nearby amenities · {s.amenities_rating}
+                </p>
                 {/* Consistent order: location, connector, power, tariff */}
                 <p className="truncate text-[13px] text-[#5C6158] tabular-nums">
                   {locationLabel}
@@ -93,7 +99,7 @@ export default function StationList({
                   {" · "}
                   {minPowerFilter ? `${minPowerFilter}+ kW` : "Power unavailable in list"}
                   {" · "}
-                  Tariff unavailable in list
+                  {s.price_from != null ? `From ₹${s.price_from}/kWh` : "Tariff unavailable"}
                 </p>
               </div>
               <ChevronRight className="size-4 shrink-0 text-[#5C6158]" aria-hidden />

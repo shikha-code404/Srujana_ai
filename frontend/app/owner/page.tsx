@@ -16,12 +16,14 @@ import { api, unwrap, type Connector, type StationSummary } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
 import { DEFAULT_PLACE, findPlace, PLACES } from "@/lib/places";
 
+import { useDeviceLocation } from "@/hooks/useDeviceLocation";
+
 const StationMap = dynamic(() => import("@/components/StationMap"), {
   ssr: false,
   loading: () => <MapWorkspaceSkeleton label="Loading map…" />,
 });
 
-const CONNECTORS: Connector[] = ["CCS2", "Type 2", "CHAdeMO"];
+const CONNECTORS: Connector[] = ["CCS2", "Type 2", "CHAdeMO", "LECCS", "Type 6", "Proprietary"];
 const QUICK_PLACES = ["Shivajinagar", "Baner", "Hinjewadi", "Talegaon", "Lonavala", "Panvel"];
 const RADIUS_KM = 15;
 
@@ -42,7 +44,7 @@ function DriverStationPreview({
     ),
   );
 
-  const chargers = detail.data?.chargers ?? [];
+  const chargers = (detail.data?.chargers ?? []).filter((c) => c.compatible !== false);
   const connectors = [...new Set(chargers.map((c) => c.connector))];
   const maxKw = chargers.length ? Math.max(...chargers.map((c) => c.power_kw)) : null;
   const prices = chargers.map((c) => c.price_per_kwh);
@@ -97,6 +99,12 @@ function DriverStationPreview({
             </span>
           </div>
           <p className="text-[13px] text-[#5C6158] tabular-nums">{distanceLabel}</p>
+          <p
+            className="text-xs text-muted-foreground"
+            title="An operator-submitted amenities assessment, separate from customer reviews."
+          >
+            Nearby amenities · {station.amenities_rating}
+          </p>
         </div>
         <button
           type="button"
@@ -212,9 +220,10 @@ function OwnerDashboard() {
     setQuery((prev) => ({ ...prev, ...patch }));
   }
 
-  const key = `${mode}|${mode === "near" ? place : ""}|${connector}|${minPower}`;
+  const device = useDeviceLocation();
+  const key = `${mode}|${mode === "near" ? place : ""}|${connector}|${minPower}|${device.location?.obtainedAt ?? ""}`;
   const { data, error, loading, reload } = useAsync(key, () => {
-    const [lat, lng] = PLACES[place];
+    const [lat, lng] = device.location ? [device.location.lat, device.location.lng] : PLACES[place];
     const filter = { connector: connector || undefined, min_power_kw: minPower || undefined };
     return unwrap(
       api.GET("/api/v1/stations", {
@@ -235,12 +244,14 @@ function OwnerDashboard() {
       setPlaceError("Unknown place. Try Baner, Hinjewadi, Talegaon, Lonavala or Panvel.");
       return;
     }
+    device.clear();
     setPlaceError(undefined);
     setText(found.name);
     updateQuery({ place: found.name, station: null, view: "map" });
   }
 
   function pickQuickPlace(name: string) {
+    device.clear();
     setPlaceError(undefined);
     setText(name);
     updateQuery({ place: name, station: null, view: "map" });
@@ -256,6 +267,31 @@ function OwnerDashboard() {
 
   return (
     <div className="grid min-w-0 gap-3">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <Button
+          type="button"
+          variant="outline"
+          loading={device.busy}
+          onClick={() => {
+            updateQuery({ mode: "near", view: "map", station: null });
+            device.locate();
+          }}
+        >
+          Use my location
+        </Button>
+        <a href="/owner/profile" className="underline">
+          My vehicle
+        </a>
+        {device.location && (
+          <>
+            <span>Device location · accuracy ±{Math.round(device.location.accuracy)} m</span>
+            <button type="button" className="underline" onClick={device.clear}>
+              Use place search
+            </button>
+          </>
+        )}
+        {device.error && <p role="status">{device.error}</p>}
+      </div>
       {/* Compact Search & Filter Bar */}
       <section
         aria-label="Location search"
@@ -454,12 +490,13 @@ function OwnerDashboard() {
       )}
 
       {/* Desktop 2/3 Map + 360–380px Results & Details Rail */}
-      {data && data.length > 0 && view === "map" && (
+      {data && (data.length > 0 || device.location) && view === "map" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
             <div className="isolate h-[64dvh] min-h-[380px] overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-13.5rem)] lg:min-h-[480px] lg:max-h-[780px]">
               <StationMap
                 stations={data}
+                userLocation={device.location}
                 selectedId={selectedId}
                 onSelect={(id) => updateQuery({ station: id })}
               />
@@ -481,7 +518,11 @@ function OwnerDashboard() {
                   {data.length} matching stations
                 </h2>
                 <span className="text-[12px] text-[#5C6158]">
-                  {mode === "near" ? `Within ${RADIUS_KM} km of ${place}` : "Pune → Mumbai"}
+                  {mode === "near"
+                    ? device.location
+                      ? `Within ${RADIUS_KM} km of device location`
+                      : `Within ${RADIUS_KM} km of ${place}`
+                    : "Pune → Mumbai"}
                 </span>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">

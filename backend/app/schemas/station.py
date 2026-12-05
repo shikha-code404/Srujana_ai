@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import ChargerStatus, ChargerType, Connector
+from app.schemas.nearby import NearbyPlace
 
 
 class ChargerOut(BaseModel):
@@ -17,6 +18,10 @@ class ChargerOut(BaseModel):
     price_per_kwh: float
     status: ChargerStatus
     last_seen_at: datetime | None
+    supported_brands: list[str] = Field(default_factory=list)
+    supported_models: list[str] = Field(default_factory=list)
+    access_notes: str = ""
+    compatible: bool | None = None
 
 
 class StationSummary(BaseModel):
@@ -32,7 +37,11 @@ class StationSummary(BaseModel):
     distance_km: float | None
     charger_count: int
     free_charger_count: int
+    price_from: float | None = None
+    compatibility_label: str = "Add your vehicle to check compatibility"
+    amenities_rating: str = "Not assessed"
 
 
 class StationDetail(StationSummary):
     chargers: list[ChargerOut]
+    nearby_places: list[NearbyPlace] = Field(default_factory=list)

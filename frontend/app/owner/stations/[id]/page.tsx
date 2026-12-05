@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { LiveBadge } from "@/components/Controls";
+import NearbyPlaces from "@/components/owner/NearbyPlaces";
 import BookingPanel from "@/components/owner/BookingPanel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import StatusChip from "@/components/StatusChip";
@@ -31,7 +32,9 @@ function Station() {
     return <ErrorState message={station.error ?? "Station unavailable"} onRetry={station.reload} />;
   }
 
-  const freeCount = data.chargers.filter((c) => c.status === "available").length;
+  const freeCount = data.chargers.filter(
+    (c) => c.status === "available" && c.compatible !== false,
+  ).length;
 
   return (
     <div className="grid gap-4">
@@ -63,7 +66,8 @@ function Station() {
               Live availability
             </p>
             <p className="text-base font-bold text-[#134D32] tabular-nums">
-              {freeCount} of {data.chargers.length} Available
+              {freeCount} of {data.chargers.filter((c) => c.compatible !== false).length} compatible
+              available
             </p>
           </div>
         </div>
@@ -74,7 +78,7 @@ function Station() {
       {/* Available Chargers + Booking Flow */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0">
-          {data.chargers.length > 0 && (
+          {data.chargers.some((c) => c.compatible !== false) ? (
             <BookingPanel
               key={data.id}
               station={data}
@@ -82,6 +86,14 @@ function Station() {
               initialSlot={query.get("slot")}
               onBooked={station.reload}
             />
+          ) : (
+            <p>
+              No compatible chargers for your vehicle.{" "}
+              <a href="/owner/profile" className="underline">
+                Review your vehicle
+              </a>
+              .
+            </p>
           )}
         </div>
 
@@ -99,9 +111,20 @@ function Station() {
                 <li key={c.id} className="flex items-center justify-between gap-3 p-3">
                   <div className="min-w-0">
                     <p className="font-heading font-semibold text-[#252925]">{c.code}</p>
+                    {c.supported_brands?.length ? (
+                      <p className="text-xs">
+                        Operator-declared support: {c.supported_brands.join(", ")}
+                        {c.supported_models?.length ? ` (${c.supported_models.join(", ")})` : ""}
+                      </p>
+                    ) : null}
+                    {c.access_notes && (
+                      <p className="text-xs text-muted-foreground">{c.access_notes}</p>
+                    )}
                     <p className="text-xs text-[#5C6158] tabular-nums">
                       {c.charger_type} {c.power_kw} kW · {c.connector} ·{" "}
-                      {formatRupees(c.price_per_kwh)}/kWh
+                      {c.compatible === false
+                        ? "Not compatible with your vehicle"
+                        : `${formatRupees(c.price_per_kwh)}/kWh`}
                     </p>
                   </div>
                   <StatusChip status={c.status} />
@@ -110,6 +133,10 @@ function Station() {
             </ul>
           </section>
 
+          <NearbyPlaces
+            places={data.nearby_places ?? []}
+            rating={data.amenities_rating ?? "Not assessed"}
+          />
           {data.amenities.length > 0 && (
             <section className="rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-4 text-sm">
               <h2 className="text-sm font-semibold text-[#252925]">Amenities &amp; site notes</h2>

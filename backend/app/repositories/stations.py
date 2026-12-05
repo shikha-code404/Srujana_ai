@@ -71,7 +71,7 @@ def list_stations(
         distance = func.ST_Distance(_geography(Station.location), point)
         columns.append(distance.label("distance_m"))
 
-    stmt: Select = select(*columns).where(Station.is_active)
+    stmt: Select = select(*columns).where(Station.is_active).options(selectinload(Station.chargers))
     if connector is None and min_power_kw is None:
         stmt = stmt.outerjoin(counts, counts.c.station_id == Station.id)
     else:

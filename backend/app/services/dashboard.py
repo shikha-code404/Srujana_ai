@@ -151,6 +151,9 @@ def build(db: Session, station: Station) -> DashboardOut:
                 charger_type=c.charger_type,
                 power_kw=c.power_kw,
                 connector=c.connector,
+                supported_brands=c.supported_brands,
+                supported_models=c.supported_models,
+                access_notes=c.access_notes,
                 price_per_kwh=float(c.price_per_kwh),
                 status=c.status,
                 reservations=[

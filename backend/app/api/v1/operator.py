@@ -13,6 +13,7 @@ from app.models.enums import Role
 from app.repositories import operators as operators_repo
 from app.schemas.booking import FaultOut, RejectionOut, WalkInCreate, WalkInOut
 from app.schemas.dashboard import ChargerCreate, DashboardOut, OperatorStationOut, WalkInArrivalOut
+from app.schemas.nearby import NearbyInput
 from app.schemas.station import ChargerOut
 from app.services import booking, dashboard, events, faults, walkin
 
@@ -182,3 +183,31 @@ def repair(charger_id: int, db: DbSession, user: OperatorUser) -> FaultOut:
     faults.repair(db, charger.id)
     events.commit(db)
     return FaultOut(charger_id=charger.id, status=charger.status)
+
+
+@router.post("/chargers/{charger_id}/support", response_model=ChargerOut)
+def edit_charger_support(charger_id: int, body: ChargerCreate, db: DbSession, user: OperatorUser):
+    charger = _own_charger(db, user, charger_id)
+    if (
+        body.code != charger.code
+        or body.connector != charger.connector
+        or body.charger_type != charger.charger_type
+    ):
+        raise HTTPException(422, "Charger identity and connector cannot be changed here")
+    charger.supported_brands = body.supported_brands
+    charger.supported_models = body.supported_models
+    charger.access_notes = body.access_notes
+    charger.price_per_kwh = body.price_per_kwh
+    charger.power_kw = body.power_kw
+    events.queue_event(db, "charger_updated", charger.station_id)
+    events.commit(db)
+    return charger
+
+
+@router.post("/stations/{station_id}/nearby", response_model=NearbyInput)
+def update_nearby(station_id: int, body: NearbyInput, db: DbSession, user: OperatorUser):
+    station = _own_station(db, user, station_id)
+    station.nearby_places = [place.model_dump(mode="json") for place in body.places]
+    events.queue_event(db, "station_updated", station.id)
+    events.commit(db)
+    return body

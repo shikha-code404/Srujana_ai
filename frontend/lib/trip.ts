@@ -1,7 +1,7 @@
 import type { StationSummary } from "@/lib/api";
 
 export const RESERVE_PERCENT = 15;
-export const AVERAGE_SPEED_KMH = 60;
+export const AVERAGE_SPEED_KMH = 35;
 
 export type TripPlan = {
   reachableKm: number;

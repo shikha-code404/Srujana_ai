@@ -13,7 +13,7 @@ from sqlalchemy import (
     text,
     true,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -38,6 +38,7 @@ class Station(Base):
     )
     corridor_km: Mapped[float | None]
     amenities: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    nearby_places: Mapped[list[dict]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     is_active: Mapped[bool] = mapped_column(server_default=true())
 
     chargers: Mapped[list["Charger"]] = relationship(
@@ -64,6 +65,9 @@ class Charger(Base):
     charger_type: Mapped[ChargerType] = mapped_column(str_enum(ChargerType))
     power_kw: Mapped[float]
     connector: Mapped[Connector] = mapped_column(str_enum(Connector))
+    supported_brands: Mapped[list[str]] = mapped_column(ARRAY(String(80)), server_default="{}")
+    supported_models: Mapped[list[str]] = mapped_column(ARRAY(String(80)), server_default="{}")
+    access_notes: Mapped[str] = mapped_column(String(300), server_default="")
     price_per_kwh: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     ocpp_id: Mapped[str] = mapped_column(String(64), unique=True)
     status: Mapped[ChargerStatus] = mapped_column(

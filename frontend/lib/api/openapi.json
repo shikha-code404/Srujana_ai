@@ -118,6 +118,121 @@
         ]
       }
     },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Register",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/vehicles": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Vehicles",
+        "operationId": "vehicles_api_v1_auth_vehicles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Vehicles Api V1 Auth Vehicles Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Save Vehicle",
+        "operationId": "save_vehicle_api_v1_auth_vehicles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/stations": {
       "get": {
         "tags": [
@@ -125,6 +240,11 @@
         ],
         "summary": "List Stations",
         "operationId": "list_stations_api_v1_stations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "near",
@@ -249,6 +369,11 @@
         ],
         "summary": "Get Station",
         "operationId": "get_station_api_v1_stations__station_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "station_id",
@@ -971,6 +1096,120 @@
         }
       }
     },
+    "/api/v1/operator/chargers/{charger_id}/support": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Edit Charger Support",
+        "operationId": "edit_charger_support_api_v1_operator_chargers__charger_id__support_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Charger Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargerCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/nearby": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Update Nearby",
+        "operationId": "update_nearby_api_v1_operator_stations__station_id__nearby_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NearbyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NearbyInput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ocpp/chargers": {
       "get": {
         "tags": [
@@ -1107,6 +1346,52 @@
           }
         ]
       }
+    },
+    "/api/v1/trips": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Plan Trip",
+        "operationId": "plan_trip_api_v1_trips_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1175,6 +1460,25 @@
           },
           "status": {
             "$ref": "#/components/schemas/ChargerStatus"
+          },
+          "supported_brands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Brands"
+          },
+          "supported_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Models"
+          },
+          "access_notes": {
+            "type": "string",
+            "title": "Access Notes",
+            "default": ""
           },
           "reservations": {
             "items": {
@@ -1368,6 +1672,28 @@
               }
             ],
             "title": "Price Per Kwh"
+          },
+          "supported_brands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Supported Brands"
+          },
+          "supported_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Supported Models"
+          },
+          "access_notes": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Access Notes",
+            "default": ""
           }
         },
         "type": "object",
@@ -1422,6 +1748,36 @@
               }
             ],
             "title": "Last Seen At"
+          },
+          "supported_brands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Brands"
+          },
+          "supported_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Models"
+          },
+          "access_notes": {
+            "type": "string",
+            "title": "Access Notes",
+            "default": ""
+          },
+          "compatible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatible"
           }
         },
         "type": "object",
@@ -1477,7 +1833,10 @@
         "enum": [
           "CCS2",
           "Type 2",
-          "CHAdeMO"
+          "CHAdeMO",
+          "LECCS",
+          "Type 6",
+          "Proprietary"
         ],
         "title": "Connector"
       },
@@ -1822,6 +2181,89 @@
         ],
         "title": "LoginRequest"
       },
+      "NearbyInput": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyPlace"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Places"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places"
+        ],
+        "title": "NearbyInput"
+      },
+      "NearbyPlace": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "food",
+              "cafe",
+              "park",
+              "shopping",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "walk_minutes": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Walk Minutes"
+          },
+          "visit_minutes": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 5.0,
+            "title": "Visit Minutes"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 250,
+            "title": "Description"
+          },
+          "hours_note": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Hours Note",
+            "default": "Opening hours unverified"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "checked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Checked On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "walk_minutes",
+          "visit_minutes",
+          "description",
+          "source",
+          "checked_on"
+        ],
+        "title": "NearbyPlace"
+      },
       "OperatorStationOut": {
         "properties": {
           "id": {
@@ -1939,6 +2381,39 @@
           "chargers"
         ],
         "title": "PlannerStation"
+      },
+      "RegisterRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 10,
+            "title": "Password"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/VehicleInput"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "name",
+          "vehicle"
+        ],
+        "title": "RegisterRequest"
       },
       "RegistrationPoint": {
         "properties": {
@@ -2549,12 +3024,40 @@
             "type": "integer",
             "title": "Free Charger Count"
           },
+          "price_from": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price From"
+          },
+          "compatibility_label": {
+            "type": "string",
+            "title": "Compatibility Label",
+            "default": "Add your vehicle to check compatibility"
+          },
+          "amenities_rating": {
+            "type": "string",
+            "title": "Amenities Rating",
+            "default": "Not assessed"
+          },
           "chargers": {
             "items": {
               "$ref": "#/components/schemas/ChargerOut"
             },
             "type": "array",
             "title": "Chargers"
+          },
+          "nearby_places": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyPlace"
+            },
+            "type": "array",
+            "title": "Nearby Places"
           }
         },
         "type": "object",
@@ -2641,6 +3144,27 @@
           "free_charger_count": {
             "type": "integer",
             "title": "Free Charger Count"
+          },
+          "price_from": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price From"
+          },
+          "compatibility_label": {
+            "type": "string",
+            "title": "Compatibility Label",
+            "default": "Add your vehicle to check compatibility"
+          },
+          "amenities_rating": {
+            "type": "string",
+            "title": "Amenities Rating",
+            "default": "Not assessed"
           }
         },
         "type": "object",
@@ -2659,6 +3183,68 @@
           "free_charger_count"
         ],
         "title": "StationSummary"
+      },
+      "StopOut": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "detour_km": {
+            "type": "number",
+            "title": "Detour Km"
+          },
+          "price_per_kwh": {
+            "type": "number",
+            "title": "Price Per Kwh"
+          },
+          "charging_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charging Minutes"
+          },
+          "predicted_wait_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Wait Minutes"
+          },
+          "availability": {
+            "type": "string",
+            "title": "Availability"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "name",
+          "detour_km",
+          "price_per_kwh",
+          "charging_minutes",
+          "predicted_wait_minutes",
+          "availability",
+          "reason"
+        ],
+        "title": "StopOut"
       },
       "TokenResponse": {
         "properties": {
@@ -2682,6 +3268,131 @@
           "expires_in"
         ],
         "title": "TokenResponse"
+      },
+      "TripInput": {
+        "properties": {
+          "origin_lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Origin Lat"
+          },
+          "origin_lng": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Origin Lng"
+          },
+          "destination_lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Destination Lat"
+          },
+          "destination_lng": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Destination Lng"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "pune",
+              "intercity"
+            ],
+            "title": "Mode",
+            "default": "pune"
+          },
+          "battery_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Battery Percent"
+          },
+          "full_range_km": {
+            "type": "number",
+            "maximum": 1500.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Full Range Km"
+          },
+          "average_speed_kmh": {
+            "type": "number",
+            "maximum": 80.0,
+            "minimum": 10.0,
+            "title": "Average Speed Kmh"
+          },
+          "permitted_road_distance_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permitted Road Distance Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin_lat",
+          "origin_lng",
+          "destination_lat",
+          "destination_lng",
+          "battery_percent",
+          "full_range_km",
+          "average_speed_kmh"
+        ],
+        "title": "TripInput"
+      },
+      "TripOut": {
+        "properties": {
+          "road_distance_km": {
+            "type": "number",
+            "title": "Road Distance Km"
+          },
+          "travel_minutes": {
+            "type": "integer",
+            "title": "Travel Minutes"
+          },
+          "reachable_km": {
+            "type": "number",
+            "title": "Reachable Km"
+          },
+          "enough_range": {
+            "type": "boolean",
+            "title": "Enough Range"
+          },
+          "distance_source": {
+            "type": "string",
+            "title": "Distance Source"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopOut"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "assumptions": {
+            "type": "string",
+            "title": "Assumptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "road_distance_km",
+          "travel_minutes",
+          "reachable_km",
+          "enough_range",
+          "distance_source",
+          "stops",
+          "assumptions"
+        ],
+        "title": "TripOut"
       },
       "UnmetOut": {
         "properties": {
@@ -2819,6 +3530,290 @@
           "other"
         ],
         "title": "VehicleClass"
+      },
+      "VehicleInput": {
+        "properties": {
+          "vehicle_class": {
+            "type": "string",
+            "enum": [
+              "2W",
+              "4W"
+            ],
+            "title": "Vehicle Class"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Brand"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "variant": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Variant",
+            "default": ""
+          },
+          "model_year": {
+            "type": "integer",
+            "minimum": 1990.0,
+            "title": "Model Year"
+          },
+          "connectors": {
+            "items": {
+              "$ref": "#/components/schemas/Connector"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Connectors"
+          },
+          "full_range_km": {
+            "type": "number",
+            "maximum": 1500.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Full Range Km"
+          },
+          "battery_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Kwh"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "battery_health_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Health Pct"
+          },
+          "health_measured_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health Measured On"
+          },
+          "max_ac_kw": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ac Kw"
+          },
+          "max_dc_kw": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dc Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_class",
+          "brand",
+          "model",
+          "model_year",
+          "connectors",
+          "full_range_km"
+        ],
+        "title": "VehicleInput"
+      },
+      "VehicleOut": {
+        "properties": {
+          "vehicle_class": {
+            "type": "string",
+            "enum": [
+              "2W",
+              "4W"
+            ],
+            "title": "Vehicle Class"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Brand"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "variant": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Variant",
+            "default": ""
+          },
+          "model_year": {
+            "type": "integer",
+            "minimum": 1990.0,
+            "title": "Model Year"
+          },
+          "connectors": {
+            "items": {
+              "$ref": "#/components/schemas/Connector"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Connectors"
+          },
+          "full_range_km": {
+            "type": "number",
+            "maximum": 1500.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Full Range Km"
+          },
+          "battery_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Kwh"
+          },
+          "odometer_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Km"
+          },
+          "battery_health_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Health Pct"
+          },
+          "health_measured_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health Measured On"
+          },
+          "max_ac_kw": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ac Kw"
+          },
+          "max_dc_kw": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dc Kw"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_class",
+          "brand",
+          "model",
+          "model_year",
+          "connectors",
+          "full_range_km",
+          "id",
+          "active"
+        ],
+        "title": "VehicleOut"
       },
       "WalkInArrivalOut": {
         "properties": {

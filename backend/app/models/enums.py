@@ -20,6 +20,13 @@ class Connector(StrEnum):
     CCS2 = "CCS2"
     TYPE2 = "Type 2"
     CHADEMO = "CHAdeMO"
+    LECCS = "LECCS"
+    TYPE6 = "Type 6"
+    PROPRIETARY = "Proprietary"
+
+    @property
+    def two_wheeler(self) -> bool:
+        return self in (Connector.LECCS, Connector.TYPE6, Connector.PROPRIETARY)
 
 
 class ChargerStatus(StrEnum):

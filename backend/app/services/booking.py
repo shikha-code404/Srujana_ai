@@ -18,6 +18,7 @@ from app.core.rules import rules
 from app.models import Charger, Reservation, Station, UnmetRequest, User
 from app.models.enums import ChargerStatus, Connector, ReservationStatus, UnmetReason
 from app.services import availability, events, sessions, status
+from app.services.compatibility import active_vehicle, matches
 from app.services.payments import get_provider
 
 _EXCLUSION_VIOLATION = "23P01"
@@ -106,7 +107,10 @@ def create(
     validate_slot(start, clock.now())
     end = start + rules.slot
 
-    compatible = _by_power(c for c in station.chargers if c.connector == connector)
+    vehicle = active_vehicle(db, user.id)
+    compatible = _by_power(
+        c for c in station.chargers if c.connector == connector and matches(c, vehicle)
+    )
     for candidate in compatible:
         reservation = _try_reserve(db, candidate.id, user.id, start, end)
         if reservation is not None:
@@ -122,13 +126,18 @@ def create(
         reason = UnmetReason.CHARGER_FAULTY
     else:
         reason = UnmetReason.ALL_FULL
-    alternative = find_alternative(db, station, connector, start, end)
+    alternative = find_alternative(db, station, connector, start, end, vehicle)
     unmet = record_unmet(db, station, user.id, connector, Range(start, end), reason, alternative)
     return BookingOutcome(unmet=unmet, alternative=alternative)
 
 
 def find_alternative(
-    db: Session, station: Station, connector: Connector, start: datetime, end: datetime
+    db: Session,
+    station: Station,
+    connector: Connector,
+    start: datetime,
+    end: datetime,
+    vehicle=None,
 ) -> Alternative | None:
     """Nearest other station with a free compatible charger for the same slot.
 
@@ -151,7 +160,9 @@ def find_alternative(
         return (1, metres / 1000)
 
     for other, metres in sorted(rows, key=ranking):
-        for charger in _by_power(c for c in other.chargers if c.connector == connector):
+        for charger in _by_power(
+            c for c in other.chargers if c.connector == connector and matches(c, vehicle)
+        ):
             if availability.is_free_for_slot(db, charger, start, end):
                 group, km = ranking((other, metres))
                 return Alternative(other, charger, round(km, 1))

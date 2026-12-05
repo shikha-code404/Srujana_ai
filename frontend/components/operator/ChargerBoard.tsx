@@ -275,6 +275,11 @@ export default function ChargerBoard({
                 <p className="truncate text-xs text-[#5C6158] tabular-nums">
                   {c.charger_type} {c.power_kw} kW · {c.connector}
                 </p>
+                {c.supported_brands?.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    2W support · {c.supported_brands.join(", ")}
+                  </p>
+                ) : null}
               </div>
               <Button
                 size="sm"

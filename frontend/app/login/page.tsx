@@ -194,6 +194,9 @@ function LoginForm() {
                 Log in
               </Button>
             </form>
+            <a href="/register" className="mt-4 block text-sm font-semibold underline">
+              New driver? Create an account
+            </a>
 
             <div className="mt-6 rounded-xl border border-[#D8D0C0] bg-[#F4F0E7] p-4">
               <p className="text-[13px] font-semibold text-[#252925]">

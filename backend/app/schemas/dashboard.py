@@ -36,10 +36,22 @@ class ChargerCreate(BaseModel):
     power_kw: float = Field(gt=0, le=1000)
     price_per_kwh: Decimal = Field(ge=0, max_digits=8, decimal_places=2)
 
+    supported_brands: list[str] = Field(default_factory=list, max_length=30)
+    supported_models: list[str] = Field(default_factory=list, max_length=50)
+    access_notes: str = Field(default="", max_length=300)
+
     @model_validator(mode="after")
     def compatible_type(self) -> "ChargerCreate":
+        self.supported_brands = sorted({b.strip() for b in self.supported_brands if b.strip()})
+        self.supported_models = sorted({m.strip() for m in self.supported_models if m.strip()})
+        if any(len(value) > 80 for value in self.supported_brands + self.supported_models):
+            raise ValueError("Brand and model names must fit within 80 characters")
+        if self.connector.two_wheeler and not self.supported_brands:
+            raise ValueError("Declare supported brands for two-wheeler chargers")
+        if self.connector == Connector.PROPRIETARY and not self.supported_models:
+            raise ValueError("Declare supported models for proprietary chargers")
         ac_connector = self.connector == Connector.TYPE2
-        if ac_connector != (self.charger_type == ChargerType.AC):
+        if not self.connector.two_wheeler and ac_connector != (self.charger_type == ChargerType.AC):
             raise ValueError("use AC with Type 2 or DC with CCS2 or CHAdeMO")
         return self
 
@@ -79,6 +91,9 @@ class BoardCharger(BaseModel):
     connector: Connector
     price_per_kwh: float
     status: ChargerStatus
+    supported_brands: list[str] = Field(default_factory=list)
+    supported_models: list[str] = Field(default_factory=list)
+    access_notes: str = ""
     reservations: list[BoardReservation]
     sessions: list[BoardSession]
 

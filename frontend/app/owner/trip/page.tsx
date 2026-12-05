@@ -1,171 +1,227 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, BatteryCharging, Route } from "lucide-react";
-import Field from "@/components/Field";
-import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAsync } from "@/hooks/useAsync";
-import { useRules } from "@/hooks/useRules";
+import { NativeSelect } from "@/components/ui/native-select";
 import { api, unwrap } from "@/lib/api";
-import { formatTime } from "@/lib/format";
-import { slotStarts } from "@/lib/slots";
-import { AVERAGE_SPEED_KMH, planTrip, RESERVE_PERCENT } from "@/lib/trip";
+import { useAsync } from "@/hooks/useAsync";
+import { PLACES } from "@/lib/places";
+import type { components } from "@/lib/api/schema";
 
-const MIN_RANGE = 50;
-const MAX_RANGE = 800;
-
+type Plan = components["schemas"]["TripOut"];
 export default function TripPlanner() {
-  const stations = useAsync("corridor", () =>
-    unwrap(api.GET("/api/v1/stations", { params: { query: { corridor: "pune-mumbai" } } })),
-  );
-  const { rules, now, error: rulesError, reload: reloadRules } = useRules();
-  const [battery, setBattery] = useState("60");
-  const [range, setRange] = useState("250");
-  const [errors, setErrors] = useState<{ battery?: string; range?: string }>({});
-  const [inputs, setInputs] = useState<{ battery: number; range: number } | null>(null);
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const b = Number(battery);
-    const r = Number(range);
-    const found: typeof errors = {};
-    if (!battery.trim() || !(b >= 1 && b <= 100)) found.battery = "Enter 1 to 100";
-    if (!range.trim() || !(r >= MIN_RANGE && r <= MAX_RANGE)) {
-      found.range = `Enter ${MIN_RANGE} to ${MAX_RANGE} km`;
-    }
-    setErrors(found);
-    setInputs(Object.keys(found).length ? null : { battery: b, range: r });
-  }
-
-  const error = stations.error ?? rulesError;
-  const plan =
-    inputs && stations.data ? planTrip(stations.data, inputs.battery, inputs.range) : null;
-  const arrival = plan ? now + plan.minutesToStop * 60_000 : 0;
-  const slot = plan && rules ? slotStarts(rules, now).find((s) => s >= arrival) : undefined;
-
+  const vehicles = useAsync("trip-vehicle", () => unwrap(api.GET("/api/v1/auth/vehicles")));
+  const vehicle = vehicles.data?.find((v) => v.active);
+  const [mode, setMode] = useState<"pune" | "intercity">("pune");
+  const [origin, setOrigin] = useState("Shivajinagar");
+  const [destination, setDestination] = useState("Hinjewadi");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [plan, setPlan] = useState<Plan | null>(null);
   return (
-    <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       <form
-        onSubmit={submit}
-        noValidate
-        className="grid gap-4 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5"
+        key={vehicle?.id ?? "new"}
+        className="grid content-start gap-4 rounded-xl border bg-card p-5"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setError("");
+          setPlan(null);
+          setBusy(true);
+          const f = new FormData(event.currentTarget);
+          const start = PLACES[origin],
+            end = mode === "intercity" ? PLACES.Panvel : PLACES[destination];
+          try {
+            setPlan(
+              await unwrap(
+                api.POST("/api/v1/trips", {
+                  body: {
+                    mode,
+                    origin_lat: start[0],
+                    origin_lng: start[1],
+                    destination_lat: end[0],
+                    destination_lng: end[1],
+                    battery_percent: Number(f.get("battery")),
+                    full_range_km: Number(f.get("range")),
+                    average_speed_kmh: Number(f.get("speed")),
+                    permitted_road_distance_km: f.get("distance")
+                      ? Number(f.get("distance"))
+                      : null,
+                  },
+                }),
+              ),
+            );
+          } catch (e) {
+            setError((e as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
       >
-        <div>
-          <h2 className="text-base font-bold text-[#252925]">Route &amp; vehicle range</h2>
-          <p className="mt-0.5 text-xs text-[#5C6158] tabular-nums">
-            Pune → Mumbai expressway. Keeps {RESERVE_PERCENT}% reserve and assumes{" "}
-            {AVERAGE_SPEED_KMH} km/h.
+        <h2 className="text-lg font-semibold">Plan a charging stop</h2>
+        <p className="text-sm text-muted-foreground">
+          {vehicle
+            ? `${vehicle.brand} ${vehicle.model} · ${vehicle.vehicle_class}`
+            : "Add your vehicle for compatible stop suggestions."}{" "}
+          <Link href="/owner/profile" className="underline">
+            My vehicle
+          </Link>
+        </p>
+        <label>
+          Journey
+          <NativeSelect
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as "pune" | "intercity");
+              setPlan(null);
+            }}
+          >
+            <option value="pune">Within Pune region</option>
+            <option value="intercity" disabled={vehicle?.vehicle_class === "2W"}>
+              Pune–Mumbai corridor (4W)
+            </option>
+          </NativeSelect>
+        </label>
+        <label>
+          Start
+          <NativeSelect value={origin} onChange={(e) => setOrigin(e.target.value)}>
+            {Object.keys(PLACES).map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </NativeSelect>
+        </label>
+        {mode === "pune" && (
+          <label>
+            Destination
+            <NativeSelect value={destination} onChange={(e) => setDestination(e.target.value)}>
+              {Object.keys(PLACES).map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </NativeSelect>
+          </label>
+        )}
+        {mode === "intercity" && (
+          <p className="text-sm">Destination is Panvel on the Mumbai corridor.</p>
+        )}
+        <label>
+          Battery now (%)
+          <Input name="battery" type="number" required min={1} max={100} defaultValue={60} />
+        </label>
+        <label>
+          Current full-charge range (km)
+          <Input
+            name="range"
+            type="number"
+            required
+            min={1}
+            max={1500}
+            defaultValue={vehicle?.full_range_km ?? 250}
+          />
+        </label>
+        <label>
+          Average speed (km/h)
+          <Input
+            key={mode}
+            name="speed"
+            type="number"
+            required
+            min={10}
+            max={80}
+            defaultValue={mode === "pune" ? 35 : 60}
+          />
+        </label>
+        <details open={vehicle?.vehicle_class === "2W"}>
+          <summary className="cursor-pointer text-sm">Use a checked road distance</summary>
+          <p className="my-2 text-xs text-muted-foreground">
+            Required for two-wheelers until a permitted-route service is available. Two-wheelers
+            cannot use the expressway. Automatic stop ranking requires a routed car journey.
           </p>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          <Field id="battery" label="Battery now (%)" error={errors.battery}>
+          <label>
+            Permitted road distance (km)
             <Input
-              id="battery"
-              inputMode="numeric"
-              className="tabular-nums"
-              value={battery}
-              aria-invalid={!!errors.battery}
-              onChange={(e) => setBattery(e.target.value)}
+              name="distance"
+              type="number"
+              min={0.1}
+              max={500}
+              step="any"
+              required={vehicle?.vehicle_class === "2W"}
             />
-          </Field>
-          <Field id="range" label="Range at 100% (km)" error={errors.range}>
-            <Input
-              id="range"
-              inputMode="numeric"
-              className="tabular-nums"
-              value={range}
-              aria-invalid={!!errors.range}
-              onChange={(e) => setRange(e.target.value)}
-            />
-          </Field>
-        </div>
-        <Button type="submit">
-          <Route className="size-4" aria-hidden />
-          <span>Plan my stop</span>
+          </label>
+        </details>
+        <p className="text-xs text-muted-foreground">
+          Automatic routing sends these selected points to OSRM. ETA uses your speed assumption and
+          keeps 15% battery reserve.
+        </p>
+        <Button type="submit" loading={busy} disabled={vehicles.loading}>
+          Plan my stop
         </Button>
       </form>
-
-      <div className="grid gap-4">
-        {(stations.loading || (!rules && !rulesError)) && (
-          <LoadingState label="Loading stations…" />
-        )}
+      <div className="space-y-4">
         {error && (
-          <ErrorState
-            message={error}
-            onRetry={() => {
-              stations.reload();
-              reloadRules();
-            }}
-          />
+          <p role="alert" className="rounded-lg border p-4">
+            {error}
+          </p>
         )}
-        {stations.data?.length === 0 && <EmptyState>No expressway stations yet.</EmptyState>}
-
-        {!plan && !stations.loading && !error && (
-          <div className="rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-6 text-sm text-[#5C6158]">
-            Enter your current battery percentage and full-charge range, then choose{" "}
-            <strong className="font-semibold text-[#252925]">Plan my stop</strong> to calculate the
-            safest expressway fast-charging station.
-          </div>
-        )}
-
-        {plan && !plan.stop && (
-          <div
-            aria-live="polite"
-            className="rounded-xl border border-[#E5B2AE] bg-[#FCECEB] p-4 text-sm text-[#252925] tabular-nums"
-          >
-            You can safely drive about {Math.round(plan.reachableKm)} km, which does not reach the
-            first expressway station. Charge near your start first.{" "}
-            <Link href="/owner" className="font-semibold text-[#A13E22] underline">
-              Find a charger
-            </Link>
-          </div>
-        )}
-
-        {plan?.stop && rules && (
-          <section
-            aria-live="polite"
-            className="grid gap-3 rounded-xl border border-[#A5CEB9] bg-[#E3EFE8]/60 p-4 sm:p-5"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#134D32]">
-              <BatteryCharging className="size-4" aria-hidden />
-              <span>
-                Safe range about {Math.round(plan.reachableKm)} km ·{" "}
-                {plan.wholeCorridor
-                  ? "Every expressway station is within reach"
-                  : "Last station you can reach"}
-              </span>
-            </div>
-            <h2 className="text-xl font-bold text-[#252925]">{plan.stop.name}</h2>
-            <p className="text-sm text-[#252925] tabular-nums">
-              km {plan.stop.corridor_km} from Pune · arrive about{" "}
-              <strong>{formatTime(arrival)} IST</strong> if you leave now ·{" "}
-              {plan.stop.free_charger_count}/{plan.stop.charger_count} available now
-            </p>
-            {slot ? (
-              <Link
-                href={`/owner/stations/${plan.stop.id}?slot=${encodeURIComponent(new Date(slot).toISOString())}`}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#A13E22] px-4 text-sm font-semibold text-white transition hover:bg-[#88331B]"
-              >
-                <span>Book a slot at {formatTime(slot)}</span>
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            ) : (
-              <p className="rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] p-3 text-sm text-[#5C6158] tabular-nums">
-                Your arrival is more than {rules.max_lead_minutes / 60} hours away. Booking opens
-                around {formatTime(arrival - rules.max_lead_minutes * 60_000)} IST.{" "}
-                <Link
-                  href={`/owner/stations/${plan.stop.id}`}
-                  className="font-semibold text-[#A13E22] underline"
-                >
-                  View station
-                </Link>
+        {plan ? (
+          <>
+            <section aria-live="polite" className="border-b pb-5">
+              <h2 className="text-2xl font-semibold">
+                {plan.road_distance_km} km · about {plan.travel_minutes} minutes
+              </h2>
+              <p className="my-2">
+                {plan.enough_range
+                  ? "Within your estimated range with reserve."
+                  : "Charging is needed to retain your reserve."}{" "}
+                Estimated range with reserve {plan.reachable_km} km.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {plan.distance_source} · {plan.assumptions}
+              </p>
+            </section>
+            <h2 className="font-semibold">Compatible charging stops</h2>
+            <ol className="divide-y">
+              {plan.stops.map((stop) => (
+                <li key={stop.station_id} className="space-y-2 py-4">
+                  <h3 className="text-lg">{stop.name}</h3>
+                  <p>
+                    ₹{stop.price_per_kwh}/kWh · {stop.detour_km} km detour ·{" "}
+                    {stop.charging_minutes == null
+                      ? "Charging time needs vehicle capacity and charging limit"
+                      : `about ${stop.charging_minutes} min to 80%`}
+                  </p>
+                  <p className="text-sm">
+                    {stop.availability} ?{" "}
+                    {stop.predicted_wait_minutes == null
+                      ? "Wait unknown"
+                      : `Estimated wait at arrival ${stop.predicted_wait_minutes} min`}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{stop.reason}</p>
+                  <Link
+                    href={`/owner/stations/${stop.station_id}`}
+                    className="inline-flex min-h-11 items-center font-semibold underline"
+                  >
+                    View slots
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            {!plan.stops.length && (
+              <p className="text-sm">
+                No routed compatible stop could be confirmed.{" "}
+                <Link href="/owner" className="underline">
+                  Find nearby chargers
+                </Link>{" "}
+                to review alternatives.
               </p>
             )}
-          </section>
+          </>
+        ) : (
+          <p className="rounded-xl bg-muted p-6 text-sm">
+            Plan a Pune journey using your current battery and vehicle range. Review compatible
+            stops by availability, detour and tariff.
+          </p>
         )}
       </div>
     </div>

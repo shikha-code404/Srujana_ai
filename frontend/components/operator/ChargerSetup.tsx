@@ -30,7 +30,20 @@ export default function ChargerSetup({
           params: { path: { station_id: stationId } },
           body: {
             code: String(data.get("code")).toUpperCase(),
-            charger_type: connector === "Type 2" ? "AC" : "DC",
+            charger_type: ["LECCS", "Type 6", "Proprietary"].includes(connector)
+              ? (data.get("charging_type") as "AC" | "DC")
+              : connector === "Type 2"
+                ? "AC"
+                : "DC",
+            supported_brands: String(data.get("brands") ?? "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+            supported_models: String(data.get("models") ?? "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+            access_notes: String(data.get("access_notes") ?? ""),
             connector,
             power_kw: Number(data.get("power")),
             price_per_kwh: String(data.get("price")),
@@ -73,6 +86,9 @@ export default function ChargerSetup({
             <NativeSelectOption value="CCS2">CCS2 (DC)</NativeSelectOption>
             <NativeSelectOption value="CHAdeMO">CHAdeMO (DC)</NativeSelectOption>
             <NativeSelectOption value="Type 2">Type 2 (AC)</NativeSelectOption>
+            <NativeSelectOption value="LECCS">LECCS (2W)</NativeSelectOption>
+            <NativeSelectOption value="Type 6">Type 6 (2W)</NativeSelectOption>
+            <NativeSelectOption value="Proprietary">Proprietary (2W)</NativeSelectOption>
           </NativeSelect>
         </label>
         <label className="grid gap-1 text-sm font-medium text-[#252925]">
@@ -99,6 +115,29 @@ export default function ChargerSetup({
             step="0.01"
             defaultValue="22"
             required
+          />
+        </label>
+        <label className="grid gap-1 text-sm">
+          Two-wheeler charging mode
+          <NativeSelect name="charging_type">
+            <option>DC</option>
+            <option>AC</option>
+          </NativeSelect>
+        </label>
+        <label className="grid gap-1 text-sm">
+          Supported 2W brands
+          <Input name="brands" placeholder="Ather, Hero VIDA" maxLength={500} />
+        </label>
+        <label className="grid gap-1 text-sm">
+          Model restrictions
+          <Input name="models" placeholder="Required for proprietary systems" maxLength={500} />
+        </label>
+        <label className="grid gap-1 text-sm">
+          Access requirements
+          <Input
+            name="access_notes"
+            placeholder="Network app or portable charger needed"
+            maxLength={300}
           />
         </label>
         <div className="sm:col-span-2 lg:col-span-4">

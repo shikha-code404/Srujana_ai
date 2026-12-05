@@ -7,6 +7,7 @@ import { Activity, BarChart3, PlusCircle, Users } from "lucide-react";
 import AppShell, { type ShellNavItem } from "@/components/AppShell";
 import { LiveBadge } from "@/components/Controls";
 import ChargerBoard from "@/components/operator/ChargerBoard";
+import StationSettings from "@/components/operator/StationSettings";
 import ChargerSetup from "@/components/operator/ChargerSetup";
 import KpiRow from "@/components/operator/KpiRow";
 import UnmetList from "@/components/operator/UnmetList";
@@ -171,6 +172,7 @@ function Dashboard() {
               </div>
             </div>
 
+            <StationSettings key={data.station_id} stationId={data.station_id} />
             {/* 3. Charger Onboarding */}
             <div id="onboarding" className="scroll-mt-24">
               <ChargerSetup

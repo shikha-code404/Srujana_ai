@@ -1,12 +1,18 @@
 from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import CurrentUser, DbSession
 from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password, verify_password
+from app.models import DriverVehicle, User
+from app.models.enums import Role
 from app.repositories import users as users_repo
-from app.schemas.auth import LoginRequest, TokenResponse, UserOut
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.schemas.vehicle import VehicleInput, VehicleOut
+from app.services.compatibility import active_vehicle
 
 router = APIRouter()
 
@@ -32,3 +38,56 @@ def login(body: LoginRequest, db: DbSession) -> TokenResponse:
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+@router.post("/register", response_model=TokenResponse, status_code=201)
+def register(body: RegisterRequest, db: DbSession) -> TokenResponse:
+    email = body.email.strip().lower()
+    if "@" not in email or "." not in email.rsplit("@", 1)[-1] or not body.name.strip():
+        raise HTTPException(422, "Enter your name and a valid email address")
+    if len(body.password.encode("utf-8")) > 72:
+        raise HTTPException(422, "Password must fit within 72 UTF-8 bytes")
+    user = User(
+        name=body.name.strip(),
+        email=email,
+        role=Role.DRIVER,
+        password_hash=hash_password(body.password),
+    )
+    try:
+        db.add(user)
+        db.flush()
+        db.add(DriverVehicle(user_id=user.id, **body.vehicle.model_dump()))
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(409, "An account with this email already exists") from error
+    return TokenResponse(
+        access_token=create_access_token(user.id, user.role.value),
+        expires_in=get_settings().JWT_EXPIRE_MINUTES * 60,
+    )
+
+
+@router.get("/vehicles", response_model=list[VehicleOut])
+def vehicles(user: CurrentUser, db: DbSession):
+    return db.scalars(
+        select(DriverVehicle)
+        .where(DriverVehicle.user_id == user.id)
+        .order_by(DriverVehicle.active.desc(), DriverVehicle.id)
+    ).all()
+
+
+@router.post("/vehicles", response_model=VehicleOut, status_code=201)
+def save_vehicle(body: VehicleInput, user: CurrentUser, db: DbSession):
+    if user.role != Role.DRIVER:
+        raise HTTPException(403, "Vehicle profiles are for drivers")
+    # Serialize changes to the active vehicle for this account.
+    db.execute(select(User).where(User.id == user.id).with_for_update())
+    vehicle = active_vehicle(db, user.id)
+    if vehicle is None:
+        vehicle = DriverVehicle(user_id=user.id, **body.model_dump())
+        db.add(vehicle)
+    else:
+        for key, value in body.model_dump().items():
+            setattr(vehicle, key, value)
+    db.commit()
+    return vehicle

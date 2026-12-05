@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import Role
+from app.schemas.vehicle import VehicleInput
 
 
 class LoginRequest(BaseModel):
@@ -23,3 +24,9 @@ class UserOut(BaseModel):
     name: str
     email: str
     role: Role
+
+
+class RegisterRequest(LoginRequest):
+    name: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=10, max_length=72)
+    vehicle: VehicleInput

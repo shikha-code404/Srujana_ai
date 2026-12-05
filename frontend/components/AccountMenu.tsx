@@ -145,6 +145,16 @@ export default function AccountMenu({
               <span>{profileOpen ? "Hide profile" : "Profile"}</span>
             </button>
 
+            {user?.role === "driver" && (
+              <a
+                role="menuitem"
+                href="/owner/profile"
+                className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-muted"
+              >
+                My vehicle
+              </a>
+            )}
+
             {profileOpen && (
               <dl className="mx-1 grid gap-1.5 rounded-lg border border-[#D8D0C0] bg-[#F4F0E7] p-2.5 text-[12px]">
                 <div className="flex items-center justify-between gap-2">

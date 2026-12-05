@@ -26,7 +26,9 @@ export default function BookingPanel({
   onBooked: () => void;
 }) {
   const { rules, now, error: rulesError, loading, reload } = useRules();
-  const connectors = [...new Set(station.chargers.map((c) => c.connector))];
+  const connectors = [
+    ...new Set(station.chargers.filter((c) => c.compatible !== false).map((c) => c.connector)),
+  ];
   const [connector, setConnector] = useState<string>(
     connectors.find((c) => c === initialConnector) ?? connectors[0] ?? "",
   );
@@ -45,7 +47,9 @@ export default function BookingPanel({
   const slots = slotStarts(rules, now);
   const slot = chosen ?? slots[0];
   const slotValid = slots.includes(slot);
-  const matchedChargers = station.chargers.filter((c) => c.connector === connector);
+  const matchedChargers = station.chargers.filter(
+    (c) => c.connector === connector && c.compatible !== false,
+  );
   const minPrice = matchedChargers.length
     ? Math.min(...matchedChargers.map((c) => c.price_per_kwh))
     : null;

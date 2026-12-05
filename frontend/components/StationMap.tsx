@@ -3,7 +3,16 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import {
+  Circle,
+  MapContainer,
+  Marker,
+  TileLayer,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
+import type { DeviceLocation } from "@/hooks/useDeviceLocation";
 import type { StationSummary } from "@/lib/api";
 
 const VIEWPORT_STORAGE_KEY = "evc_owner_map_viewport";
@@ -95,21 +104,67 @@ function Follow({ lat, lng }: { lat?: number; lng?: number }) {
   return null;
 }
 
+function UserLocation({ position }: { position: DeviceLocation }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView([position.lat, position.lng], 13);
+  }, [map, position]);
+  const icon = useMemo(
+    () =>
+      L.divIcon({
+        className: "",
+        iconSize: [24, 32],
+        iconAnchor: [12, 32],
+        html: '<span style="display:block;width:24px;height:24px;border-radius:50% 50% 50% 0;background:#b42318;border:3px solid white;transform:rotate(-45deg);box-shadow:0 1px 5px #0005"></span>',
+      }),
+    [],
+  );
+  return (
+    <>
+      <Circle
+        center={[position.lat, position.lng]}
+        radius={position.accuracy}
+        pathOptions={{ color: "#b42318", fillOpacity: 0.06, weight: 1 }}
+      />
+      <Marker
+        position={[position.lat, position.lng]}
+        icon={icon}
+        title="You are here"
+        zIndexOffset={2000}
+      >
+        <Tooltip>You are here · accuracy ±{Math.round(position.accuracy)} m</Tooltip>
+      </Marker>
+      <button
+        type="button"
+        className="absolute top-3 right-3 z-[450] rounded-lg border bg-card px-3 py-2 text-sm"
+        onClick={() => map.setView([position.lat, position.lng], 14)}
+      >
+        Recenter
+      </button>
+    </>
+  );
+}
+
 export default function StationMap({
   stations,
+  userLocation,
   selectedId,
   onSelect,
 }: {
   stations: StationSummary[];
+  userLocation?: DeviceLocation | null;
   selectedId: number | null;
   onSelect: (id: number) => void;
 }) {
   const [tileFailed, setTileFailed] = useState(false);
   const boundsKey = stations.map((s) => s.id).join("-");
   const bounds = useMemo(
-    () => stations.map((s) => [s.lat, s.lng] as [number, number]),
+    () => [
+      ...stations.map((s) => [s.lat, s.lng] as [number, number]),
+      ...(userLocation ? [[userLocation.lat, userLocation.lng] as [number, number]] : []),
+    ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boundsKey],
+    [boundsKey, userLocation],
   );
   const selected = stations.find((s) => s.id === selectedId);
 
@@ -125,7 +180,8 @@ export default function StationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           eventHandlers={{ tileerror: () => setTileFailed(true) }}
         />
-        <FitAndPersistViewport boundsKey={boundsKey} bounds={bounds} />
+        {!userLocation && <FitAndPersistViewport boundsKey={boundsKey} bounds={bounds} />}
+        {userLocation && <UserLocation position={userLocation} />}
         <Follow lat={selected?.lat} lng={selected?.lng} />
         {stations.map((s) => {
           const active = s.id === selectedId;

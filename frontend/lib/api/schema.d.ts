@@ -72,6 +72,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vehicles */
+        get: operations["vehicles_api_v1_auth_vehicles_get"];
+        put?: never;
+        /** Save Vehicle */
+        post: operations["save_vehicle_api_v1_auth_vehicles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stations": {
         parameters: {
             query?: never;
@@ -347,6 +382,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operator/chargers/{charger_id}/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Charger Support */
+        post: operations["edit_charger_support_api_v1_operator_chargers__charger_id__support_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/stations/{station_id}/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update Nearby */
+        post: operations["update_nearby_api_v1_operator_stations__station_id__nearby_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ocpp/chargers": {
         parameters: {
             query?: never;
@@ -415,6 +484,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan Trip */
+        post: operations["plan_trip_api_v1_trips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -447,6 +533,15 @@ export interface components {
             /** Price Per Kwh */
             price_per_kwh: number;
             status: components["schemas"]["ChargerStatus"];
+            /** Supported Brands */
+            supported_brands?: string[];
+            /** Supported Models */
+            supported_models?: string[];
+            /**
+             * Access Notes
+             * @default
+             */
+            access_notes: string;
             /** Reservations */
             reservations: components["schemas"]["BoardReservation"][];
             /** Sessions */
@@ -513,6 +608,15 @@ export interface components {
             power_kw: number;
             /** Price Per Kwh */
             price_per_kwh: number | string;
+            /** Supported Brands */
+            supported_brands?: string[];
+            /** Supported Models */
+            supported_models?: string[];
+            /**
+             * Access Notes
+             * @default
+             */
+            access_notes: string;
         };
         /** ChargerOut */
         ChargerOut: {
@@ -531,6 +635,17 @@ export interface components {
             status: components["schemas"]["ChargerStatus"];
             /** Last Seen At */
             last_seen_at: string | null;
+            /** Supported Brands */
+            supported_brands?: string[];
+            /** Supported Models */
+            supported_models?: string[];
+            /**
+             * Access Notes
+             * @default
+             */
+            access_notes: string;
+            /** Compatible */
+            compatible?: boolean | null;
         };
         /**
          * ChargerStatus
@@ -551,7 +666,7 @@ export interface components {
          * Connector
          * @enum {string}
          */
-        Connector: "CCS2" | "Type 2" | "CHAdeMO";
+        Connector: "CCS2" | "Type 2" | "CHAdeMO" | "LECCS" | "Type 6" | "Proprietary";
         /** DashboardOut */
         DashboardOut: {
             /** Station Id */
@@ -675,6 +790,39 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** NearbyInput */
+        NearbyInput: {
+            /** Places */
+            places: components["schemas"]["NearbyPlace"][];
+        };
+        /** NearbyPlace */
+        NearbyPlace: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "food" | "cafe" | "park" | "shopping" | "other";
+            /** Walk Minutes */
+            walk_minutes: number;
+            /** Visit Minutes */
+            visit_minutes: number;
+            /** Description */
+            description: string;
+            /**
+             * Hours Note
+             * @default Opening hours unverified
+             */
+            hours_note: string;
+            /** Source */
+            source: string;
+            /**
+             * Checked On
+             * Format: date
+             */
+            checked_on: string;
+        };
         /** OperatorStationOut */
         OperatorStationOut: {
             /** Id */
@@ -718,6 +866,16 @@ export interface components {
             candidate_h3: string | null;
             /** Chargers */
             chargers: components["schemas"]["StationCharger"][];
+        };
+        /** RegisterRequest */
+        RegisterRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Name */
+            name: string;
+            vehicle: components["schemas"]["VehicleInput"];
         };
         /** RegistrationPoint */
         RegistrationPoint: {
@@ -951,8 +1109,22 @@ export interface components {
             charger_count: number;
             /** Free Charger Count */
             free_charger_count: number;
+            /** Price From */
+            price_from?: number | null;
+            /**
+             * Compatibility Label
+             * @default Add your vehicle to check compatibility
+             */
+            compatibility_label: string;
+            /**
+             * Amenities Rating
+             * @default Not assessed
+             */
+            amenities_rating: string;
             /** Chargers */
             chargers: components["schemas"]["ChargerOut"][];
+            /** Nearby Places */
+            nearby_places?: components["schemas"]["NearbyPlace"][];
         };
         /** StationSummary */
         StationSummary: {
@@ -980,6 +1152,37 @@ export interface components {
             charger_count: number;
             /** Free Charger Count */
             free_charger_count: number;
+            /** Price From */
+            price_from?: number | null;
+            /**
+             * Compatibility Label
+             * @default Add your vehicle to check compatibility
+             */
+            compatibility_label: string;
+            /**
+             * Amenities Rating
+             * @default Not assessed
+             */
+            amenities_rating: string;
+        };
+        /** StopOut */
+        StopOut: {
+            /** Station Id */
+            station_id: number;
+            /** Name */
+            name: string;
+            /** Detour Km */
+            detour_km: number;
+            /** Price Per Kwh */
+            price_per_kwh: number;
+            /** Charging Minutes */
+            charging_minutes: number | null;
+            /** Predicted Wait Minutes */
+            predicted_wait_minutes: number | null;
+            /** Availability */
+            availability: string;
+            /** Reason */
+            reason: string;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -992,6 +1195,48 @@ export interface components {
             token_type: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** TripInput */
+        TripInput: {
+            /** Origin Lat */
+            origin_lat: number;
+            /** Origin Lng */
+            origin_lng: number;
+            /** Destination Lat */
+            destination_lat: number;
+            /** Destination Lng */
+            destination_lng: number;
+            /**
+             * Mode
+             * @default pune
+             * @enum {string}
+             */
+            mode: "pune" | "intercity";
+            /** Battery Percent */
+            battery_percent: number;
+            /** Full Range Km */
+            full_range_km: number;
+            /** Average Speed Kmh */
+            average_speed_kmh: number;
+            /** Permitted Road Distance Km */
+            permitted_road_distance_km?: number | null;
+        };
+        /** TripOut */
+        TripOut: {
+            /** Road Distance Km */
+            road_distance_km: number;
+            /** Travel Minutes */
+            travel_minutes: number;
+            /** Reachable Km */
+            reachable_km: number;
+            /** Enough Range */
+            enough_range: boolean;
+            /** Distance Source */
+            distance_source: string;
+            /** Stops */
+            stops: components["schemas"]["StopOut"][];
+            /** Assumptions */
+            assumptions: string;
         };
         /** UnmetOut */
         UnmetOut: {
@@ -1050,6 +1295,80 @@ export interface components {
          * @enum {string}
          */
         VehicleClass: "2W" | "3W" | "4W" | "other";
+        /** VehicleInput */
+        VehicleInput: {
+            /**
+             * Vehicle Class
+             * @enum {string}
+             */
+            vehicle_class: "2W" | "4W";
+            /** Brand */
+            brand: string;
+            /** Model */
+            model: string;
+            /**
+             * Variant
+             * @default
+             */
+            variant: string;
+            /** Model Year */
+            model_year: number;
+            /** Connectors */
+            connectors: components["schemas"]["Connector"][];
+            /** Full Range Km */
+            full_range_km: number;
+            /** Battery Kwh */
+            battery_kwh?: number | null;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Battery Health Pct */
+            battery_health_pct?: number | null;
+            /** Health Measured On */
+            health_measured_on?: string | null;
+            /** Max Ac Kw */
+            max_ac_kw?: number | null;
+            /** Max Dc Kw */
+            max_dc_kw?: number | null;
+        };
+        /** VehicleOut */
+        VehicleOut: {
+            /**
+             * Vehicle Class
+             * @enum {string}
+             */
+            vehicle_class: "2W" | "4W";
+            /** Brand */
+            brand: string;
+            /** Model */
+            model: string;
+            /**
+             * Variant
+             * @default
+             */
+            variant: string;
+            /** Model Year */
+            model_year: number;
+            /** Connectors */
+            connectors: components["schemas"]["Connector"][];
+            /** Full Range Km */
+            full_range_km: number;
+            /** Battery Kwh */
+            battery_kwh?: number | null;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Battery Health Pct */
+            battery_health_pct?: number | null;
+            /** Health Measured On */
+            health_measured_on?: string | null;
+            /** Max Ac Kw */
+            max_ac_kw?: number | null;
+            /** Max Dc Kw */
+            max_dc_kw?: number | null;
+            /** Id */
+            id: number;
+            /** Active */
+            active: boolean;
+        };
         /** WalkInArrivalOut */
         WalkInArrivalOut: {
             /** Id */
@@ -1186,6 +1505,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+        };
+    };
+    register_api_v1_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vehicles_api_v1_auth_vehicles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOut"][];
+                };
+            };
+        };
+    };
+    save_vehicle_api_v1_auth_vehicles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1698,6 +2103,76 @@ export interface operations {
             };
         };
     };
+    edit_charger_support_api_v1_operator_chargers__charger_id__support_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                charger_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_nearby_api_v1_operator_stations__station_id__nearby_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NearbyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyInput"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chargers_api_v1_ocpp_chargers_get: {
         parameters: {
             query?: never;
@@ -1785,6 +2260,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlannerStation"][];
+                };
+            };
+        };
+    };
+    plan_trip_api_v1_trips_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

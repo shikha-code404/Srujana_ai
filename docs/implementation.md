@@ -1,5 +1,27 @@
 # EVConnect implementation and teammate handoff
 
+## Driver personalization implemented on 5 December 2026
+
+- Registration now includes a vehicle profile. Existing drivers use **My vehicle**. Store class, manufacturer, model, variant, manufacture year, confirmed connectors and current full-charge range, with optional capacity, odometer, measured battery health and charging limits. The current UI edits the active vehicle. Storage permits multiple records with one active record.
+- Vehicle compatibility applies to station search, available-bay counts, starting tariffs, detail ordering, booking allocation and alternative suggestions. Two-wheeler chargers require a declared matching brand and any model restrictions as well as the connector. Operators maintain these declarations and access notes in station settings. Existing accounts without a vehicle retain the four-wheeler demo flow.
+- **Use my location** requests browser permission only on a click, shows a red user pin and accuracy circle, and offers recentering. Denied or unavailable GPS retains place search. Device coordinates stay out of the page URL and persistent app storage. The verified API preview disables access logging.
+- Pune is the default trip mode at an editable 35 km/h. The driver supplies current charge and current full-charge range. Four-wheeler routes use OSRM road distance after submission. A checked road-distance input is available if routing fails. The intercity example ends at Panvel on the Mumbai corridor.
+- Car stop suggestions consider compatible chargers at three nearby candidate stations, reachable range with 15% reserve, road detour, tariff, estimated wait and charge duration. Wait estimates use recorded sessions and bookings. Unknown inputs remain unknown. Charging estimates use arrival charge, entered capacity, confirmed vehicle charging limits and an explicit 20% taper/loss allowance.
+- Two-wheelers need a driver-checked permitted road distance for range and ETA. Automatic two-wheeler routing and routed stop ranking need verified vehicle restrictions. The expressway option is disabled for them.
+- Station rows show only a secondary amenities assessment, separate from customer reviews. **Around this station** is collapsed below charging details. It fits up to three operator-submitted activities into the selected charging window, including both walks and a ten-minute return buffer. Assessments expire after 90 days. Opening hours remain operator-declared. Empty datasets show **Not assessed**.
+- Battery planning uses current real-world range. A separate age scenario uses a driver-entered annual-loss assumption without reducing the entered current range again. A measured health reading requires its measurement date.
+- Supabase is at Alembic revision `0013`. The private pilot has one explicitly simulated LECCS charger, `DEMO-2W`, at the Pune sample station. Recreate it after sample seeding with `python -m app.demo.vehicle_profiles`.
+
+These algorithms use compatibility rules, road distance, recorded schedules and visible assumptions. Personalized energy and session-duration model training still requires representative observations. Live traffic, verified two-wheeler routing, email verification, automatic return reminders and idle-fee collection remain future work.
+
+### Research references
+
+- [Browser location permission and accuracy](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition)
+- [Ather LECCS interoperability](https://media.atherenergy.com/Press-Release-Jan-08-2026.pdf), [MG Comet charging specifications](https://www.mgmotor.co.in/vehicles/comet-ev-electric-car-in-india/specifications), [Tata Nexon charging specifications](https://ev.tatamotors.com/content/dam/tml/ev/products/nexon/year-2024/ev/promoting-vc/brochure/nexon-ev-mr-and-45-brochure.pdf)
+- [Geotab battery ageing study and its fleet scope](https://www.geotab.com/uk/press-release/ev-battery-health-degradation-fast-charging-study/)
+- [MSRDC expressway vehicle restrictions](https://msrdc.in/Site/Upload/GR/Mumbai%20%20Pune%20Expressway%20Notification.pdf)
+- [OSRM road-routing API](https://project-osrm.org/docs/v5.24.0/api/#route-service)
+
 Status as of 3 December 2026. Start from the current `evconnect/pune-pilot` work, which builds on `stage-4` and includes the planner. Confirm you have the latest VAHAN importer changes from the working tree before branching. See the [PRD](PRD.md), [engineering instructions](AGENTS.md), and [demo walkthrough](presentation.md).
 
 The PoC should let a reviewer see a driver booking arrive on the operator’s timeline, a refused booking raise the measured demand for that area, and the planner surface the resulting change on the map and in the site rankings.
