@@ -1,0 +1,57 @@
+# Render Blueprint for the EVConnect pilot. Secrets are marked sync: false and entered in the
+# Render dashboard; the database stays on Supabase. See docs/supabase.md for the connection URLs.
+services:
+  - type: web
+    name: evconnect-api
+    runtime: python
+    rootDir: backend
+    region: singapore
+    plan: free
+    numInstances: 1
+    buildCommand: pip install -r requirements.txt
+    # Runs alembic upgrade head, then uvicorn on $PORT. Never seeds.
+    startCommand: bash start.sh
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENV
+        value: pilot
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SIM_TOKEN
+        sync: false
+      - key: TOMTOM_API_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      # The frontend's public URL, e.g. https://evconnect-web.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: evconnect-web
+    runtime: node
+    rootDir: frontend
+    region: singapore
+    plan: free
+    numInstances: 1
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The backend's public URL, e.g. https://evconnect-api.onrender.com
+      - key: BACKEND_URL
+        sync: false
+      # The backend's wss:// origin, read at build time, e.g. wss://evconnect-api.onrender.com
+      - key: NEXT_PUBLIC_WS_URL
+        sync: false
