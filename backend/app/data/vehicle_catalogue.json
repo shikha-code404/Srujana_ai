@@ -1,71 +1,1707 @@
 {
-  "version": "2026-12-06.1",
+  "version": "2026-12-06.2",
   "checked_on": "2026-12-06",
   "sources": {
-    "ather450": {"title": "Ather 450 India specifications, current product page", "url": "https://www.atherenergy.com/450/specifications"},
-    "leccs": {"title": "Ather LECCS interoperability announcement, 8 January 2026", "url": "https://media.atherenergy.com/Press-Release-Jan-08-2026.pdf"},
-    "vida": {"title": "Hero VIDA VX2 Plus and Go specification sheet", "url": "https://beta.vidaworld.com/content/dam/vida2-0/vida-vx2/desktop/brochure/VX2_Spec_Sheet.pdf"},
-    "comet": {"title": "MG Comet EV India specifications", "url": "https://www.mgmotor.co.in/vehicles/comet-ev-electric-car-in-india/specifications"},
-    "tiago": {"title": "Tata Tiago.ev 2025 brochure", "url": "https://ev.tatamotors.com/content/dam/tml/ev/products/tiago/year-2025/ev/promoting-vc/brochure/tigao-ev-brochure.pdf"},
-    "tatarange": {"title": "Tata EV battery and range reference by variant", "url": "https://prod-ev.tatamotors.com/support.html"},
-    "nexon": {"title": "Tata Nexon.ev MR and 45 brochure, year-2024 edition", "url": "https://ev.tatamotors.com/content/dam/tml/ev/products/nexon/year-2024/ev/promoting-vc/brochure/nexon-ev-mr-and-45-brochure.pdf"},
-    "bmw-i5-lwb": {"title": "BMW India launch release, i5 Long Wheelbase, 7 September 2026","url": "https://newsroom.bmwgroup.com/apac/en-in/the-calm-to-your-storm-the-first-ever-bmw-i5-long-wheelbase-launched-in-india"},
-    "bmw-ix1-lwb": {"title": "BMW India launch release, iX1 Long Wheelbase, January 2025","url": "https://press.bmwgroup.com/india/article/attachment/T0447542EN/626842"},
-    "citroen-ec3x": {"title": "Citroën ë-C3X India model page","url": "https://www.citroen.in/models/new-e-c3.html"},
-    "hyundai-creta-ev": {"title": "Hyundai CRETA Electric brochure, September 2026","url": "https://www.hyundai.com/content/dam/hyundai/in/en/data/brochure/creta-ev.pdf"},
-    "hyundai-creta-ev-spec": {"title": "Hyundai CRETA Electric India specification page","url": "https://www.hyundai.com/in/en/find-a-car/creta-electric/specification"},
-    "hyundai-ioniq5": {"title": "Hyundai IONIQ 5 India brochure, April 2026","url": "https://www.hyundai.com/content/dam/hyundai/in/en/data/brochure/ioniq-5.pdf"},
-    "kia-clavis-ev": {"title": "Kia Carens Clavis EV India brochure","url": "https://www.kia.com/content/dam/kia2/in/en/our-vehicles/kia-carens-clavis-ev/showroom/Kia_CarensClavisEV_Brochure_Desktop.pdf"},
-    "kia-ev6": {"title": "Kia EV6 India brochure, 2025","url": "https://www.kia.com/content/dam/kia2/in/en/images/buy/download-brochure/ev6/EV6_Desktop_2025.pdf"},
-    "kia-ev9": {"title": "Kia EV9 India brochure","url": "https://www.kia.com/content/dam/kia2/in/en/our-vehicles/showroom/ev9/Kia_EV9_Brochure_Desktop.pdf"},
-    "kia-syros-ev": {"title": "Kia Syros EV India brochure, 2026","url": "https://www.kia.com/content/dam/kia2/in/en/images/our-vehicles/syros_ev/brochure/Kia_Syros_EV_Brochure_Desktop2026.pdf"},
-    "mahindra-be6": {"title": "Mahindra BE 6 SPORTEQ brochure, version 30 October 2026","url": "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/dw29074cb2/MBE6/BE6_SPORTEQ_BROCHURE.pdf"},
-    "mahindra-xev9e": {"title": "Mahindra XEV 9e brochure, revision R1, 28 April 2026","url": "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/dweb0d1969/MXV9/XEV9e_BROCHURE_R1_20260428.pdf"},
-    "mahindra-xev9s": {"title": "Mahindra XEV 9S brochure","url": "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/dw597b9db1/XEV-9s/PDFs/XEV9S_BROCHURE.pdf"},
-    "maruti-evitara": {"title": "Maruti Suzuki e VITARA web brochure, September 2026","url": "https://www.nexaexperience.com/content/dam/msil/nexa/in/en/assets/cars/evitara/documents/e%20VITARA%20Web%20Brochure%20Sep%2726.pdf"},
-    "porsche-taycan-4s": {"title": "Porsche India Taycan 4S technical data, 2027","url": "https://www.porsche.com/middle-east/_india_/models/taycan/taycan-models/taycan-4s/"},
-    "porsche-taycan-turbo": {"title": "Porsche India Taycan Turbo technical data, 2027","url": "https://www.porsche.com/middle-east/_india_/models/taycan/taycan-models/taycan-turbo/"},
-    "toyota-ebella": {"title": "Toyota Urban Cruiser Ebella India model page","url": "https://www.toyotabharat.com/showroom/urbancruiser-ebella/"}
+    "ather450": {
+      "title": "Ather 450 India specifications, current product page",
+      "url": "https://www.atherenergy.com/450/specifications"
+    },
+    "leccs": {
+      "title": "Ather LECCS interoperability announcement, 8 January 2026",
+      "url": "https://media.atherenergy.com/Press-Release-Jan-08-2026.pdf"
+    },
+    "vida": {
+      "title": "Hero VIDA VX2 Plus and Go specification sheet",
+      "url": "https://beta.vidaworld.com/content/dam/vida2-0/vida-vx2/desktop/brochure/VX2_Spec_Sheet.pdf"
+    },
+    "comet": {
+      "title": "MG Comet EV India specifications",
+      "url": "https://www.mgmotor.co.in/vehicles/comet-ev-electric-car-in-india/specifications"
+    },
+    "tiago": {
+      "title": "Tata Tiago.ev 2025 brochure",
+      "url": "https://ev.tatamotors.com/content/dam/tml/ev/products/tiago/year-2025/ev/promoting-vc/brochure/tigao-ev-brochure.pdf"
+    },
+    "tatarange": {
+      "title": "Tata EV battery and range reference by variant",
+      "url": "https://prod-ev.tatamotors.com/support.html"
+    },
+    "nexon": {
+      "title": "Tata Nexon.ev MR and 45 brochure, year-2024 edition",
+      "url": "https://ev.tatamotors.com/content/dam/tml/ev/products/nexon/year-2024/ev/promoting-vc/brochure/nexon-ev-mr-and-45-brochure.pdf"
+    },
+    "bmw-i5-lwb": {
+      "title": "BMW India launch release, i5 Long Wheelbase, 7 September 2026",
+      "url": "https://newsroom.bmwgroup.com/apac/en-in/the-calm-to-your-storm-the-first-ever-bmw-i5-long-wheelbase-launched-in-india"
+    },
+    "bmw-ix1-lwb": {
+      "title": "BMW India launch release, iX1 Long Wheelbase, January 2025",
+      "url": "https://press.bmwgroup.com/india/article/attachment/T0447542EN/626842"
+    },
+    "citroen-ec3x": {
+      "title": "Citroën ë-C3X India model page",
+      "url": "https://www.citroen.in/models/new-e-c3.html"
+    },
+    "hyundai-creta-ev": {
+      "title": "Hyundai CRETA Electric brochure, September 2026",
+      "url": "https://www.hyundai.com/content/dam/hyundai/in/en/data/brochure/creta-ev.pdf"
+    },
+    "hyundai-creta-ev-spec": {
+      "title": "Hyundai CRETA Electric India specification page",
+      "url": "https://www.hyundai.com/in/en/find-a-car/creta-electric/specification"
+    },
+    "hyundai-ioniq5": {
+      "title": "Hyundai IONIQ 5 India brochure, April 2026",
+      "url": "https://www.hyundai.com/content/dam/hyundai/in/en/data/brochure/ioniq-5.pdf"
+    },
+    "kia-clavis-ev": {
+      "title": "Kia Carens Clavis EV India brochure",
+      "url": "https://www.kia.com/content/dam/kia2/in/en/our-vehicles/kia-carens-clavis-ev/showroom/Kia_CarensClavisEV_Brochure_Desktop.pdf"
+    },
+    "kia-ev6": {
+      "title": "Kia EV6 India brochure, 2025",
+      "url": "https://www.kia.com/content/dam/kia2/in/en/images/buy/download-brochure/ev6/EV6_Desktop_2025.pdf"
+    },
+    "kia-ev9": {
+      "title": "Kia EV9 India brochure",
+      "url": "https://www.kia.com/content/dam/kia2/in/en/our-vehicles/showroom/ev9/Kia_EV9_Brochure_Desktop.pdf"
+    },
+    "kia-syros-ev": {
+      "title": "Kia Syros EV India brochure, 2026",
+      "url": "https://www.kia.com/content/dam/kia2/in/en/images/our-vehicles/syros_ev/brochure/Kia_Syros_EV_Brochure_Desktop2026.pdf"
+    },
+    "mahindra-be6": {
+      "title": "Mahindra BE 6 SPORTEQ brochure, version 30 October 2026",
+      "url": "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/dw29074cb2/MBE6/BE6_SPORTEQ_BROCHURE.pdf"
+    },
+    "mahindra-xev9e": {
+      "title": "Mahindra XEV 9e brochure, revision R1, 28 April 2026",
+      "url": "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/dweb0d1969/MXV9/XEV9e_BROCHURE_R1_20260428.pdf"
+    },
+    "mahindra-xev9s": {
+      "title": "Mahindra XEV 9S brochure",
+      "url": "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/dw597b9db1/XEV-9s/PDFs/XEV9S_BROCHURE.pdf"
+    },
+    "maruti-evitara": {
+      "title": "Maruti Suzuki e VITARA web brochure, September 2026",
+      "url": "https://www.nexaexperience.com/content/dam/msil/nexa/in/en/assets/cars/evitara/documents/e%20VITARA%20Web%20Brochure%20Sep%2726.pdf"
+    },
+    "porsche-taycan-4s": {
+      "title": "Porsche India Taycan 4S technical data, 2027",
+      "url": "https://www.porsche.com/middle-east/_india_/models/taycan/taycan-models/taycan-4s/"
+    },
+    "porsche-taycan-turbo": {
+      "title": "Porsche India Taycan Turbo technical data, 2027",
+      "url": "https://www.porsche.com/middle-east/_india_/models/taycan/taycan-models/taycan-turbo/"
+    },
+    "toyota-ebella": {
+      "title": "Toyota Urban Cruiser Ebella India model page",
+      "url": "https://www.toyotabharat.com/showroom/urbancruiser-ebella/"
+    },
+    "ampere-magnus-gmax": {
+      "title": "Ampere Magnus GMax specification leaflet",
+      "url": "https://static.ampere-electric.com/Magnus_Grand_Max_Leaflet_34fdfd41b0.pdf"
+    },
+    "simple-wave": {
+      "title": "Simple Wave product page",
+      "url": "https://www.simpleenergy.in/product/simplewave"
+    },
+    "river-indie": {
+      "title": "River Indie specifications",
+      "url": "https://www.rideriver.com/indie/specs"
+    },
+    "bajaj-chetak-c3502": {
+      "title": "Bajaj Chetak C3502 model page",
+      "url": "https://www.chetak.com/series-35/chetak-c3502"
+    },
+    "revolt-rv400-brz": {
+      "title": "Revolt RV400 BRZ model page",
+      "url": "https://www.revoltmotors.com/rv400-brz"
+    },
+    "honda-activa-e": {
+      "title": "Honda Activa e: India model page",
+      "url": "https://www.honda2wheelersindia.com/e2w/products/activa-e"
+    },
+    "bajaj-chetak-c3503": {
+      "title": "Bajaj Chetak C3503 model page",
+      "url": "https://www.chetak.com/series-35/chetak-c3503"
+    },
+    "bajaj-chetak-c2501": {
+      "title": "Bajaj Chetak C2501 model page",
+      "url": "https://www.chetak.com/series-25/chetak-c2501"
+    },
+    "tvs-orbiter": {
+      "title": "TVS Orbiter India model page",
+      "url": "https://www.tvsmotor.com/electric-scooters/tvs-orbiter"
+    },
+    "ola-s1-x": {
+      "title": "Ola S1 X and S1 X+ brochure",
+      "url": "https://cdn.olaelectric.com/sites/evdp/brochure/S1_X_Brochure.pdf"
+    },
+    "ampere-magnus-neo": {
+      "title": "Ampere Magnus Neo model page",
+      "url": "https://ampere-electric.com/magnus-neo"
+    },
+    "bajaj-chetak-c3001": {
+      "title": "Bajaj Chetak C3001 model page",
+      "url": "https://www.chetak.com/series-30/chetak-c3001"
+    },
+    "revolt-rv1": {
+      "title": "Revolt RV1 model page",
+      "url": "https://www.revoltmotors.com/rv1"
+    },
+    "simple-one": {
+      "title": "Simple One and Simple Ultra product page",
+      "url": "https://www.simpleenergy.in/product/simpleone"
+    },
+    "ola-s1-pro": {
+      "title": "Ola S1 Pro and S1 Pro+ brochure",
+      "url": "https://cdn.olaelectric.com/sites/evdp/brochure/S1_Pro_Brochure.pdf"
+    },
+    "ampere-nexus": {
+      "title": "Ampere Nexus EX specification leaflet",
+      "url": "https://static.ampere-electric.com/Nexus_EX_Leaflet_1_c3f28093c6.pdf"
+    },
+    "revolt-rv-blazex": {
+      "title": "Revolt RV BlazeX model page",
+      "url": "https://www.revoltmotors.com/rv-blazex"
+    },
+    "ultraviolette-f77": {
+      "title": "Ultraviolette F77 Mach 2 model page",
+      "url": "https://www.ultraviolette.com/f77?model=Mach%202"
+    },
+    "tvs-iqube": {
+      "title": "TVS iQube India model page",
+      "url": "https://www.tvsmotor.com/electric-scooters/tvs-iqube"
+    },
+    "ampere-reo-vyb": {
+      "title": "Ampere Reo VYB model page",
+      "url": "https://ampere-electric.com/reo-vyb"
+    },
+    "honda-qc1": {
+      "title": "Honda QC1 India model page",
+      "url": "https://www.honda2wheelersindia.com/e2w/products/qc1"
+    },
+    "bajaj-chetak-c3501": {
+      "title": "Bajaj Chetak C3501 model page",
+      "url": "https://www.chetak.com/series-35/chetak-c3501"
+    },
+    "revolt-rv1plus": {
+      "title": "Revolt RV1+ model page",
+      "url": "https://www.revoltmotors.com/rv1plus"
+    },
+    "ola-roadster-x": {
+      "title": "Ola Roadster X and X+ brochure, prices as of January 2026",
+      "url": "https://cdn.olaelectric.com/sites/evdp/pages/bike/Motorcycle_Brochure.pdf"
+    },
+    "revolt-rv400": {
+      "title": "Revolt RV400 model page",
+      "url": "https://www.revoltmotors.com/rv400"
+    }
   },
   "vehicles": [
-    {"id":"ather-450s-29-current","vehicle_class":"2W","brand":"Ather","model":"450S","variant":"2.9 kWh, current India specification","battery_kwh":2.9,"capacity_basis":"Installed capacity","published_range_km":122,"range_basis":"IDC, manufacturer published","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["ather450","leccs"],"notes":"Confirm manufacture-year specification. Home charger output is not a verified vehicle maximum DC input."},
-    {"id":"ather-450s-35-current","vehicle_class":"2W","brand":"Ather","model":"450S","variant":"3.5 kWh, current India specification","battery_kwh":3.5,"capacity_basis":"Installed capacity","published_range_km":161,"range_basis":"IDC, manufacturer published","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["ather450","leccs"],"notes":"Current page lists 3.5 kWh. Earlier 3.7 kWh editions are different and must be entered manually."},
-    {"id":"ather-450x-29-current","vehicle_class":"2W","brand":"Ather","model":"450X","variant":"2.9 kWh, current India specification","battery_kwh":2.9,"capacity_basis":"Installed capacity","published_range_km":126,"range_basis":"IDC, manufacturer published","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["ather450","leccs"],"notes":"Confirm manufacture year. Ather Grid access does not guarantee access to every station using LECCS."},
-    {"id":"ather-450x-35-current","vehicle_class":"2W","brand":"Ather","model":"450X","variant":"3.5 kWh, current India specification","battery_kwh":3.5,"capacity_basis":"Installed capacity","published_range_km":161,"range_basis":"IDC, manufacturer published","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["ather450","leccs"],"notes":"Earlier 3.7 kWh editions are not interchangeable with this entry. Verify the vehicle manual."},
-    {"id":"ather-apex-35-current","vehicle_class":"2W","brand":"Ather","model":"450 Apex","variant":"3.5 kWh, current India specification","battery_kwh":3.5,"capacity_basis":"Installed capacity","published_range_km":165,"range_basis":"IDC, manufacturer published","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["ather450","leccs"],"notes":"Charging power limit is not stated in kW by this source, so it is left unknown."},
-    {"id":"vida-vx2-go-22","vehicle_class":"2W","brand":"Hero VIDA","model":"VX2","variant":"Go 2.2 kWh, specification sheet edition","battery_kwh":2.2,"capacity_basis":"Manufacturer stated battery capacity","published_range_km":92,"range_basis":"IDC internal testing, not a real-world guarantee","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["vida","leccs"],"notes":"Removable single pack. Manufacturer quotes 580 W home charger and 62 min fast charging 0-80%. These are not vehicle maximum input ratings."},
-    {"id":"vida-vx2-plus-34","vehicle_class":"2W","brand":"Hero VIDA","model":"VX2","variant":"Plus 3.4 kWh, specification sheet edition","battery_kwh":3.4,"capacity_basis":"Manufacturer stated battery capacity","published_range_km":142,"range_basis":"IDC internal testing, not a real-world guarantee","connectors":["LECCS"],"max_ac_kw":null,"source_ids":["vida","leccs"],"notes":"Two removable packs. Confirm model-year and charging-network access. Power input limits remain unknown."},
-    {"id":"mg-comet-33","vehicle_class":"4W","brand":"MG","model":"Comet EV","variant":"17.3 kWh, 3.3 kW AC charging","battery_kwh":17.3,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":230,"range_basis":"Manufacturer certified-range claim","connectors":["Type 2"],"max_ac_kw":3.3,"source_ids":["comet"],"notes":"AC only in this catalogue. Select the 7.4 kW entry only if your exact variant supports it."},
-    {"id":"mg-comet-74","vehicle_class":"4W","brand":"MG","model":"Comet EV","variant":"17.3 kWh, 7.4 kW AC charging","battery_kwh":17.3,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":230,"range_basis":"Manufacturer certified-range claim","connectors":["Type 2"],"max_ac_kw":7.4,"source_ids":["comet"],"notes":"Requires the faster AC charging variant. The 7.4 kW option does not apply to every Comet year or trim."},
-    {"id":"tata-tiago-mr-2025","vehicle_class":"4W","brand":"Tata","model":"Tiago.ev","variant":"MR 19.2 kWh, 2025 brochure","battery_kwh":19.2,"capacity_basis":"Manufacturer stated battery pack, usable not specified","published_range_km":221,"range_basis":"MIDC P1+P2, reference for this edition","connectors":["Type 2","CCS2"],"max_ac_kw":7.2,"source_ids":["tiago","tatarange"],"notes":"Confirm the charging equipment for your trim. Newer next-generation Tiago editions have different range claims. DC test-station output is not a vehicle maximum input."},
-    {"id":"tata-tiago-lr-2025","vehicle_class":"4W","brand":"Tata","model":"Tiago.ev","variant":"LR 24 kWh, 2025 brochure","battery_kwh":24,"capacity_basis":"Manufacturer stated battery pack, usable not specified","published_range_km":275,"range_basis":"MIDC P1+P2, reference for this edition","connectors":["Type 2","CCS2"],"max_ac_kw":7.2,"source_ids":["tiago","tatarange"],"notes":"Confirm year and trim. Certified range is not used as your current driving range. Maximum DC input is not verified by these sources."},
-    {"id":"tata-nexon-mr-30","vehicle_class":"4W","brand":"Tata","model":"Nexon.ev","variant":"MR 30 kWh, year-2024 brochure edition","battery_kwh":30,"capacity_basis":"Manufacturer stated battery pack, usable not specified","published_range_km":275,"range_basis":"MIDC P1+P2","connectors":["Type 2","CCS2"],"max_ac_kw":7.2,"source_ids":["nexon"],"notes":"Manufacturer quotes 56 min 10-80% at a 50 kW station. That station rating is not recorded as a verified vehicle DC maximum."},
-    {"id":"tata-nexon-45","vehicle_class":"4W","brand":"Tata","model":"Nexon.ev","variant":"45 kWh, year-2024 brochure edition","battery_kwh":45,"capacity_basis":"Manufacturer stated battery pack, usable not specified","published_range_km":489,"range_basis":"MIDC P1+P2","connectors":["Type 2","CCS2"],"max_ac_kw":7.2,"source_ids":["nexon"],"notes":"Other Nexon brochures list different gross capacities. This entry uses the linked MR/45 edition. A 60 kW test charger is not a verified vehicle maximum DC input."},
-    {"id":"mahindra-be6-sporteq-59","vehicle_class":"4W","brand":"Mahindra","model":"BE 6 SPORTEQ","variant":"59 kWh, October 2026 brochure","battery_kwh":59,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":573,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["mahindra-be6"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input. Earlier BE 6 / BE 6e brochures list different ranges for the same pack sizes."},
-    {"id":"mahindra-be6-sporteq-70","vehicle_class":"4W","brand":"Mahindra","model":"BE 6 SPORTEQ","variant":"70 kWh, October 2026 brochure","battery_kwh":70,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":652,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["mahindra-be6"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input. Earlier BE 6 / BE 6e brochures list different ranges for the same pack sizes."},
-    {"id":"mahindra-be6-sporteq-79","vehicle_class":"4W","brand":"Mahindra","model":"BE 6 SPORTEQ","variant":"79 kWh, October 2026 brochure","battery_kwh":79,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":708,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["mahindra-be6"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input. Earlier BE 6 / BE 6e brochures list different ranges for the same pack sizes."},
-    {"id":"mahindra-xev9e-59","vehicle_class":"4W","brand":"Mahindra","model":"XEV 9e","variant":"59 kWh, April 2026 brochure","battery_kwh":59,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":522,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["mahindra-xev9e"],"notes":"Brochure names CCS2. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"mahindra-xev9e-79","vehicle_class":"4W","brand":"Mahindra","model":"XEV 9e","variant":"79 kWh, April 2026 brochure","battery_kwh":79,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":656,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["mahindra-xev9e"],"notes":"Brochure names CCS2. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"mahindra-xev9s-59","vehicle_class":"4W","brand":"Mahindra","model":"XEV 9S","variant":"59 kWh, current brochure","battery_kwh":59,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":521,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["mahindra-xev9s"],"notes":"Brochure names CCS2; brochure date not printed. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"mahindra-xev9s-70","vehicle_class":"4W","brand":"Mahindra","model":"XEV 9S","variant":"70 kWh, current brochure","battery_kwh":70,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":600,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["mahindra-xev9s"],"notes":"Brochure names CCS2; brochure date not printed. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"mahindra-xev9s-79","vehicle_class":"4W","brand":"Mahindra","model":"XEV 9S","variant":"79 kWh, current brochure","battery_kwh":79,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":679,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["mahindra-xev9s"],"notes":"Brochure names CCS2; brochure date not printed. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"hyundai-creta-electric-42","vehicle_class":"4W","brand":"Hyundai","model":"CRETA Electric","variant":"42 kWh, September 2026 brochure","battery_kwh":42,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":420,"range_basis":"MIDC P1+P2, ARAI AIS 040 (Rev.1), manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["hyundai-creta-ev","hyundai-creta-ev-spec"],"notes":"Charging standard CCS2. AC times are quoted from a 7.4 kW charger, which is not an on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"hyundai-creta-electric-514","vehicle_class":"4W","brand":"Hyundai","model":"CRETA Electric","variant":"Long Range 51.4 kWh, September 2026 brochure","battery_kwh":51.4,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":510,"range_basis":"MIDC P1+P2, ARAI AIS 040 (Rev.1), manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["hyundai-creta-ev","hyundai-creta-ev-spec"],"notes":"Charging standard CCS2. AC times are quoted from a 7.4 kW charger, which is not an on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"hyundai-ioniq5-84","vehicle_class":"4W","brand":"Hyundai","model":"IONIQ 5","variant":"84 kWh, April 2026 brochure","battery_kwh":84,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":null,"range_basis":"No certified range published in the linked India brochure","connectors":[],"max_ac_kw":null,"source_ids":["hyundai-ioniq5"],"notes":"The India brochure does not publish a certified range or the inlet standard. AC time is quoted from an 11 kW charger, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"kia-ev6-84","vehicle_class":"4W","brand":"Kia","model":"EV6","variant":"84 kWh, 2025 brochure","battery_kwh":84,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":663,"range_basis":"ARAI MIDC full cycle, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["kia-ev6"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. No AC on-board charger rating is given. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"kia-ev9-998","vehicle_class":"4W","brand":"Kia","model":"EV9","variant":"99.8 kWh, current brochure","battery_kwh":99.8,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":561,"range_basis":"ARAI MIDC full cycle, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["kia-ev9"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. No AC on-board charger rating is given. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"kia-carens-clavis-ev-42","vehicle_class":"4W","brand":"Kia","model":"Carens Clavis EV","variant":"42 kWh, current brochure","battery_kwh":42,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":404,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["kia-clavis-ev"],"notes":"Charging standard CCS2. AC times are quoted from wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"kia-carens-clavis-ev-514","vehicle_class":"4W","brand":"Kia","model":"Carens Clavis EV","variant":"Extended Range 51.4 kWh, current brochure","battery_kwh":51.4,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":490,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["kia-clavis-ev"],"notes":"Charging standard CCS2. AC times are quoted from wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"kia-syros-ev-42","vehicle_class":"4W","brand":"Kia","model":"Syros EV","variant":"42 kWh, 2026 brochure","battery_kwh":42,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":443,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["kia-syros-ev"],"notes":"Charging standard CCS2. AC times are quoted from 7.4 and 11 kW wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"kia-syros-ev-514","vehicle_class":"4W","brand":"Kia","model":"Syros EV","variant":"Extended Range 51.4 kWh, 2026 brochure","battery_kwh":51.4,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":526,"range_basis":"MIDC P1+P2, ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["kia-syros-ev"],"notes":"Charging standard CCS2. AC times are quoted from 7.4 and 11 kW wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"maruti-e-vitara-49","vehicle_class":"4W","brand":"Maruti Suzuki","model":"e VITARA","variant":"Delta 49 kWh, September 2026 brochure","battery_kwh":49,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":440,"range_basis":"Certified under CMVR Rule 124, test cycle not named, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["maruti-evitara"],"notes":"Brochure lists a Type 2 AC inlet and a CCS2 DC inlet. AC times are quoted from a 7.4 kW single-phase charger, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"maruti-e-vitara-61","vehicle_class":"4W","brand":"Maruti Suzuki","model":"e VITARA","variant":"Zeta/Alpha 61 kWh, September 2026 brochure","battery_kwh":61,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":543,"range_basis":"Certified under CMVR Rule 124, test cycle not named, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["maruti-evitara"],"notes":"Brochure lists a Type 2 AC inlet and a CCS2 DC inlet. AC times are quoted from a 7.4 kW single-phase charger, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"citroen-e-c3x","vehicle_class":"4W","brand":"Citroën","model":"ë-C3X","variant":"Current India model page","battery_kwh":null,"capacity_basis":"Not stated in the linked manufacturer page; no battery estimate inferred","published_range_km":330,"range_basis":"ARAI certified, stated as 'up to', manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["citroen-ec3x"],"notes":"The page body states up to 330 km; its title says 320 km. Battery capacity and the inlet standard are not stated on the page, and the linked brochure could not be opened. DC charge times quote a station's output, which is not the vehicle's maximum DC input."},
-    {"id":"toyota-urban-cruiser-ebella-e3-61","vehicle_class":"4W","brand":"Toyota","model":"Urban Cruiser Ebella","variant":"E3 61 kWh, current India model page","battery_kwh":61,"capacity_basis":"Manufacturer stated battery capacity, usable not specified","published_range_km":543,"range_basis":"ARAI certified, manufacturer published","connectors":["Type 2","CCS2"],"max_ac_kw":null,"source_ids":["toyota-ebella"],"notes":"Page lists a CCS2 fast-charge inlet and a Type 2 vehicle connector. 7.2 kW is a wall-charger compatibility figure, not an on-board charger rating. The 49 kWh edition is not listed on this page."},
-    {"id":"bmw-ix1-lwb-edrive20l","vehicle_class":"4W","brand":"BMW","model":"iX1 Long Wheelbase","variant":"eDrive20L 66.4 kWh, January 2025 launch","battery_kwh":66.4,"capacity_basis":"Gross capacity, manufacturer stated","published_range_km":531,"range_basis":"MIDC, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["bmw-ix1-lwb"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. AC and DC times quote 11 kW and 130 kW chargers, not vehicle limits."},
-    {"id":"bmw-i5-lwb-edrive35l","vehicle_class":"4W","brand":"BMW","model":"i5 Long Wheelbase","variant":"eDrive35L 81.6 kWh, September 2026 launch","battery_kwh":81.6,"capacity_basis":"Gross energy content, manufacturer stated","published_range_km":669,"range_basis":"MIDC test cycle, manufacturer published","connectors":[],"max_ac_kw":null,"source_ids":["bmw-i5-lwb"],"notes":"The source does not name the charging inlet standard, so connectors are left for you to confirm. The launch release says the car supports up to 160 kW DC; it is not prefilled because no owner's manual was checked. The 11 kW figure is the wallbox."},
-    {"id":"porsche-taycan-4s-89","vehicle_class":"4W","brand":"Porsche","model":"Taycan 4S","variant":"Performance Battery 89 kWh, 2027 India page","battery_kwh":89,"capacity_basis":"Gross battery energy content, manufacturer stated","published_range_km":null,"range_basis":"No driving range published on the linked India technical data page","connectors":["Type 2","CCS2"],"max_ac_kw":11,"source_ids":["porsche-taycan-4s"],"notes":"The India page publishes no driving range; 10-minute WLTP recharge figures are not a full range. The page names a CCS2 charge port and an on-board AC charger of up to 11 kW. DC input is not prefilled without an owner's manual."},
-    {"id":"porsche-taycan-4s-105","vehicle_class":"4W","brand":"Porsche","model":"Taycan 4S","variant":"Performance Battery Plus 105 kWh, 2027 India page","battery_kwh":105,"capacity_basis":"Gross battery energy content, manufacturer stated","published_range_km":null,"range_basis":"No driving range published on the linked India technical data page","connectors":["Type 2","CCS2"],"max_ac_kw":11,"source_ids":["porsche-taycan-4s"],"notes":"Net energy content stated as 97 kWh. The India page publishes no driving range; 10-minute WLTP recharge figures are not a full range. The page names a CCS2 charge port and an on-board AC charger of up to 11 kW. DC input is not prefilled without an owner's manual."},
-    {"id":"porsche-taycan-turbo-105","vehicle_class":"4W","brand":"Porsche","model":"Taycan Turbo","variant":"105 kWh, 2027 India page","battery_kwh":105,"capacity_basis":"Gross battery energy content, manufacturer stated","published_range_km":null,"range_basis":"No driving range published on the linked India technical data page","connectors":["Type 2","CCS2"],"max_ac_kw":11,"source_ids":["porsche-taycan-turbo"],"notes":"Net energy content stated as 97 kWh. The India page publishes no driving range; 10-minute WLTP recharge figures are not a full range. The page names a CCS2 charge port and an on-board AC charger of up to 11 kW. DC input is not prefilled without an owner's manual."}
+    {
+      "id": "ather-450s-29-current",
+      "vehicle_class": "2W",
+      "brand": "Ather",
+      "model": "450S",
+      "variant": "2.9 kWh, current India specification",
+      "battery_kwh": 2.9,
+      "capacity_basis": "Installed capacity",
+      "published_range_km": 122,
+      "range_basis": "IDC, manufacturer published",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "ather450",
+        "leccs"
+      ],
+      "notes": "Confirm manufacture-year specification. Home charger output is not a verified vehicle maximum DC input."
+    },
+    {
+      "id": "ather-450s-35-current",
+      "vehicle_class": "2W",
+      "brand": "Ather",
+      "model": "450S",
+      "variant": "3.5 kWh, current India specification",
+      "battery_kwh": 3.5,
+      "capacity_basis": "Installed capacity",
+      "published_range_km": 161,
+      "range_basis": "IDC, manufacturer published",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "ather450",
+        "leccs"
+      ],
+      "notes": "Current page lists 3.5 kWh. Earlier 3.7 kWh editions are different and must be entered manually."
+    },
+    {
+      "id": "ather-450x-29-current",
+      "vehicle_class": "2W",
+      "brand": "Ather",
+      "model": "450X",
+      "variant": "2.9 kWh, current India specification",
+      "battery_kwh": 2.9,
+      "capacity_basis": "Installed capacity",
+      "published_range_km": 126,
+      "range_basis": "IDC, manufacturer published",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "ather450",
+        "leccs"
+      ],
+      "notes": "Confirm manufacture year. Ather Grid access does not guarantee access to every station using LECCS."
+    },
+    {
+      "id": "ather-450x-35-current",
+      "vehicle_class": "2W",
+      "brand": "Ather",
+      "model": "450X",
+      "variant": "3.5 kWh, current India specification",
+      "battery_kwh": 3.5,
+      "capacity_basis": "Installed capacity",
+      "published_range_km": 161,
+      "range_basis": "IDC, manufacturer published",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "ather450",
+        "leccs"
+      ],
+      "notes": "Earlier 3.7 kWh editions are not interchangeable with this entry. Verify the vehicle manual."
+    },
+    {
+      "id": "ather-apex-35-current",
+      "vehicle_class": "2W",
+      "brand": "Ather",
+      "model": "450 Apex",
+      "variant": "3.5 kWh, current India specification",
+      "battery_kwh": 3.5,
+      "capacity_basis": "Installed capacity",
+      "published_range_km": 165,
+      "range_basis": "IDC, manufacturer published",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "ather450",
+        "leccs"
+      ],
+      "notes": "Charging power limit is not stated in kW by this source, so it is left unknown."
+    },
+    {
+      "id": "vida-vx2-go-22",
+      "vehicle_class": "2W",
+      "brand": "Hero VIDA",
+      "model": "VX2",
+      "variant": "Go 2.2 kWh, specification sheet edition",
+      "battery_kwh": 2.2,
+      "capacity_basis": "Manufacturer stated battery capacity",
+      "published_range_km": 92,
+      "range_basis": "IDC internal testing, not a real-world guarantee",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "vida",
+        "leccs"
+      ],
+      "notes": "Removable single pack. Manufacturer quotes 580 W home charger and 62 min fast charging 0-80%. These are not vehicle maximum input ratings."
+    },
+    {
+      "id": "vida-vx2-plus-34",
+      "vehicle_class": "2W",
+      "brand": "Hero VIDA",
+      "model": "VX2",
+      "variant": "Plus 3.4 kWh, specification sheet edition",
+      "battery_kwh": 3.4,
+      "capacity_basis": "Manufacturer stated battery capacity",
+      "published_range_km": 142,
+      "range_basis": "IDC internal testing, not a real-world guarantee",
+      "connectors": [
+        "LECCS"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "vida",
+        "leccs"
+      ],
+      "notes": "Two removable packs. Confirm model-year and charging-network access. Power input limits remain unknown."
+    },
+    {
+      "id": "mg-comet-33",
+      "vehicle_class": "4W",
+      "brand": "MG",
+      "model": "Comet EV",
+      "variant": "17.3 kWh, 3.3 kW AC charging",
+      "battery_kwh": 17.3,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 230,
+      "range_basis": "Manufacturer certified-range claim",
+      "connectors": [
+        "Type 2"
+      ],
+      "max_ac_kw": 3.3,
+      "source_ids": [
+        "comet"
+      ],
+      "notes": "AC only in this catalogue. Select the 7.4 kW entry only if your exact variant supports it."
+    },
+    {
+      "id": "mg-comet-74",
+      "vehicle_class": "4W",
+      "brand": "MG",
+      "model": "Comet EV",
+      "variant": "17.3 kWh, 7.4 kW AC charging",
+      "battery_kwh": 17.3,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 230,
+      "range_basis": "Manufacturer certified-range claim",
+      "connectors": [
+        "Type 2"
+      ],
+      "max_ac_kw": 7.4,
+      "source_ids": [
+        "comet"
+      ],
+      "notes": "Requires the faster AC charging variant. The 7.4 kW option does not apply to every Comet year or trim."
+    },
+    {
+      "id": "tata-tiago-mr-2025",
+      "vehicle_class": "4W",
+      "brand": "Tata",
+      "model": "Tiago.ev",
+      "variant": "MR 19.2 kWh, 2025 brochure",
+      "battery_kwh": 19.2,
+      "capacity_basis": "Manufacturer stated battery pack, usable not specified",
+      "published_range_km": 221,
+      "range_basis": "MIDC P1+P2, reference for this edition",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 7.2,
+      "source_ids": [
+        "tiago",
+        "tatarange"
+      ],
+      "notes": "Confirm the charging equipment for your trim. Newer next-generation Tiago editions have different range claims. DC test-station output is not a vehicle maximum input."
+    },
+    {
+      "id": "tata-tiago-lr-2025",
+      "vehicle_class": "4W",
+      "brand": "Tata",
+      "model": "Tiago.ev",
+      "variant": "LR 24 kWh, 2025 brochure",
+      "battery_kwh": 24,
+      "capacity_basis": "Manufacturer stated battery pack, usable not specified",
+      "published_range_km": 275,
+      "range_basis": "MIDC P1+P2, reference for this edition",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 7.2,
+      "source_ids": [
+        "tiago",
+        "tatarange"
+      ],
+      "notes": "Confirm year and trim. Certified range is not used as your current driving range. Maximum DC input is not verified by these sources."
+    },
+    {
+      "id": "tata-nexon-mr-30",
+      "vehicle_class": "4W",
+      "brand": "Tata",
+      "model": "Nexon.ev",
+      "variant": "MR 30 kWh, year-2024 brochure edition",
+      "battery_kwh": 30,
+      "capacity_basis": "Manufacturer stated battery pack, usable not specified",
+      "published_range_km": 275,
+      "range_basis": "MIDC P1+P2",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 7.2,
+      "source_ids": [
+        "nexon"
+      ],
+      "notes": "Manufacturer quotes 56 min 10-80% at a 50 kW station. That station rating is not recorded as a verified vehicle DC maximum."
+    },
+    {
+      "id": "tata-nexon-45",
+      "vehicle_class": "4W",
+      "brand": "Tata",
+      "model": "Nexon.ev",
+      "variant": "45 kWh, year-2024 brochure edition",
+      "battery_kwh": 45,
+      "capacity_basis": "Manufacturer stated battery pack, usable not specified",
+      "published_range_km": 489,
+      "range_basis": "MIDC P1+P2",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 7.2,
+      "source_ids": [
+        "nexon"
+      ],
+      "notes": "Other Nexon brochures list different gross capacities. This entry uses the linked MR/45 edition. A 60 kW test charger is not a verified vehicle maximum DC input."
+    },
+    {
+      "id": "mahindra-be6-sporteq-59",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "BE 6 SPORTEQ",
+      "variant": "59 kWh, October 2026 brochure",
+      "battery_kwh": 59,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 573,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-be6"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input. Earlier BE 6 / BE 6e brochures list different ranges for the same pack sizes."
+    },
+    {
+      "id": "mahindra-be6-sporteq-70",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "BE 6 SPORTEQ",
+      "variant": "70 kWh, October 2026 brochure",
+      "battery_kwh": 70,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 652,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-be6"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input. Earlier BE 6 / BE 6e brochures list different ranges for the same pack sizes."
+    },
+    {
+      "id": "mahindra-be6-sporteq-79",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "BE 6 SPORTEQ",
+      "variant": "79 kWh, October 2026 brochure",
+      "battery_kwh": 79,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 708,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-be6"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input. Earlier BE 6 / BE 6e brochures list different ranges for the same pack sizes."
+    },
+    {
+      "id": "mahindra-xev9e-59",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "XEV 9e",
+      "variant": "59 kWh, April 2026 brochure",
+      "battery_kwh": 59,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 522,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-xev9e"
+      ],
+      "notes": "Brochure names CCS2. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "mahindra-xev9e-79",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "XEV 9e",
+      "variant": "79 kWh, April 2026 brochure",
+      "battery_kwh": 79,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 656,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-xev9e"
+      ],
+      "notes": "Brochure names CCS2. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "mahindra-xev9s-59",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "XEV 9S",
+      "variant": "59 kWh, current brochure",
+      "battery_kwh": 59,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 521,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-xev9s"
+      ],
+      "notes": "Brochure names CCS2; brochure date not printed. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "mahindra-xev9s-70",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "XEV 9S",
+      "variant": "70 kWh, current brochure",
+      "battery_kwh": 70,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 600,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-xev9s"
+      ],
+      "notes": "Brochure names CCS2; brochure date not printed. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "mahindra-xev9s-79",
+      "vehicle_class": "4W",
+      "brand": "Mahindra",
+      "model": "XEV 9S",
+      "variant": "79 kWh, current brochure",
+      "battery_kwh": 79,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 679,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "mahindra-xev9s"
+      ],
+      "notes": "Brochure names CCS2; brochure date not printed. The source lists wall-charger options but no on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "hyundai-creta-electric-42",
+      "vehicle_class": "4W",
+      "brand": "Hyundai",
+      "model": "CRETA Electric",
+      "variant": "42 kWh, September 2026 brochure",
+      "battery_kwh": 42,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 420,
+      "range_basis": "MIDC P1+P2, ARAI AIS 040 (Rev.1), manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "hyundai-creta-ev",
+        "hyundai-creta-ev-spec"
+      ],
+      "notes": "Charging standard CCS2. AC times are quoted from a 7.4 kW charger, which is not an on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "hyundai-creta-electric-514",
+      "vehicle_class": "4W",
+      "brand": "Hyundai",
+      "model": "CRETA Electric",
+      "variant": "Long Range 51.4 kWh, September 2026 brochure",
+      "battery_kwh": 51.4,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 510,
+      "range_basis": "MIDC P1+P2, ARAI AIS 040 (Rev.1), manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "hyundai-creta-ev",
+        "hyundai-creta-ev-spec"
+      ],
+      "notes": "Charging standard CCS2. AC times are quoted from a 7.4 kW charger, which is not an on-board charger rating, so the AC limit is unknown. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "hyundai-ioniq5-84",
+      "vehicle_class": "4W",
+      "brand": "Hyundai",
+      "model": "IONIQ 5",
+      "variant": "84 kWh, April 2026 brochure",
+      "battery_kwh": 84,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": null,
+      "range_basis": "No certified range published in the linked India brochure",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "hyundai-ioniq5"
+      ],
+      "notes": "The India brochure does not publish a certified range or the inlet standard. AC time is quoted from an 11 kW charger, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "kia-ev6-84",
+      "vehicle_class": "4W",
+      "brand": "Kia",
+      "model": "EV6",
+      "variant": "84 kWh, 2025 brochure",
+      "battery_kwh": 84,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 663,
+      "range_basis": "ARAI MIDC full cycle, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "kia-ev6"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. No AC on-board charger rating is given. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "kia-ev9-998",
+      "vehicle_class": "4W",
+      "brand": "Kia",
+      "model": "EV9",
+      "variant": "99.8 kWh, current brochure",
+      "battery_kwh": 99.8,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 561,
+      "range_basis": "ARAI MIDC full cycle, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "kia-ev9"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. No AC on-board charger rating is given. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "kia-carens-clavis-ev-42",
+      "vehicle_class": "4W",
+      "brand": "Kia",
+      "model": "Carens Clavis EV",
+      "variant": "42 kWh, current brochure",
+      "battery_kwh": 42,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 404,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "kia-clavis-ev"
+      ],
+      "notes": "Charging standard CCS2. AC times are quoted from wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "kia-carens-clavis-ev-514",
+      "vehicle_class": "4W",
+      "brand": "Kia",
+      "model": "Carens Clavis EV",
+      "variant": "Extended Range 51.4 kWh, current brochure",
+      "battery_kwh": 51.4,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 490,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "kia-clavis-ev"
+      ],
+      "notes": "Charging standard CCS2. AC times are quoted from wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "kia-syros-ev-42",
+      "vehicle_class": "4W",
+      "brand": "Kia",
+      "model": "Syros EV",
+      "variant": "42 kWh, 2026 brochure",
+      "battery_kwh": 42,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 443,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "kia-syros-ev"
+      ],
+      "notes": "Charging standard CCS2. AC times are quoted from 7.4 and 11 kW wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "kia-syros-ev-514",
+      "vehicle_class": "4W",
+      "brand": "Kia",
+      "model": "Syros EV",
+      "variant": "Extended Range 51.4 kWh, 2026 brochure",
+      "battery_kwh": 51.4,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 526,
+      "range_basis": "MIDC P1+P2, ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "kia-syros-ev"
+      ],
+      "notes": "Charging standard CCS2. AC times are quoted from 7.4 and 11 kW wall chargers, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "maruti-e-vitara-49",
+      "vehicle_class": "4W",
+      "brand": "Maruti Suzuki",
+      "model": "e VITARA",
+      "variant": "Delta 49 kWh, September 2026 brochure",
+      "battery_kwh": 49,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 440,
+      "range_basis": "Certified under CMVR Rule 124, test cycle not named, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "maruti-evitara"
+      ],
+      "notes": "Brochure lists a Type 2 AC inlet and a CCS2 DC inlet. AC times are quoted from a 7.4 kW single-phase charger, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "maruti-e-vitara-61",
+      "vehicle_class": "4W",
+      "brand": "Maruti Suzuki",
+      "model": "e VITARA",
+      "variant": "Zeta/Alpha 61 kWh, September 2026 brochure",
+      "battery_kwh": 61,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 543,
+      "range_basis": "Certified under CMVR Rule 124, test cycle not named, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "maruti-evitara"
+      ],
+      "notes": "Brochure lists a Type 2 AC inlet and a CCS2 DC inlet. AC times are quoted from a 7.4 kW single-phase charger, not an on-board charger rating. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "citroen-e-c3x",
+      "vehicle_class": "4W",
+      "brand": "Citroën",
+      "model": "ë-C3X",
+      "variant": "Current India model page",
+      "battery_kwh": null,
+      "capacity_basis": "Not stated in the linked manufacturer page; no battery estimate inferred",
+      "published_range_km": 330,
+      "range_basis": "ARAI certified, stated as 'up to', manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "citroen-ec3x"
+      ],
+      "notes": "The page body states up to 330 km; its title says 320 km. Battery capacity and the inlet standard are not stated on the page, and the linked brochure could not be opened. DC charge times quote a station's output, which is not the vehicle's maximum DC input."
+    },
+    {
+      "id": "toyota-urban-cruiser-ebella-e3-61",
+      "vehicle_class": "4W",
+      "brand": "Toyota",
+      "model": "Urban Cruiser Ebella",
+      "variant": "E3 61 kWh, current India model page",
+      "battery_kwh": 61,
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "published_range_km": 543,
+      "range_basis": "ARAI certified, manufacturer published",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": null,
+      "source_ids": [
+        "toyota-ebella"
+      ],
+      "notes": "Page lists a CCS2 fast-charge inlet and a Type 2 vehicle connector. 7.2 kW is a wall-charger compatibility figure, not an on-board charger rating. The 49 kWh edition is not listed on this page."
+    },
+    {
+      "id": "bmw-ix1-lwb-edrive20l",
+      "vehicle_class": "4W",
+      "brand": "BMW",
+      "model": "iX1 Long Wheelbase",
+      "variant": "eDrive20L 66.4 kWh, January 2025 launch",
+      "battery_kwh": 66.4,
+      "capacity_basis": "Gross capacity, manufacturer stated",
+      "published_range_km": 531,
+      "range_basis": "MIDC, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "bmw-ix1-lwb"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. AC and DC times quote 11 kW and 130 kW chargers, not vehicle limits."
+    },
+    {
+      "id": "bmw-i5-lwb-edrive35l",
+      "vehicle_class": "4W",
+      "brand": "BMW",
+      "model": "i5 Long Wheelbase",
+      "variant": "eDrive35L 81.6 kWh, September 2026 launch",
+      "battery_kwh": 81.6,
+      "capacity_basis": "Gross energy content, manufacturer stated",
+      "published_range_km": 669,
+      "range_basis": "MIDC test cycle, manufacturer published",
+      "connectors": [],
+      "max_ac_kw": null,
+      "source_ids": [
+        "bmw-i5-lwb"
+      ],
+      "notes": "The source does not name the charging inlet standard, so connectors are left for you to confirm. The launch release says the car supports up to 160 kW DC; it is not prefilled because no owner's manual was checked. The 11 kW figure is the wallbox."
+    },
+    {
+      "id": "porsche-taycan-4s-89",
+      "vehicle_class": "4W",
+      "brand": "Porsche",
+      "model": "Taycan 4S",
+      "variant": "Performance Battery 89 kWh, 2027 India page",
+      "battery_kwh": 89,
+      "capacity_basis": "Gross battery energy content, manufacturer stated",
+      "published_range_km": null,
+      "range_basis": "No driving range published on the linked India technical data page",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 11,
+      "source_ids": [
+        "porsche-taycan-4s"
+      ],
+      "notes": "The India page publishes no driving range; 10-minute WLTP recharge figures are not a full range. The page names a CCS2 charge port and an on-board AC charger of up to 11 kW. DC input is not prefilled without an owner's manual."
+    },
+    {
+      "id": "porsche-taycan-4s-105",
+      "vehicle_class": "4W",
+      "brand": "Porsche",
+      "model": "Taycan 4S",
+      "variant": "Performance Battery Plus 105 kWh, 2027 India page",
+      "battery_kwh": 105,
+      "capacity_basis": "Gross battery energy content, manufacturer stated",
+      "published_range_km": null,
+      "range_basis": "No driving range published on the linked India technical data page",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 11,
+      "source_ids": [
+        "porsche-taycan-4s"
+      ],
+      "notes": "Net energy content stated as 97 kWh. The India page publishes no driving range; 10-minute WLTP recharge figures are not a full range. The page names a CCS2 charge port and an on-board AC charger of up to 11 kW. DC input is not prefilled without an owner's manual."
+    },
+    {
+      "id": "porsche-taycan-turbo-105",
+      "vehicle_class": "4W",
+      "brand": "Porsche",
+      "model": "Taycan Turbo",
+      "variant": "105 kWh, 2027 India page",
+      "battery_kwh": 105,
+      "capacity_basis": "Gross battery energy content, manufacturer stated",
+      "published_range_km": null,
+      "range_basis": "No driving range published on the linked India technical data page",
+      "connectors": [
+        "Type 2",
+        "CCS2"
+      ],
+      "max_ac_kw": 11,
+      "source_ids": [
+        "porsche-taycan-turbo"
+      ],
+      "notes": "Net energy content stated as 97 kWh. The India page publishes no driving range; 10-minute WLTP recharge figures are not a full range. The page names a CCS2 charge port and an on-board AC charger of up to 11 kW. DC input is not prefilled without an owner's manual."
+    },
+    {
+      "published_range_km": 320,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 Pro+",
+      "source_ids": [
+        "ola-s1-pro"
+      ],
+      "notes": "The 5.2 kWh pack uses Ola's 4680 Bharat Cell. The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-pro-plus-52",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 5.2,
+      "variant": "5.2 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 242,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 Pro+",
+      "source_ids": [
+        "ola-s1-pro"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-pro-plus-4",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4,
+      "variant": "4 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 242,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 Pro",
+      "source_ids": [
+        "ola-s1-pro"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-pro-4",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4,
+      "variant": "4 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 176,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 Pro",
+      "source_ids": [
+        "ola-s1-pro"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-pro-3",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3,
+      "variant": "3 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 320,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 X+",
+      "source_ids": [
+        "ola-s1-x"
+      ],
+      "notes": "The 5.2 kWh pack uses Ola's 4680 Bharat Cell. The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-x-plus-52",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 5.2,
+      "variant": "5.2 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 242,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 X+",
+      "source_ids": [
+        "ola-s1-x"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-x-plus-4",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4,
+      "variant": "4 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 242,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 X",
+      "source_ids": [
+        "ola-s1-x"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-x-4",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4,
+      "variant": "4 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 176,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 X",
+      "source_ids": [
+        "ola-s1-x"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-x-3",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3,
+      "variant": "3 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 108,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "S1 X",
+      "source_ids": [
+        "ola-s1-x"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. Charge times do not state the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-s1-x-2",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 2,
+      "variant": "2 kWh, third-generation brochure"
+    },
+    {
+      "published_range_km": 140,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "Roadster X",
+      "source_ids": [
+        "ola-roadster-x"
+      ],
+      "notes": "The brochure names an on-board charger for 5 A sockets but gives no rating, so the AC limit is unknown. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-roadster-x-25",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 2.5,
+      "variant": "2.5 kWh, January 2026 brochure"
+    },
+    {
+      "published_range_km": 196,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "Roadster X",
+      "source_ids": [
+        "ola-roadster-x"
+      ],
+      "notes": "The brochure names an on-board charger for 5 A sockets but gives no rating, so the AC limit is unknown. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-roadster-x-35",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.5,
+      "variant": "3.5 kWh, January 2026 brochure"
+    },
+    {
+      "published_range_km": 252,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "Roadster X",
+      "source_ids": [
+        "ola-roadster-x"
+      ],
+      "notes": "The brochure names an on-board charger for 5 A sockets but gives no rating, so the AC limit is unknown. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-roadster-x-45",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4.5,
+      "variant": "4.5 kWh, January 2026 brochure"
+    },
+    {
+      "published_range_km": 252,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "Roadster X+",
+      "source_ids": [
+        "ola-roadster-x"
+      ],
+      "notes": "The brochure names an on-board charger for 5 A sockets but gives no rating, so the AC limit is unknown. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-roadster-x-plus-45",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4.5,
+      "variant": "4.5 kWh, January 2026 brochure"
+    },
+    {
+      "published_range_km": 500,
+      "vehicle_class": "2W",
+      "brand": "Ola Electric",
+      "connectors": [],
+      "model": "Roadster X+",
+      "source_ids": [
+        "ola-roadster-x"
+      ],
+      "notes": "The brochure names an on-board charger for 5 A sockets but gives no rating, so the AC limit is unknown. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ola-roadster-x-plus-91",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published as 'up to'",
+      "battery_kwh": 9.1,
+      "variant": "9.1 kWh, January 2026 brochure"
+    },
+    {
+      "published_range_km": 114,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "iQube",
+      "source_ids": [
+        "tvs-iqube"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The 950 W portable charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-iqube-23",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 2.3,
+      "variant": "2.3 kWh, current model page"
+    },
+    {
+      "published_range_km": 123,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "iQube",
+      "source_ids": [
+        "tvs-iqube"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The 950 W portable charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-iqube-31",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.1,
+      "variant": "3.1 kWh, current model page"
+    },
+    {
+      "published_range_km": 145,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "iQube",
+      "source_ids": [
+        "tvs-iqube"
+      ],
+      "notes": "The MillionR Edition lists the same 3.5 kWh battery and range. The source does not name the charging inlet, so connectors are left for you to confirm. The 950 W portable charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-iqube-35",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.5,
+      "variant": "3.5 kWh, current model page"
+    },
+    {
+      "published_range_km": 175,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "iQube S",
+      "source_ids": [
+        "tvs-iqube"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The 950 W portable charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-iqube-s-47",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4.7,
+      "variant": "4.7 kWh, current model page"
+    },
+    {
+      "published_range_km": 212,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "iQube ST",
+      "source_ids": [
+        "tvs-iqube"
+      ],
+      "notes": "The Android Auto edition lists the same battery and range. The source does not name the charging inlet, so connectors are left for you to confirm. The 950 W portable charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-iqube-st-53",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 5.3,
+      "variant": "5.3 kWh, current model page"
+    },
+    {
+      "published_range_km": 92,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "Orbiter",
+      "source_ids": [
+        "tvs-orbiter"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The included 650 W and add-on 950 W chargers are not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-orbiter-v1-18",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 1.8,
+      "variant": "V1 1.8 kWh, 2025 model page"
+    },
+    {
+      "published_range_km": 158,
+      "vehicle_class": "2W",
+      "brand": "TVS",
+      "connectors": [],
+      "model": "Orbiter",
+      "source_ids": [
+        "tvs-orbiter"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The included 650 W and add-on 950 W chargers are not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "tvs-orbiter-v2-31",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.1,
+      "variant": "V2 3.1 kWh, 2025 model page"
+    },
+    {
+      "published_range_km": 113,
+      "vehicle_class": "2W",
+      "brand": "Bajaj",
+      "connectors": [],
+      "model": "Chetak",
+      "source_ids": [
+        "bajaj-chetak-c2501"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "bajaj-chetak-c2501",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 2.5,
+      "variant": "C2501 2.5 kWh, current model page"
+    },
+    {
+      "published_range_km": 127,
+      "vehicle_class": "2W",
+      "brand": "Bajaj",
+      "connectors": [],
+      "model": "Chetak",
+      "source_ids": [
+        "bajaj-chetak-c3001"
+      ],
+      "notes": "The page header shows 131 km while its FAQ states a 127 km IDC range; the IDC figure is recorded. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "bajaj-chetak-c3001",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.0,
+      "variant": "C3001 3.0 kWh, current model page"
+    },
+    {
+      "published_range_km": 153,
+      "vehicle_class": "2W",
+      "brand": "Bajaj",
+      "connectors": [],
+      "model": "Chetak",
+      "source_ids": [
+        "bajaj-chetak-c3501"
+      ],
+      "notes": "The FAQ also mentions up to 95 km without a test basis; the IDC figure is recorded. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "bajaj-chetak-c3501",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.5,
+      "variant": "C3501 3.5 kWh, current model page"
+    },
+    {
+      "published_range_km": 153,
+      "vehicle_class": "2W",
+      "brand": "Bajaj",
+      "connectors": [],
+      "model": "Chetak",
+      "source_ids": [
+        "bajaj-chetak-c3502"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "bajaj-chetak-c3502",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.5,
+      "variant": "C3502 3.5 kWh, current model page"
+    },
+    {
+      "published_range_km": 151,
+      "vehicle_class": "2W",
+      "brand": "Bajaj",
+      "connectors": [],
+      "model": "Chetak",
+      "source_ids": [
+        "bajaj-chetak-c3503"
+      ],
+      "notes": "The FAQ also mentions up to 95 km without a test basis; the IDC figure is recorded. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "bajaj-chetak-c3503",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.5,
+      "variant": "C3503 3.5 kWh, current model page"
+    },
+    {
+      "published_range_km": 80,
+      "vehicle_class": "2W",
+      "brand": "Honda",
+      "connectors": [],
+      "model": "QC1",
+      "source_ids": [
+        "honda-qc1"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The 330 W off-board charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "honda-qc1-15",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 1.5,
+      "variant": "1.5 kWh fixed battery, current model page"
+    },
+    {
+      "published_range_km": 102,
+      "vehicle_class": "2W",
+      "brand": "Honda",
+      "connectors": [],
+      "model": "Activa e:",
+      "source_ids": [
+        "honda-activa-e"
+      ],
+      "notes": "The page describes swapping both packs at Honda e: Swap stations, not plug-in charging. Capacity is the two stated 1.5 kWh packs together. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "honda-activa-e-2x15",
+      "capacity_basis": "Manufacturer stated as two 1.5 kWh swappable packs, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.0,
+      "variant": "Two 1.5 kWh swappable packs, current model page"
+    },
+    {
+      "published_range_km": 142,
+      "vehicle_class": "2W",
+      "brand": "Ampere",
+      "connectors": [],
+      "model": "Magnus GMax",
+      "source_ids": [
+        "ampere-magnus-gmax"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The leaflet lists a 450 W off-board charger and an optional fast charger without a vehicle input rating. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ampere-magnus-gmax-3",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.0,
+      "variant": "3.0 kWh LFP, current leaflet"
+    },
+    {
+      "published_range_km": 125,
+      "vehicle_class": "2W",
+      "brand": "Ampere",
+      "connectors": [],
+      "model": "Magnus Neo",
+      "source_ids": [
+        "ampere-magnus-neo"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ampere-magnus-neo-23",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 2.3,
+      "variant": "2.3 kWh LFP, current model page"
+    },
+    {
+      "published_range_km": 136,
+      "vehicle_class": "2W",
+      "brand": "Ampere",
+      "connectors": [],
+      "model": "Nexus",
+      "source_ids": [
+        "ampere-nexus"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. The 750 W off-board charger is not the vehicle's AC input limit. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ampere-nexus-3",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.0,
+      "variant": "EX 3 kWh LFP, current leaflet"
+    },
+    {
+      "published_range_km": 80,
+      "vehicle_class": "2W",
+      "brand": "Ampere",
+      "connectors": [],
+      "model": "Reo VYB",
+      "source_ids": [
+        "ampere-reo-vyb"
+      ],
+      "notes": "Low-speed scooter with a 25 km/h top speed. The page gives a real-world range, not IDC. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ampere-reo-vyb-144",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "Manufacturer stated real-world range, test cycle not named",
+      "battery_kwh": 1.44,
+      "variant": "1.44 kWh LFP, current model page"
+    },
+    {
+      "published_range_km": 265,
+      "vehicle_class": "2W",
+      "brand": "Simple Energy",
+      "connectors": [],
+      "model": "Simple One",
+      "source_ids": [
+        "simple-one"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "simple-one-5",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, stated as 'up to'",
+      "battery_kwh": 5.0,
+      "variant": "5.0 kWh, current product page"
+    },
+    {
+      "published_range_km": 400,
+      "vehicle_class": "2W",
+      "brand": "Simple Energy",
+      "connectors": [],
+      "model": "Simple Ultra",
+      "source_ids": [
+        "simple-one"
+      ],
+      "notes": "The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "simple-ultra-65",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, stated as 'up to'",
+      "battery_kwh": 6.5,
+      "variant": "6.5 kWh dual battery, current product page"
+    },
+    {
+      "published_range_km": 243,
+      "vehicle_class": "2W",
+      "brand": "Simple Energy",
+      "connectors": [],
+      "model": "Simple Wave",
+      "source_ids": [
+        "simple-wave"
+      ],
+      "notes": "The page does not state battery capacity. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "simple-wave-plus",
+      "capacity_basis": "Not stated on the cited current manufacturer product page.",
+      "range_basis": "Stated as 'range up to'; the page labels its headline figure IDC",
+      "battery_kwh": null,
+      "variant": "Wave+, current product page"
+    },
+    {
+      "published_range_km": 171,
+      "vehicle_class": "2W",
+      "brand": "Simple Energy",
+      "connectors": [],
+      "model": "Simple Wave",
+      "source_ids": [
+        "simple-wave"
+      ],
+      "notes": "The page does not state battery capacity. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "simple-wave",
+      "capacity_basis": "Not stated on the cited current manufacturer product page.",
+      "range_basis": "Stated as 'range up to'; the page labels its headline figure IDC",
+      "battery_kwh": null,
+      "variant": "Wave, current product page"
+    },
+    {
+      "published_range_km": 132,
+      "vehicle_class": "2W",
+      "brand": "Simple Energy",
+      "connectors": [],
+      "model": "Simple Wave",
+      "source_ids": [
+        "simple-wave"
+      ],
+      "notes": "The page does not state battery capacity. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "simple-wave-s",
+      "capacity_basis": "Not stated on the cited current manufacturer product page.",
+      "range_basis": "Stated as 'range up to'; the page labels its headline figure IDC",
+      "battery_kwh": null,
+      "variant": "Wave S, current product page"
+    },
+    {
+      "published_range_km": 160,
+      "vehicle_class": "2W",
+      "brand": "River",
+      "connectors": [],
+      "model": "Indie",
+      "source_ids": [
+        "river-indie"
+      ],
+      "notes": "Fast charging is listed as supported without a rating or inlet standard. The 750 W and 480 W charger options are not the vehicle's AC input limit. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "river-indie-4",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 4.0,
+      "variant": "4 kWh, current specifications"
+    },
+    {
+      "published_range_km": 323,
+      "vehicle_class": "2W",
+      "brand": "Ultraviolette",
+      "connectors": [],
+      "model": "F77 Mach 2",
+      "source_ids": [
+        "ultraviolette-f77"
+      ],
+      "notes": "The page states only the 10.3 kWh pack; other editions need their own entry. The 1.3 kW and 3.0 kW portable chargers and the Supernova DC network are not vehicle input limits. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "ultraviolette-f77-mach2-103",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, stated by the manufacturer as an estimate",
+      "battery_kwh": 10.3,
+      "variant": "10.3 kWh, current model page"
+    },
+    {
+      "published_range_km": 100,
+      "vehicle_class": "2W",
+      "brand": "Revolt",
+      "connectors": [],
+      "model": "RV1",
+      "source_ids": [
+        "revolt-rv1"
+      ],
+      "notes": "The battery is portable and charges from a standard socket with the supplied charger. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "revolt-rv1-22",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 2.2,
+      "variant": "2.2 kWh, current model page"
+    },
+    {
+      "published_range_km": 160,
+      "vehicle_class": "2W",
+      "brand": "Revolt",
+      "connectors": [],
+      "model": "RV1+",
+      "source_ids": [
+        "revolt-rv1plus"
+      ],
+      "notes": "The battery is portable and charges from a standard socket with the supplied charger. The page quotes 0-80% fast charging in 80 minutes without a charger or inlet rating. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "revolt-rv1-plus-324",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.24,
+      "variant": "3.24 kWh, current model page"
+    },
+    {
+      "published_range_km": 150,
+      "vehicle_class": "2W",
+      "brand": "Revolt",
+      "connectors": [],
+      "model": "RV400",
+      "source_ids": [
+        "revolt-rv400"
+      ],
+      "notes": "The battery is portable and charges from a standard socket with the supplied charger. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "revolt-rv400-324",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.24,
+      "variant": "3.24 kWh, current model page"
+    },
+    {
+      "published_range_km": 150,
+      "vehicle_class": "2W",
+      "brand": "Revolt",
+      "connectors": [],
+      "model": "RV400 BRZ",
+      "source_ids": [
+        "revolt-rv400-brz"
+      ],
+      "notes": "The battery is portable and charges from a standard socket with the supplied charger. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "revolt-rv400-brz-324",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.24,
+      "variant": "3.24 kWh, current model page"
+    },
+    {
+      "published_range_km": 150,
+      "vehicle_class": "2W",
+      "brand": "Revolt",
+      "connectors": [],
+      "model": "RV BlazeX",
+      "source_ids": [
+        "revolt-rv-blazex"
+      ],
+      "notes": "The FAQ also mentions 167 km per charge; the figure labelled IDC is recorded. The battery is portable and charges from a standard socket with the supplied charger. The source does not name the charging inlet, so connectors are left for you to confirm. No DC input limit is stated.",
+      "max_ac_kw": null,
+      "id": "revolt-rv-blazex-324",
+      "capacity_basis": "Manufacturer stated battery capacity, usable not specified",
+      "range_basis": "IDC, manufacturer published",
+      "battery_kwh": 3.24,
+      "variant": "3.24 kWh, current model page"
+    }
   ]
 }
