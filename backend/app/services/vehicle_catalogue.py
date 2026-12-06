@@ -21,13 +21,12 @@ class CatalogueVehicle(BaseModel):
     brand: str
     model: str
     variant: str
-    battery_kwh: float = Field(gt=0)
+    battery_kwh: float | None = Field(gt=0)
     capacity_basis: str
-    published_range_km: float = Field(gt=0)
+    published_range_km: float | None = Field(gt=0)
     range_basis: str
     connectors: list[Connector]
-    max_ac_kw: float | None = None
-    max_dc_kw: float | None = None
+    max_ac_kw: float | None
     source_ids: list[str]
     notes: str
 

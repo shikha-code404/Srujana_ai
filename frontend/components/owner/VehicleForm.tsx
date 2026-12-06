@@ -26,11 +26,28 @@ export default function VehicleForm({
   const [brand, setBrand] = useState(vehicle?.brand ?? "");
   const [model, setModel] = useState(vehicle?.model ?? "");
   const [ports, setPorts] = useState<string[]>(vehicle?.connectors ?? []);
+  const [search, setSearch] = useState("");
   const catalogue = useAsync("vehicle-catalogue", () =>
     unwrap(api.GET("/api/v1/auth/vehicle-catalogue")),
   );
   const [preset, setPreset] = useState(vehicle?.catalogue_id ?? "");
   const selected = catalogue.data?.vehicles.find((v) => v.id === preset);
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const matchingVehicles =
+    catalogue.data?.vehicles.filter(
+      (entry) =>
+        entry.vehicle_class === vehicleClass &&
+        `${entry.brand} ${entry.model} ${entry.variant}`.toLocaleLowerCase().includes(searchTerm),
+    ) ?? [];
+  const brands = [...new Set(matchingVehicles.map((entry) => entry.brand))].sort();
+  const models = [
+    ...new Set(
+      matchingVehicles.filter((entry) => entry.brand === brand).map((entry) => entry.model),
+    ),
+  ].sort();
+  const editions = matchingVehicles.filter(
+    (entry) => entry.brand === brand && entry.model === model,
+  );
   const [variant, setVariant] = useState(vehicle?.variant ?? "");
   const [battery, setBattery] = useState(String(vehicle?.battery_kwh ?? ""));
   const [acLimit, setAcLimit] = useState(String(vehicle?.max_ac_kw ?? ""));
@@ -134,6 +151,9 @@ export default function VehicleForm({
               setVehicleClass(e.target.value as "2W" | "4W");
               setPorts([]);
               setPreset("");
+              setBrand("");
+              setModel("");
+              setVariant("");
             }}
           >
             <option value="4W">Four-wheeler</option>
@@ -141,34 +161,92 @@ export default function VehicleForm({
           </NativeSelect>
         </label>
         <label>
-          Manufacturer, model and battery variant
+          Search catalogue
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search brand, model or edition"
+            autoComplete="off"
+          />
+        </label>
+        <label>
+          Manufacturer
+          <NativeSelect
+            className="w-full"
+            value={brand}
+            onChange={(e) => {
+              setBrand(e.target.value);
+              setModel("");
+              setPreset("");
+              setVariant("");
+            }}
+          >
+            <option value="">Select a manufacturer</option>
+            {brands.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            {brand && !brands.includes(brand) && <option value={brand}>{brand}</option>}
+          </NativeSelect>
+        </label>
+        <label>
+          Model
+          <NativeSelect
+            className="w-full"
+            value={model}
+            disabled={!brand}
+            onChange={(e) => {
+              setModel(e.target.value);
+              setPreset("");
+              setVariant("");
+            }}
+          >
+            <option value="">Select a model</option>
+            {models.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            {model && !models.includes(model) && <option value={model}>{model}</option>}
+          </NativeSelect>
+        </label>
+        <label>
+          Battery / charging edition
           <NativeSelect
             className="w-full"
             value={preset}
+            disabled={!model}
             onChange={(e) => {
-              setPreset(e.target.value);
-              const selected = catalogue.data?.vehicles.find((p) => p.id === e.target.value);
-              if (selected) {
-                setBrand(selected.brand);
-                setModel(selected.model);
-                setPorts(selected.connectors);
-                setVariant(selected.variant);
-                setBattery(String(selected.battery_kwh));
-                setAcLimit(String(selected.max_ac_kw ?? ""));
-                setDcLimit(String(selected.max_dc_kw ?? ""));
+              const entry = catalogue.data?.vehicles.find(
+                (vehicle) => vehicle.id === e.target.value,
+              );
+              setPreset(entry?.id ?? "");
+              if (entry) {
+                setBrand(entry.brand);
+                setModel(entry.model);
+                setPorts(entry.connectors);
+                setVariant(entry.variant);
+                setBattery(String(entry.battery_kwh ?? ""));
+                setAcLimit(String(entry.max_ac_kw ?? ""));
+                setDcLimit("");
               }
             }}
           >
             <option value="">Enter my own details</option>
-            {catalogue.data?.vehicles
-              .filter((p) => p.vehicle_class === vehicleClass)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.brand} {p.model} · {p.variant}
-                </option>
-              ))}
+            {editions.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.variant}
+              </option>
+            ))}
           </NativeSelect>
         </label>
+        {catalogue.data && matchingVehicles.length === 0 && (
+          <p className="text-sm text-muted-foreground sm:col-span-2">
+            No matching catalogue edition. You can enter your vehicle details manually below.
+          </p>
+        )}
         <label>
           Manufacturer
           <Input
@@ -227,13 +305,24 @@ export default function VehicleForm({
           aria-label="Manufacturer specification reference"
           className="space-y-2 rounded-lg border bg-muted p-4 text-sm"
         >
-          <p className="font-semibold">
-            {selected.battery_kwh} kWh · {selected.capacity_basis}
-          </p>
-          <p>
-            Published range {selected.published_range_km} km · {selected.range_basis}. Enter your
-            own current full-charge range below.
-          </p>
+          {selected.battery_kwh === null ? (
+            <p>Manufacturer battery capacity is unconfirmed; no estimate is entered.</p>
+          ) : (
+            <p className="font-semibold">
+              {selected.battery_kwh} kWh · {selected.capacity_basis}
+            </p>
+          )}
+          {selected.published_range_km === null ? (
+            <p>
+              No comparable manufacturer-published range is available. Enter your own current
+              full-charge range below.
+            </p>
+          ) : (
+            <p>
+              Published range {selected.published_range_km} km · {selected.range_basis}. Enter your
+              own current full-charge range below.
+            </p>
+          )}
           <p>{selected.notes}</p>
           <p>
             Unknown charging limits stay blank. Confirm the exact year and trim in your manual

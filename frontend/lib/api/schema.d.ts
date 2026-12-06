@@ -709,19 +709,17 @@ export interface components {
             /** Variant */
             variant: string;
             /** Battery Kwh */
-            battery_kwh: number;
+            battery_kwh: number | null;
             /** Capacity Basis */
             capacity_basis: string;
             /** Published Range Km */
-            published_range_km: number;
+            published_range_km: number | null;
             /** Range Basis */
             range_basis: string;
             /** Connectors */
             connectors: components["schemas"]["Connector"][];
             /** Max Ac Kw */
-            max_ac_kw?: number | null;
-            /** Max Dc Kw */
-            max_dc_kw?: number | null;
+            max_ac_kw: number | null;
             /** Source Ids */
             source_ids: string[];
             /** Notes */

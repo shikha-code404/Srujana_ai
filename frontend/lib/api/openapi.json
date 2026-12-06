@@ -1881,8 +1881,15 @@
             "title": "Variant"
           },
           "battery_kwh": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Battery Kwh"
           },
           "capacity_basis": {
@@ -1890,8 +1897,15 @@
             "title": "Capacity Basis"
           },
           "published_range_km": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Published Range Km"
           },
           "range_basis": {
@@ -1915,17 +1929,6 @@
               }
             ],
             "title": "Max Ac Kw"
-          },
-          "max_dc_kw": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Max Dc Kw"
           },
           "source_ids": {
             "items": {
@@ -1951,6 +1954,7 @@
           "published_range_km",
           "range_basis",
           "connectors",
+          "max_ac_kw",
           "source_ids",
           "notes"
         ],
