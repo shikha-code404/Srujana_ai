@@ -51,6 +51,27 @@
         }
       }
     },
+    "/api/v1/auth/vehicle-catalogue": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Vehicle Catalogue",
+        "operationId": "vehicle_catalogue_api_v1_auth_vehicle_catalogue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCatalogue"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -451,6 +472,56 @@
         }
       }
     },
+    "/api/v1/reservations/quote": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Quote",
+        "operationId": "quote_api_v1_reservations_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingQuote"
+                  },
+                  "type": "array",
+                  "title": "Response Quote Api V1 Reservations Quote Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/reservations": {
       "post": {
         "tags": [
@@ -670,6 +741,63 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/operator/chargers/{charger_id}/release-bay": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Release Bay",
+        "operationId": "release_bay_api_v1_operator_chargers__charger_id__release_bay_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Charger Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BayRelease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/operator/stations/{station_id}/dashboard": {
@@ -1434,6 +1562,19 @@
         ],
         "title": "AlternativeOut"
       },
+      "BayRelease": {
+        "properties": {
+          "bay_confirmed_clear": {
+            "type": "boolean",
+            "title": "Bay Confirmed Clear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bay_confirmed_clear"
+        ],
+        "title": "BayRelease"
+      },
       "BoardCharger": {
         "properties": {
           "id": {
@@ -1479,6 +1620,33 @@
             "type": "string",
             "title": "Access Notes",
             "default": ""
+          },
+          "bay_occupied_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Occupied Since"
+          },
+          "charging_finished": {
+            "type": "boolean",
+            "title": "Charging Finished",
+            "default": false
+          },
+          "bay_release_required": {
+            "type": "boolean",
+            "title": "Bay Release Required",
+            "default": false
+          },
+          "overstay_minutes": {
+            "type": "integer",
+            "title": "Overstay Minutes",
+            "default": 0
           },
           "reservations": {
             "items": {
@@ -1588,6 +1756,50 @@
         ],
         "title": "BoardSession"
       },
+      "BookingQuote": {
+        "properties": {
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "charger_code": {
+            "type": "string",
+            "title": "Charger Code"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "slot_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot Start"
+          },
+          "slot_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot End"
+          },
+          "deposit_amount": {
+            "type": "number",
+            "title": "Deposit Amount"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ChargingPlan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charger_id",
+          "charger_code",
+          "available",
+          "slot_start",
+          "slot_end",
+          "deposit_amount",
+          "plan"
+        ],
+        "title": "BookingQuote"
+      },
       "BookingResult": {
         "properties": {
           "unmet": {
@@ -1641,6 +1853,108 @@
           "unmet"
         ],
         "title": "BookingResult"
+      },
+      "CatalogueVehicle": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "vehicle_class": {
+            "type": "string",
+            "enum": [
+              "2W",
+              "4W"
+            ],
+            "title": "Vehicle Class"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "variant": {
+            "type": "string",
+            "title": "Variant"
+          },
+          "battery_kwh": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Battery Kwh"
+          },
+          "capacity_basis": {
+            "type": "string",
+            "title": "Capacity Basis"
+          },
+          "published_range_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Published Range Km"
+          },
+          "range_basis": {
+            "type": "string",
+            "title": "Range Basis"
+          },
+          "connectors": {
+            "items": {
+              "$ref": "#/components/schemas/Connector"
+            },
+            "type": "array",
+            "title": "Connectors"
+          },
+          "max_ac_kw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ac Kw"
+          },
+          "max_dc_kw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dc Kw"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_class",
+          "brand",
+          "model",
+          "variant",
+          "battery_kwh",
+          "capacity_basis",
+          "published_range_km",
+          "range_basis",
+          "connectors",
+          "source_ids",
+          "notes"
+        ],
+        "title": "CatalogueVehicle"
       },
       "ChargerCreate": {
         "properties": {
@@ -1799,6 +2113,7 @@
         "enum": [
           "available",
           "charging",
+          "occupied",
           "reserved",
           "faulty",
           "offline"
@@ -1812,6 +2127,100 @@
           "DC"
         ],
         "title": "ChargerType"
+      },
+      "ChargingPlan": {
+        "properties": {
+          "energy_kwh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kwh"
+          },
+          "current_soc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Soc"
+          },
+          "target_soc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Soc"
+          },
+          "effective_power_kw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Power Kw"
+          },
+          "charging_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charging Minutes"
+          },
+          "reserved_minutes": {
+            "type": "integer",
+            "title": "Reserved Minutes"
+          },
+          "buffer_minutes": {
+            "type": "integer",
+            "title": "Buffer Minutes",
+            "default": 0
+          },
+          "price_per_kwh": {
+            "type": "number",
+            "title": "Price Per Kwh"
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
+          },
+          "assumptions": {
+            "type": "string",
+            "title": "Assumptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reserved_minutes",
+          "price_per_kwh",
+          "assumptions"
+        ],
+        "title": "ChargingPlan"
       },
       "CheckIn": {
         "properties": {
@@ -2181,6 +2590,27 @@
         ],
         "title": "LoginRequest"
       },
+      "ManufacturerSource": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "ManufacturerSource"
+      },
       "NearbyInput": {
         "properties": {
           "places": {
@@ -2470,6 +2900,70 @@
             "type": "string",
             "format": "date-time",
             "title": "Slot Start"
+          },
+          "charger_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charger Id"
+          },
+          "energy_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kwh"
+          },
+          "current_soc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Soc"
+          },
+          "target_soc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Soc"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "multipleOf": 15.0,
+                "maximum": 480.0,
+                "minimum": 15.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
           }
         },
         "type": "object",
@@ -2537,6 +3031,56 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "charging_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChargingPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_snapshot": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Snapshot"
+          },
+          "bay_occupied": {
+            "type": "boolean",
+            "title": "Bay Occupied",
+            "default": false
+          },
+          "charging_completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charging Completed At"
+          },
+          "reminder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder"
           }
         },
         "type": "object",
@@ -3194,6 +3738,10 @@
             "type": "string",
             "title": "Name"
           },
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
           "detour_km": {
             "type": "number",
             "title": "Detour Km"
@@ -3213,6 +3761,17 @@
             ],
             "title": "Charging Minutes"
           },
+          "reserved_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Minutes"
+          },
           "predicted_wait_minutes": {
             "anyOf": [
               {
@@ -3223,6 +3782,72 @@
               }
             ],
             "title": "Predicted Wait Minutes"
+          },
+          "arrival_soc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Soc"
+          },
+          "departure_soc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Soc"
+          },
+          "energy_kwh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kwh"
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost"
+          },
+          "distance_from_previous_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance From Previous Km"
+          },
+          "arrival_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Minutes"
           },
           "availability": {
             "type": "string",
@@ -3237,6 +3862,7 @@
         "required": [
           "station_id",
           "name",
+          "charger_id",
           "detour_km",
           "price_per_kwh",
           "charging_minutes",
@@ -3380,6 +4006,59 @@
           "assumptions": {
             "type": "string",
             "title": "Assumptions"
+          },
+          "journey_feasible": {
+            "type": "boolean",
+            "title": "Journey Feasible",
+            "default": false
+          },
+          "total_journey_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Journey Minutes"
+          },
+          "destination_soc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Soc"
+          },
+          "planned_road_distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Road Distance Km"
+          },
+          "planning_message": {
+            "type": "string",
+            "title": "Planning Message",
+            "default": ""
+          },
+          "route": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Route"
           }
         },
         "type": "object",
@@ -3521,6 +4200,40 @@
         ],
         "title": "ValidationError"
       },
+      "VehicleCatalogue": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checked_on": {
+            "type": "string",
+            "title": "Checked On"
+          },
+          "sources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ManufacturerSource"
+            },
+            "type": "object",
+            "title": "Sources"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueVehicle"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "checked_on",
+          "sources",
+          "vehicles"
+        ],
+        "title": "VehicleCatalogue"
+      },
       "VehicleClass": {
         "type": "string",
         "enum": [
@@ -3533,6 +4246,18 @@
       },
       "VehicleInput": {
         "properties": {
+          "catalogue_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Id"
+          },
           "vehicle_class": {
             "type": "string",
             "enum": [
@@ -3670,6 +4395,18 @@
       },
       "VehicleOut": {
         "properties": {
+          "catalogue_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Id"
+          },
           "vehicle_class": {
             "type": "string",
             "enum": [

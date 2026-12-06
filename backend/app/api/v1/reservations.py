@@ -1,19 +1,25 @@
+from datetime import UTC, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy import select
 
 from app.api.deps import DbSession, require_role
-from app.models import User
+from app.core import clock
+from app.core.rules import rules
+from app.models import ChargingSession, Station, User
 from app.models.enums import Role
 from app.repositories import reservations as reservations_repo
 from app.schemas.booking import (
     AlternativeOut,
+    BookingQuote,
     BookingResult,
     CheckIn,
     ReservationCreate,
     ReservationOut,
 )
-from app.services import booking, events
+from app.services import availability, booking, charging, events
+from app.services.compatibility import active_vehicle, matches
 from app.services.payments import PaymentError
 
 router = APIRouter()
@@ -21,8 +27,28 @@ router = APIRouter()
 Driver = Annotated[User, Depends(require_role(Role.DRIVER))]
 
 
-def _out(row) -> ReservationOut:
+def _out(row, db) -> ReservationOut:
     reservation, charger, station, deposit_status = row
+    session = db.scalar(
+        select(ChargingSession)
+        .where(ChargingSession.charger_id == charger.id)
+        .order_by(ChargingSession.id.desc())
+        .limit(1)
+    )
+    occupied = bool(
+        charger.bay_occupied_since and session and session.reservation_id == reservation.id
+    )
+    reminder = None
+    if occupied and session.ended_at:
+        reminder = (
+            "Charging complete. Please return, unplug and move your vehicle to release the bay."
+        )
+    elif (
+        occupied
+        and session.expected_end_at
+        and session.expected_end_at - clock.now() <= timedelta(minutes=10)
+    ):
+        reminder = "Charging ends soon. Please return to the bay before your reserved time ends."
     return ReservationOut(
         id=reservation.id,
         station_id=station.id,
@@ -36,6 +62,13 @@ def _out(row) -> ReservationOut:
         deposit_status=deposit_status,
         qr_token=reservation.qr_token,
         created_at=reservation.created_at,
+        charging_plan=reservation.charging_plan or None,
+        vehicle_snapshot=reservation.vehicle_snapshot,
+        bay_occupied=occupied,
+        charging_completed_at=session.ended_at
+        if session and session.reservation_id == reservation.id
+        else None,
+        reminder=reminder,
     )
 
 
@@ -51,6 +84,52 @@ def _run(db, action):
     return result
 
 
+@router.post("/quote", response_model=list[BookingQuote])
+def quote(body: ReservationCreate, db: DbSession, user: Driver):
+    station = db.get(Station, body.station_id)
+    if station is None or not station.is_active:
+        raise HTTPException(404, "Station not found")
+    start = body.slot_start.astimezone(UTC)
+    try:
+        booking.validate_slot(start, clock.now())
+    except booking.BookingError as error:
+        raise HTTPException(error.status_code, str(error)) from error
+    vehicle = active_vehicle(db, user.id)
+    result, errors = [], []
+    target = body.model_dump(
+        include={"energy_kwh", "current_soc", "target_soc", "duration_minutes"}
+    )
+    for charger in station.chargers:
+        if (
+            charger.connector != body.connector
+            or not matches(charger, vehicle)
+            or (body.charger_id is not None and body.charger_id != charger.id)
+        ):
+            continue
+        try:
+            plan = charging.estimate(charger, vehicle, **target)
+        except ValueError as error:
+            errors.append(str(error))
+            continue
+        end = start + timedelta(minutes=plan["reserved_minutes"])
+        result.append(
+            BookingQuote(
+                charger_id=charger.id,
+                charger_code=charger.code,
+                available=availability.is_free_for_slot(db, charger, start, end),
+                slot_start=start,
+                slot_end=end,
+                deposit_amount=float(rules.deposit_amount),
+                plan=plan,
+            )
+        )
+    if not result and errors:
+        raise HTTPException(422, errors[0])
+    return sorted(
+        result, key=lambda q: (not q.available, q.plan.reserved_minutes, q.plan.price_per_kwh)
+    )
+
+
 @router.post(
     "",
     response_model=BookingResult,
@@ -63,13 +142,11 @@ def create_reservation(
     """201 with a booking, or 200 with `unmet: true` and an alternative."""
     # Free up slots whose grace period has just passed, in a transaction of its own.
     _run(db, lambda: booking.expire_overdue(db))
-    outcome = _run(
-        db, lambda: booking.create(db, user, body.station_id, body.connector, body.slot_start)
-    )
+    outcome = _run(db, lambda: booking.create(db, user, **body.model_dump()))
     if outcome.reservation is not None:
         return BookingResult(
             unmet=False,
-            reservation=_out(reservations_repo.get_row(db, outcome.reservation.id)),
+            reservation=_out(reservations_repo.get_row(db, outcome.reservation.id), db),
         )
     response.status_code = 200
     alternative = outcome.alternative
@@ -92,16 +169,16 @@ def create_reservation(
 
 @router.get("/me", response_model=list[ReservationOut])
 def my_reservations(db: DbSession, user: Driver) -> list[ReservationOut]:
-    return [_out(row) for row in reservations_repo.list_for_user(db, user.id)]
+    return [_out(row, db) for row in reservations_repo.list_for_user(db, user.id)]
 
 
 @router.post("/{reservation_id}/cancel", response_model=ReservationOut)
 def cancel(reservation_id: int, db: DbSession, user: Driver) -> ReservationOut:
     _run(db, lambda: booking.cancel(db, user, reservation_id))
-    return _out(reservations_repo.get_row(db, reservation_id))
+    return _out(reservations_repo.get_row(db, reservation_id), db)
 
 
 @router.post("/{reservation_id}/check-in", response_model=ReservationOut)
 def check_in(reservation_id: int, body: CheckIn, db: DbSession, user: Driver) -> ReservationOut:
     _run(db, lambda: booking.check_in(db, user, reservation_id, body.qr_token))
-    return _out(reservations_repo.get_row(db, reservation_id))
+    return _out(reservations_repo.get_row(db, reservation_id), db)

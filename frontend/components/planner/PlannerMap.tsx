@@ -86,6 +86,33 @@ function FitController({ fitSignal }: { fitSignal: number }) {
   return null;
 }
 
+/** Leaflet must remeasure when the map moves between mobile and desktop panels. */
+function ResizeController() {
+  const map = useMap();
+  useEffect(() => {
+    let firstVisible = true;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const element = map.getContainer();
+        if (!element.clientWidth || !element.clientHeight) return;
+        map.invalidateSize({ pan: false });
+        if (firstVisible) {
+          map.fitBounds(CORRIDOR, { padding: [24, 24], animate: false });
+          firstVisible = false;
+        }
+      });
+    });
+    observer.observe(map.getContainer());
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [map]);
+  return null;
+}
+
 function handlers(select: () => void) {
   return {
     click: select,
@@ -131,6 +158,7 @@ export default function PlannerMap(props: Props) {
           }}
         />
         <Follow lat={target?.lat} lng={target?.lng} />
+        <ResizeController />
         <FitController fitSignal={fitSignal} />
         {sites
           .filter((site) => site.boundary.length > 0)

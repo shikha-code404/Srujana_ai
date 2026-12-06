@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { CalendarCheck, Compass, Route } from "lucide-react";
 import AppShell, { type ShellNavItem } from "@/components/AppShell";
+import ChargingReminder from "@/components/owner/ChargingReminder";
 
 function pageMeta(pathname: string): { title: string; subtitle: string } {
   if (pathname.startsWith("/owner/stations/")) {
@@ -12,7 +13,7 @@ function pageMeta(pathname: string): { title: string; subtitle: string } {
     return { title: "My bookings", subtitle: "Upcoming QR passes & past activity (IST)" };
   }
   if (pathname.startsWith("/owner/trip")) {
-    return { title: "Trip planner", subtitle: "Pune → Mumbai expressway charging stops" };
+    return { title: "Trip planner", subtitle: "Pune journeys & intercity charging stops" };
   }
   return { title: "Find chargers", subtitle: "Pune & Pune–Mumbai expressway" };
 }
@@ -53,9 +54,10 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       layout="driver"
       pageTitle={meta.title}
       pageSubtitle={meta.subtitle}
-      roleTag="Corridor Driver"
+      roleTag="EV owner"
       nav={nav}
     >
+      <ChargingReminder />
       {children}
     </AppShell>
   );

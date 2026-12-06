@@ -1,18 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, ArrowRight } from "lucide-react";
 import Field from "@/components/Field";
 import BookingConfirmation from "@/components/owner/BookingCard";
 import { ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useRules } from "@/hooks/useRules";
+import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap, type BookingResult, type Connector, type StationDetail } from "@/lib/api";
-import { formatRange, formatRupees, formatTime } from "@/lib/format";
+import type { components } from "@/lib/api/schema";
+import { formatRange, formatRupees } from "@/lib/format";
 import { slotStarts } from "@/lib/slots";
 
-type Attempt = { result: BookingResult; connector: Connector; slot: number };
+type Request = components["schemas"]["ReservationCreate"];
 
 export default function BookingPanel({
   station,
@@ -29,219 +32,288 @@ export default function BookingPanel({
   const connectors = [
     ...new Set(station.chargers.filter((c) => c.compatible !== false).map((c) => c.connector)),
   ];
-  const [connector, setConnector] = useState<string>(
+  const [connector, setConnector] = useState<Connector | "">(
     connectors.find((c) => c === initialConnector) ?? connectors[0] ?? "",
   );
   const [chosen, setChosen] = useState<number | null>(
     initialSlot ? Date.parse(initialSlot) || null : null,
   );
-  const [errors, setErrors] = useState<{ connector?: string; slot?: string; form?: string }>({});
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [mode, setMode] = useState("duration");
+  const [duration, setDuration] = useState("30");
+  const [energy, setEnergy] = useState("10");
+  const [currentSoc, setCurrentSoc] = useState("30");
+  const [targetSoc, setTargetSoc] = useState("80");
+  const [result, setResult] = useState<BookingResult | null>(null);
   const [busy, setBusy] = useState(false);
-
-  if (loading) return <LoadingState label="Loading booking times…" />;
-  if (rulesError || !rules) {
-    return <ErrorState message={rulesError ?? "Booking times unavailable"} onRetry={reload} />;
-  }
-
-  const slots = slotStarts(rules, now);
+  const [error, setError] = useState("");
+  const slots = rules ? slotStarts(rules, now) : [];
   const slot = chosen ?? slots[0];
   const slotValid = slots.includes(slot);
-  const matchedChargers = station.chargers.filter(
-    (c) => c.connector === connector && c.compatible !== false,
+  const target =
+    mode === "duration"
+      ? { duration_minutes: Number(duration) }
+      : mode === "energy"
+        ? { energy_kwh: Number(energy) }
+        : { current_soc: Number(currentSoc), target_soc: Number(targetSoc) };
+  const targetValid =
+    mode === "duration" ||
+    (mode === "energy"
+      ? Number(energy) > 0 && Number(energy) <= 200
+      : Number(currentSoc) >= 0 &&
+        Number(targetSoc) > Number(currentSoc) &&
+        Number(targetSoc) <= 100);
+  const request: Request | null =
+    connector && slotValid && targetValid
+      ? {
+          station_id: station.id,
+          connector,
+          slot_start: new Date(slot).toISOString(),
+          ...target,
+        }
+      : null;
+  const quotes = useAsync(request ? JSON.stringify(request) : null, () =>
+    unwrap(api.POST("/api/v1/reservations/quote", { body: request! })),
   );
-  const minPrice = matchedChargers.length
-    ? Math.min(...matchedChargers.map((c) => c.price_per_kwh))
-    : null;
+  const quote = quotes.data?.find((q) => q.available) ?? quotes.data?.[0];
 
-  async function book(stationId: number, wanted: Connector, start: number) {
+  async function book(body: Request) {
     setBusy(true);
-    setErrors({});
+    setError("");
     try {
-      const result = await unwrap(
-        api.POST("/api/v1/reservations", {
-          body: {
-            station_id: stationId,
-            connector: wanted,
-            slot_start: new Date(start).toISOString(),
-          },
-        }),
-      );
-      setAttempt({ result, connector: wanted, slot: start });
+      setResult(await unwrap(api.POST("/api/v1/reservations", { body })));
       onBooked();
-    } catch (error) {
-      setErrors({ form: (error as Error).message });
+      quotes.reload();
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
 
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const found: typeof errors = {};
-    if (!connectors.includes(connector as Connector)) found.connector = "Choose a connector";
-    if (!slotValid) found.slot = "That time can no longer be booked. Choose another.";
-    setErrors(found);
-    if (Object.keys(found).length === 0) void book(station.id, connector as Connector, slot);
-  }
-
-  const reservation = attempt?.result.reservation;
-  if (reservation) {
+  if (loading) return <LoadingState label="Loading booking times…" />;
+  if (rulesError || !rules)
+    return <ErrorState message={rulesError ?? "Booking times unavailable"} onRetry={reload} />;
+  if (result?.reservation)
     return (
       <div className="grid gap-3">
-        <BookingConfirmation reservation={reservation} tariffPerKwh={minPrice} />
-        <Button variant="outline" className="min-h-11" onClick={() => setAttempt(null)}>
+        <BookingConfirmation reservation={result.reservation} />
+        <Button variant="outline" onClick={() => setResult(null)}>
           Book another slot
         </Button>
       </div>
     );
-  }
 
-  const alternative = attempt?.result.alternative;
   return (
-    <section className="grid gap-4 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
-      {/* Refusal + Suggested Alternative First */}
-      {attempt?.result.unmet && (
-        <div
-          aria-live="polite"
-          className="grid gap-3 rounded-xl border border-[#E5B2AE] bg-[#FCECEB] p-4"
-        >
-          <div className="flex items-start gap-2.5 text-[#A62B21]">
-            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
-            <div>
-              <h3 className="text-base font-bold text-[#252925]">
-                No slot here: logged as unmet demand
-              </h3>
-              <p className="mt-0.5 text-sm text-[#252925] tabular-nums">
-                No {attempt.connector} charger is available at {formatTime(attempt.slot)} IST. The
-                operator and planner can now see this demand signal.
-              </p>
-            </div>
-          </div>
-
-          {alternative ? (
-            <div className="grid gap-2.5 rounded-xl border border-[#A5CEB9] bg-[#FFFCF6] p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#134D32]">
-                Suggested corridor alternative
-              </p>
-              <p className="text-sm text-[#252925] tabular-nums">
-                <strong>{alternative.station_name}</strong> has charger{" "}
-                <strong>{alternative.charger_code}</strong> ({alternative.power_kw} kW) available,{" "}
-                <strong>{alternative.distance_km} km</strong> away.
-              </p>
-              <Button
-                className="h-auto min-h-11 gap-2 py-2.5 whitespace-normal"
-                loading={busy}
-                disabled={busy}
-                onClick={() => book(alternative.station_id, attempt.connector, attempt.slot)}
-              >
-                <span>
-                  Book {alternative.station_name} for{" "}
-                  {formatRange(
-                    new Date(attempt.slot).toISOString(),
-                    new Date(attempt.slot + rules.slot_minutes * 60_000).toISOString(),
-                  )}
-                </span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden />
-              </Button>
-            </div>
-          ) : (
-            <p className="text-sm text-[#252925]">
-              No other station has an available charger then. Try another time below.
-            </p>
-          )}
-        </div>
-      )}
-
+    <section className="grid gap-4 rounded-xl border bg-card p-5">
       <div>
-        <h2 className="text-lg font-bold text-[#252925]">
-          Book a {rules.slot_minutes}-minute slot
-        </h2>
-        <p className="text-xs text-[#5C6158] tabular-nums">
-          Book {rules.min_lead_minutes} min to {rules.max_lead_minutes / 60} hours ahead · Arrive
-          within {rules.grace_minutes} min of start
+        <h2 className="text-lg font-bold">Reserve your charging window</h2>
+        <p className="text-xs text-muted-foreground">
+          Book {rules.min_lead_minutes}–{rules.max_lead_minutes} min ahead · arrive within{" "}
+          {rules.grace_minutes} min of start
         </p>
       </div>
-
-      <form onSubmit={submit} noValidate className="grid gap-3.5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field id="connector" label="Connector" error={errors.connector}>
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (request && quote) void book({ ...request, charger_id: quote.charger_id });
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id="connector" label="Connector">
             <NativeSelect
               id="connector"
-              className="w-full"
               value={connector}
-              aria-invalid={!!errors.connector}
               onChange={(e) => {
-                setConnector(e.target.value);
-                setAttempt(null);
+                setConnector(e.target.value as Connector);
+                setResult(null);
               }}
             >
               {connectors.map((c) => (
-                <NativeSelectOption key={c} value={c}>
-                  {c}
-                </NativeSelectOption>
+                <option key={c}>{c}</option>
               ))}
             </NativeSelect>
           </Field>
-          <Field id="slot" label="Start time" error={errors.slot}>
+          <Field id="slot" label="Start time">
             <NativeSelect
               id="slot"
-              className="w-full"
               value={slotValid ? String(slot) : ""}
-              aria-invalid={!!errors.slot}
               onChange={(e) => {
                 setChosen(Number(e.target.value));
-                setAttempt(null);
+                setResult(null);
               }}
             >
-              {!slotValid && <NativeSelectOption value="">Choose a time</NativeSelectOption>}
+              {!slotValid && <option value="">Choose a time</option>}
               {slots.map((s) => (
-                <NativeSelectOption key={s} value={String(s)}>
-                  {formatTime(s)}
-                </NativeSelectOption>
+                <option key={s} value={s}>
+                  {new Date(s).toLocaleTimeString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  })}
+                </option>
               ))}
             </NativeSelect>
           </Field>
         </div>
-
-        {/* Review Summary Before Confirmation: Connector, Slot IST, Tariff & Deposit Together */}
-        <dl className="grid grid-cols-2 gap-3 rounded-lg border border-[#D8D0C0] bg-[#F4F0E7]/85 p-3.5 text-xs sm:grid-cols-4">
-          <div>
-            <dt className="text-[#5C6158]">Connector</dt>
-            <dd className="mt-0.5 font-semibold text-[#252925]">{connector || "Unavailable"}</dd>
+        <label>
+          How much charging do you need?
+          <NativeSelect
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value);
+              setResult(null);
+            }}
+          >
+            <option value="soc">Charge to a battery percentage</option>
+            <option value="energy">Add energy (kWh)</option>
+            <option value="duration">Reserve a duration</option>
+          </NativeSelect>
+        </label>
+        {mode === "duration" ? (
+          <label>
+            Reserved duration
+            <NativeSelect value={duration} onChange={(e) => setDuration(e.target.value)}>
+              {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => (
+                <option key={m} value={m}>
+                  {m} minutes
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        ) : mode === "energy" ? (
+          <label>
+            Energy to add (kWh)
+            <Input
+              type="number"
+              required
+              min={0.1}
+              max={200}
+              step="any"
+              value={energy}
+              onChange={(e) => setEnergy(e.target.value)}
+            />
+          </label>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              Current charge (%)
+              <Input
+                type="number"
+                required
+                min={0}
+                max={99}
+                value={currentSoc}
+                onChange={(e) => setCurrentSoc(e.target.value)}
+              />
+            </label>
+            <label>
+              Target charge (%)
+              <Input
+                type="number"
+                required
+                min={1}
+                max={100}
+                value={targetSoc}
+                onChange={(e) => setTargetSoc(e.target.value)}
+              />
+            </label>
           </div>
-          <div>
-            <dt className="text-[#5C6158]">Slot (IST)</dt>
-            <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
-              {slotValid
-                ? `${formatTime(slot)} – ${formatTime(slot + rules.slot_minutes * 60_000)} IST`
-                : "Select time"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#5C6158]">Tariff</dt>
-            <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
-              {minPrice !== null ? `${formatRupees(minPrice)}/kWh` : "Unavailable"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#5C6158]">Test deposit</dt>
-            <dd className="mt-0.5 font-semibold text-[#252925] tabular-nums">
-              {formatRupees(rules.deposit_amount)} (test)
-            </dd>
-          </div>
-        </dl>
-
-        {errors.form && (
-          <p role="alert" className="rounded-lg bg-[#FCECEB] px-3 py-2 text-sm text-[#A62B21]">
-            {errors.form}
+        )}
+        {mode !== "duration" && (
+          <p className="text-xs text-muted-foreground">
+            Time uses battery capacity and confirmed charging limits in{" "}
+            <Link className="underline" href="/owner/profile">
+              My vehicle
+            </Link>
+            . Unknown limits require a duration booking.
           </p>
         )}
-
-        <Button type="submit" loading={busy} disabled={busy || connectors.length === 0}>
+        {quotes.loading && (
+          <p role="status" className="text-sm">
+            Calculating your charging quote…
+          </p>
+        )}
+        {quotes.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {quotes.error}
+          </p>
+        )}
+        {!targetValid && <p role="alert">Enter a valid energy or charge target.</p>}
+        {quote && (
+          <div
+            aria-label="Charging quote"
+            className="space-y-2 rounded-lg border bg-muted p-4 text-sm"
+          >
+            <p className="font-semibold">
+              {quote.charger_code} · {formatRange(quote.slot_start, quote.slot_end)} IST ·{" "}
+              {quote.plan.reserved_minutes} min reserved
+            </p>
+            <p>
+              {quote.plan.charging_minutes != null
+                ? `About ${quote.plan.charging_minutes} min charging + ${quote.plan.buffer_minutes} min return/unplug buffer, rounded to 15 min.`
+                : "Duration booking. Delivered energy depends on your vehicle and charger."}
+            </p>
+            <p>Tariff {formatRupees(quote.plan.price_per_kwh)}/kWh</p>
+            <p>
+              Estimated charging cost{" "}
+              <strong>
+                {quote.plan.estimated_cost == null
+                  ? "Metered after charging"
+                  : formatRupees(quote.plan.estimated_cost)}
+              </strong>
+            </p>
+            <p>
+              Separate refundable test deposit <strong>{formatRupees(quote.deposit_amount)}</strong>{" "}
+              · no real money
+            </p>
+            <p className="text-xs text-muted-foreground">{quote.plan.assumptions}</p>
+            {!quote.available && (
+              <p className="text-amber-900">
+                This window is full. Submit to record demand and check alternatives.
+              </p>
+            )}
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button
+          type="submit"
+          loading={busy}
+          disabled={busy || !request || !quote || quotes.loading || !!quotes.error}
+        >
           Confirm booking · {formatRupees(rules.deposit_amount)} (test)
         </Button>
       </form>
+      {result?.unmet && (
+        <aside
+          aria-live="polite"
+          className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm"
+        >
+          <p className="font-semibold">No slot here: logged as unmet demand</p>
+          {result.alternative ? (
+            <>
+              <p>
+                {result.alternative.station_name} has a compatible alternative{" "}
+                {result.alternative.distance_km} km away. Review its tariff and charging window
+                before booking.
+              </p>
+              <Link
+                className="inline-flex min-h-11 items-center font-semibold underline"
+                href={`/owner/stations/${result.alternative.station_id}?connector=${connector}&slot=${encodeURIComponent(new Date(slot).toISOString())}`}
+              >
+                Review {result.alternative.station_name}
+              </Link>
+            </>
+          ) : (
+            <p>No compatible alternative was found for this charging window. Try another time.</p>
+          )}
+        </aside>
+      )}
     </section>
   );
 }

@@ -176,20 +176,42 @@ export default function TripPlanner() {
                   : "Charging is needed to retain your reserve."}{" "}
                 Estimated range with reserve {plan.reachable_km} km.
               </p>
+              <p
+                className={`my-3 rounded-lg border p-3 text-sm ${plan.journey_feasible ? "bg-green-50 text-green-950" : "bg-amber-50 text-amber-950"}`}
+              >
+                {plan.planning_message}
+              </p>
+              {plan.journey_feasible && (
+                <p className="text-sm font-semibold">
+                  Complete journey about {plan.total_journey_minutes} min · destination battery{" "}
+                  {plan.destination_soc}% · planned road distance {plan.planned_road_distance_km} km
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 {plan.distance_source} · {plan.assumptions}
               </p>
             </section>
-            <h2 className="font-semibold">Compatible charging stops</h2>
+            <h2 className="font-semibold">
+              {plan.journey_feasible && !plan.enough_range
+                ? "Charging itinerary in travel order"
+                : "Optional compatible route candidates"}
+            </h2>
             <ol className="divide-y">
-              {plan.stops.map((stop) => (
+              {plan.stops.map((stop, index) => (
                 <li key={stop.station_id} className="space-y-2 py-4">
-                  <h3 className="text-lg">{stop.name}</h3>
+                  <h3 className="text-lg">
+                    {index + 1}. {stop.name}
+                  </h3>
                   <p>
                     ₹{stop.price_per_kwh}/kWh · {stop.detour_km} km detour ·{" "}
                     {stop.charging_minutes == null
                       ? "Charging time needs vehicle capacity and charging limit"
-                      : `about ${stop.charging_minutes} min to 80%`}
+                      : `about ${stop.charging_minutes} min charging to ${stop.departure_soc}% · ${stop.reserved_minutes} min at stop including return buffer`}
+                  </p>
+                  <p className="text-sm">
+                    Arrival battery {stop.arrival_soc}% · leg {stop.distance_from_previous_km} km ·
+                    arrive about {stop.arrival_minutes} min after departure
+                    {stop.estimated_cost != null && ` · estimated charging ₹${stop.estimated_cost}`}
                   </p>
                   <p className="text-sm">
                     {stop.availability} ?{" "}

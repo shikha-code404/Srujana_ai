@@ -32,6 +32,7 @@ class Connector(StrEnum):
 class ChargerStatus(StrEnum):
     AVAILABLE = "available"
     CHARGING = "charging"
+    OCCUPIED = "occupied"
     RESERVED = "reserved"
     FAULTY = "faulty"
     OFFLINE = "offline"

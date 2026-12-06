@@ -134,6 +134,8 @@ def test_check_in_refunds_and_session_is_billed_at_slot_end(seeded, clock):
     seeded.flush()
     assert reservation.status == ReservationStatus.COMPLETED
     assert (session.energy_kwh, float(session.revenue)) == (40, 880)
+    assert used.status == ChargerStatus.OCCUPIED
+    sessions.release_bay(seeded, used)
     assert used.status == ChargerStatus.AVAILABLE
 
 

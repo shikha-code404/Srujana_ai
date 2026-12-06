@@ -74,5 +74,6 @@ class Charger(Base):
         str_enum(ChargerStatus), server_default=ChargerStatus.OFFLINE.value
     )
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    bay_occupied_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     station: Mapped[Station] = relationship(back_populates="chargers")

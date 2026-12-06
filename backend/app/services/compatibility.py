@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,3 +26,29 @@ def matches(charger: Charger, vehicle: DriverVehicle | None) -> bool:
             not models or vehicle.model.casefold() in models
         )
     return True
+
+
+def snapshot(vehicle: DriverVehicle | None) -> dict | None:
+    if vehicle is None:
+        return None
+    return {
+        key: getattr(vehicle, key)
+        for key in (
+            "vehicle_class",
+            "brand",
+            "model",
+            "variant",
+            "model_year",
+            "connectors",
+            "battery_kwh",
+            "full_range_km",
+            "max_ac_kw",
+            "max_dc_kw",
+            "catalogue_id",
+        )
+    }
+
+
+def booked_vehicle(reservation):
+    """Legacy bookings have unknown brand support; never use an edited current profile."""
+    return SimpleNamespace(**reservation.vehicle_snapshot) if reservation.vehicle_snapshot else None

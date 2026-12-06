@@ -192,7 +192,17 @@ def test_wait_estimate_accounts_for_reserved_time(seeded, clock):
 def test_routed_pune_stop_includes_matching_price_and_estimates(client, monkeypatch):
     from app.api.v1 import trips
 
-    monkeypatch.setattr(trips, "road_distance", lambda points: 10.0 if len(points) == 2 else 12.0)
+    monkeypatch.setattr(
+        trips, "road_route", lambda points: (10.0, [[73.8475, 18.5308], [73.73, 18.59]])
+    )
+
+    def matrix(points):
+        n = len(points)
+        distances = [[0 if i == j else 6.0 for j in range(n)] for i in range(n)]
+        distances[0][-1] = 10
+        return distances
+
+    monkeypatch.setattr(trips, "road_matrix", matrix)
     bearer = headers(client)
     client.post(
         "/api/v1/auth/vehicles",

@@ -27,6 +27,8 @@ def start(
     reservation: Reservation | None = None,
     energy_requested_kwh: float | None = None,
 ) -> ChargingSession:
+    charger.bay_occupied_since = clock.now()
+    plan = reservation.charging_plan if reservation else {}
     session = ChargingSession(
         charger_id=charger.id,
         reservation_id=reservation.id if reservation else None,
@@ -35,6 +37,8 @@ def start(
         expected_end_at=expected_end,
         energy_requested_kwh=energy_requested_kwh,
         is_walk_in=reservation is None,
+        price_per_kwh=plan.get("price_per_kwh", charger.price_per_kwh),
+        effective_power_kw=plan.get("effective_power_kw") or charger.power_kw,
     )
     db.add(session)
     db.flush()
@@ -45,14 +49,16 @@ def start(
 
 def set_energy(charger: Charger, session: ChargingSession, energy_kwh: float) -> None:
     session.energy_kwh = round(max(energy_kwh, 0.0), 3)
-    revenue = Decimal(str(session.energy_kwh)) * charger.price_per_kwh
+    revenue = Decimal(str(session.energy_kwh)) * (
+        session.price_per_kwh if session.price_per_kwh is not None else charger.price_per_kwh
+    )
     session.revenue = revenue.quantize(Decimal("0.01"))
 
 
 def estimated_energy(charger: Charger, session: ChargingSession, ended_at: datetime) -> float:
     """Used when no meter reading ever arrived."""
     hours = max(ended_at - session.started_at, timedelta()) / timedelta(hours=1)
-    energy = charger.power_kw * hours
+    energy = (session.effective_power_kw or charger.power_kw) * hours
     if session.energy_requested_kwh is not None:
         energy = min(energy, session.energy_requested_kwh)
     return energy
@@ -65,6 +71,8 @@ def close(
     energy_kwh: float | None = None,
 ) -> None:
     charger = availability.lock_charger(db, session.charger_id)
+    if session.ended_at is not None:
+        return
     ended_at = max(ended_at, session.started_at)
     if energy_kwh is None:
         energy_kwh = session.energy_kwh or estimated_energy(charger, session, ended_at)
@@ -84,6 +92,24 @@ def close(
             )
     status.refresh(db, charger)
     _announce(db, charger, session, "ended")
+    events.queue_event(
+        db,
+        "charging_complete",
+        charger.station_id,
+        reservation_id=session.reservation_id,
+        charger_id=charger.id,
+        message="Charging complete. Please return, unplug and release the bay.",
+    )
+
+
+def release_bay(db: Session, charger: Charger) -> None:
+    if availability.open_session(db, charger.id) is not None:
+        raise ValueError(
+            "Charging is still active. Stop charging before confirming the bay is clear"
+        )
+    charger.bay_occupied_since = None
+    status.refresh(db, charger)
+    events.queue_event(db, "bay_released", charger.station_id, charger_id=charger.id)
 
 
 def close_overdue(db: Session) -> int:

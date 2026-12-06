@@ -11,6 +11,8 @@ from app.core import clock
 from app.models import Charger, Reservation, Station
 from app.models.enums import ChargerStatus, ReservationStatus, UnmetReason
 from app.services import availability, booking, events, sessions, status
+from app.services.charging import estimate
+from app.services.compatibility import booked_vehicle, matches
 from app.services.payments import get_provider
 
 log = logging.getLogger(__name__)
@@ -75,6 +77,26 @@ def _move(db: Session, broken: Charger, reservation: Reservation) -> bool:
         try:
             candidate = availability.lock_charger(db, candidate_id)
             slot = reservation.slot
+            vehicle = booked_vehicle(reservation)
+            if not matches(candidate, vehicle):
+                savepoint.rollback()
+                continue
+            plan = reservation.charging_plan
+            if plan and plan.get("energy_kwh") is not None:
+                try:
+                    replacement = estimate(candidate, vehicle, energy_kwh=plan["energy_kwh"])
+                except ValueError:
+                    savepoint.rollback()
+                    continue
+                if replacement["reserved_minutes"] > (slot.upper - slot.lower).total_seconds() / 60:
+                    savepoint.rollback()
+                    continue
+                # Honour the booked tariff even when the spare's current tariff differs.
+                reservation.charging_plan = {
+                    **plan,
+                    "effective_power_kw": replacement["effective_power_kw"],
+                    "charging_minutes": replacement["charging_minutes"],
+                }
             if not availability.is_free_for_slot(db, candidate, slot.lower, slot.upper):
                 savepoint.rollback()
                 continue
@@ -100,7 +122,17 @@ def _cancel(db: Session, broken: Charger, reservation: Reservation) -> None:
     booking.announce(db, broken, reservation, cancelled_reason="charger_faulty")
     station = db.get(Station, broken.station_id)
     slot = reservation.slot
-    alternative = booking.find_alternative(db, station, broken.connector, slot.lower, slot.upper)
+    alternative = booking.find_alternative(
+        db,
+        station,
+        broken.connector,
+        slot.lower,
+        slot.upper,
+        booked_vehicle(reservation),
+        target={"energy_kwh": reservation.charging_plan["energy_kwh"]}
+        if reservation.charging_plan.get("energy_kwh") is not None
+        else None,
+    )
     booking.record_unmet(
         db,
         station,

@@ -94,8 +94,22 @@ class BoardCharger(BaseModel):
     supported_brands: list[str] = Field(default_factory=list)
     supported_models: list[str] = Field(default_factory=list)
     access_notes: str = ""
+    bay_occupied_since: datetime | None = None
+    charging_finished: bool = False
+    bay_release_required: bool = False
+    overstay_minutes: int = 0
     reservations: list[BoardReservation]
     sessions: list[BoardSession]
+
+
+class BayRelease(BaseModel):
+    bay_confirmed_clear: bool
+
+    @model_validator(mode="after")
+    def confirmed(self):
+        if not self.bay_confirmed_clear:
+            raise ValueError("Verify the vehicle has left and the bay is clear")
+        return self
 
 
 class HourOut(BaseModel):

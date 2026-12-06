@@ -6,6 +6,7 @@ from sqlalchemy import DateTime, func, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.orm import Session
 
+from app.core import clock
 from app.core.rules import rules
 from app.models import Charger, ChargingSession, Reservation
 from app.models.enums import ChargerStatus, ReservationStatus
@@ -48,6 +49,9 @@ def open_session(db: Session, charger_id: int) -> ChargingSession | None:
 def is_free_for_slot(db: Session, charger: Charger, start: datetime, end: datetime) -> bool:
     if charger.status in UNUSABLE:
         return False
+    if charger.bay_occupied_since and open_session(db, charger.id) is None:
+        # A finished transaction does not prove that the driver has unplugged and left.
+        return False
     overlapping = db.scalar(
         select(Reservation.id)
         .where(
@@ -61,6 +65,10 @@ def is_free_for_slot(db: Session, charger: Charger, start: datetime, end: dateti
         return False
     # Booked sessions are covered by their reservation; walk-ins are not.
     session = open_session(db, charger.id)
+    if session is not None and (
+        session.expected_end_at is None or session.expected_end_at < clock.now()
+    ):
+        return False
     if session is not None and session.is_walk_in and session.expected_end_at is not None:
         return session.expected_end_at + rules.walkin_buffer <= start
     return True

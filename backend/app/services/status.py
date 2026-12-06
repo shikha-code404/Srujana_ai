@@ -26,6 +26,8 @@ def derived_status(db: Session, charger: Charger) -> ChargerStatus:
     db.flush()
     if availability.open_session(db, charger.id) is not None:
         return ChargerStatus.CHARGING
+    if charger.bay_occupied_since is not None:
+        return ChargerStatus.OCCUPIED
     now = clock.now()
     upcoming = availability.next_reservation(db, charger.id, now)
     lead = timedelta(minutes=rules.reserved_lead_minutes)

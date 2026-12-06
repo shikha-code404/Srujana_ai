@@ -1,17 +1,19 @@
-from datetime import timedelta
+"""Road-network planning with explicit SOC and recorded availability assumptions."""
+
 from typing import Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentUser, DbSession
 from app.core import clock
 from app.models import Station
 from app.services.compatibility import active_vehicle, matches
-from app.services.trip_estimates import wait_minutes
+from app.services.route_planning import choose_journey, corridor_candidates
+from app.services.trip_estimates import load_schedules
 
 router = APIRouter()
 
@@ -33,10 +35,18 @@ class TripInput(BaseModel):
 class StopOut(BaseModel):
     station_id: int
     name: str
+    charger_id: int
     detour_km: float
     price_per_kwh: float
     charging_minutes: int | None
+    reserved_minutes: int | None = None
     predicted_wait_minutes: int | None
+    arrival_soc: float | None = None
+    departure_soc: float | None = None
+    energy_kwh: float | None = None
+    estimated_cost: float | None = None
+    distance_from_previous_km: float | None = None
+    arrival_minutes: int | None = None
     availability: str
     reason: str
 
@@ -49,24 +59,62 @@ class TripOut(BaseModel):
     distance_source: str
     stops: list[StopOut]
     assumptions: str
+    journey_feasible: bool = False
+    total_journey_minutes: int | None = None
+    destination_soc: float | None = None
+    planned_road_distance_km: float | None = None
+    planning_message: str = ""
+    route: list[list[float]] = Field(default_factory=list)
 
 
-def road_distance(points: list[tuple[float, float]]) -> float:
+def routing_request(service, points, params):
     coords = ";".join(f"{lng},{lat}" for lat, lng in points)
     try:
         response = httpx.get(
-            f"https://router.project-osrm.org/route/v1/driving/{coords}",
-            params={"overview": "false", "steps": "false"},
-            timeout=8,
+            f"https://router.project-osrm.org/{service}/v1/driving/{coords}",
+            params=params,
+            timeout=12,
         )
         response.raise_for_status()
         payload = response.json()
         if payload.get("code") != "Ok":
             raise ValueError("No road route")
-        return float(payload["routes"][0]["distance"]) / 1000
+        return payload
     except (httpx.HTTPError, ValueError, KeyError, IndexError) as error:
         raise HTTPException(
             503, "Road routing unavailable. Enter a checked road distance to continue."
+        ) from error
+
+
+def road_route(points):
+    try:
+        route = routing_request(
+            "route", points, {"overview": "full", "geometries": "geojson", "steps": "false"}
+        )["routes"][0]
+        distance = float(route["distance"]) / 1000
+        geometry = [[float(lng), float(lat)] for lng, lat in route["geometry"]["coordinates"]]
+        if distance < 0 or len(geometry) < 2:
+            raise ValueError("Invalid route")
+        return distance, geometry
+    except (ValueError, KeyError, IndexError) as error:
+        raise HTTPException(503, "Road routing returned an incomplete route") from error
+
+
+def road_distance(points):
+    return road_route(points)[0]
+
+
+def road_matrix(points):
+    try:
+        matrix = routing_request("table", points, {"annotations": "distance"})["distances"]
+        if len(matrix) != len(points) or any(len(row) != len(points) for row in matrix):
+            raise ValueError("Invalid matrix")
+        return [
+            [float(value) / 1000 if value is not None else None for value in row] for row in matrix
+        ]
+    except (ValueError, KeyError, TypeError) as error:
+        raise HTTPException(
+            503, "Road-network distances unavailable; no complete itinerary can be confirmed"
         ) from error
 
 
@@ -80,102 +128,69 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
         )
     if two_wheeler and body.permitted_road_distance_km is None:
         raise HTTPException(422, "Enter a checked distance for a permitted two-wheeler road route.")
-    origin = (body.origin_lat, body.origin_lng)
-    destination = (body.destination_lat, body.destination_lng)
+    origin, destination = (
+        (body.origin_lat, body.origin_lng),
+        (body.destination_lat, body.destination_lng),
+    )
     manual = body.permitted_road_distance_km is not None
-    distance = body.permitted_road_distance_km if manual else road_distance([origin, destination])
+    distance, geometry = (
+        (body.permitted_road_distance_km, []) if manual else road_route([origin, destination])
+    )
     reachable = body.full_range_km * max(0, body.battery_percent - 15) / 100
-    stops = []
+    enough = distance <= reachable
+    result = dict(
+        stops=[],
+        journey_feasible=enough,
+        total_journey_minutes=round(distance / body.average_speed_kmh * 60) if enough else None,
+        destination_soc=round(body.battery_percent - distance / body.full_range_km * 100, 1)
+        if enough
+        else None,
+        planned_road_distance_km=round(distance, 1) if enough else None,
+        planning_message="Destination is reachable with 15% reserve."
+        if enough
+        else "No complete charging itinerary confirmed.",
+    )
     if not manual:
-        # Public routing is called only for three nearby candidates to bound latency and usage.
-        from sqlalchemy import func
-
-        point = func.ST_SetSRID(func.ST_MakePoint(body.origin_lng, body.origin_lat), 4326)
-        stations = db.scalars(
-            select(Station)
+        rows = db.execute(
+            select(Station, func.ST_Y(Station.location), func.ST_X(Station.location))
             .where(Station.is_active)
-            .order_by(func.ST_Distance(Station.location, point))
             .options(selectinload(Station.chargers))
         ).all()
-        candidates = [s for s in stations if any(matches(c, vehicle) for c in s.chargers)][:3]
-        for station in candidates:
-            lat, lng = db.execute(
-                select(func.ST_Y(station.location), func.ST_X(station.location))
-            ).one()
+        candidates = corridor_candidates(rows, geometry, vehicle)
+        if candidates:
+            points = [origin, *[(lat, lng) for station, lat, lng in candidates], destination]
             try:
-                first_leg = road_distance([origin, (lat, lng)])
-                if first_leg > reachable:
-                    continue
-                via = road_distance([origin, (lat, lng), destination])
-            except HTTPException:
-                continue
-            suitable = [
-                c
-                for c in station.chargers
-                if matches(c, vehicle) and c.status not in ("faulty", "offline")
-            ]
-            if not suitable:
-                continue
-            arrival = clock.now() + timedelta(minutes=first_leg / body.average_speed_kmh * 60)
-            waits = {c.id: wait_minutes(db, c, arrival, 30) for c in suitable}
-            charger = min(
-                suitable,
-                key=lambda c: (
-                    waits[c.id] is None,
-                    waits[c.id] if waits[c.id] is not None else 10000,
-                    c.price_per_kwh,
-                ),
-            )
-            rate = None
-            if vehicle:
-                limit = vehicle.max_ac_kw if charger.charger_type == "AC" else vehicle.max_dc_kw
-                rate = min(charger.power_kw, limit) if limit else None
-            minutes = None
-            if vehicle and vehicle.battery_kwh and rate:
-                # Energy estimate includes an explicit taper/loss allowance, without estimating SOH.
-                arrival_soc = max(0, body.battery_percent - first_leg / body.full_range_km * 100)
-                energy = vehicle.battery_kwh * max(0, 80 - arrival_soc) / 100
-                minutes = round(energy / rate * 60 * 1.2)
-            stops.append(
-                StopOut(
-                    station_id=station.id,
-                    name=station.name,
-                    detour_km=round(max(0, via - distance), 1),
-                    price_per_kwh=float(charger.price_per_kwh),
-                    charging_minutes=minutes,
-                    predicted_wait_minutes=wait_minutes(
-                        db, charger, arrival, max(1, minutes or 30)
-                    ),
-                    availability="Available now; slot subject to booking"
-                    if charger.status == "available"
-                    else "In use; waiting time unverified",
-                    reason="Matches your vehicle and is reachable with reserve"
-                    if vehicle
-                    else "Confirm connector support in your vehicle profile before booking",
+                matrix = road_matrix(points)
+                schedules = load_schedules(
+                    db, [c for s, _, _ in candidates for c in s.chargers if matches(c, vehicle)]
                 )
-            )
-        stops.sort(
-            key=lambda s: (
-                s.predicted_wait_minutes is None,
-                s.detour_km / body.average_speed_kmh * 60
-                + (s.predicted_wait_minutes or 0)
-                + (s.charging_minutes or 30),
-                s.detour_km,
-                s.price_per_kwh,
-                s.charging_minutes or 10000,
-            )
+                result = choose_journey(
+                    body, vehicle, candidates, matrix, schedules, distance, clock.now()
+                )
+            except HTTPException:
+                if not enough:
+                    raise
+                result["planning_message"] += (
+                    " Charging alternatives unavailable while road-network lookup is offline."
+                )
+    elif not enough:
+        result["planning_message"] = (
+            "Checked distance exceeds your reserve range. Select permitted-road stops manually. "
+            "This route has no automatic itinerary."
         )
     return TripOut(
         road_distance_km=round(distance, 1),
         travel_minutes=round(distance / body.average_speed_kmh * 60),
         reachable_km=round(reachable, 1),
-        enough_range=distance <= reachable,
+        enough_range=enough,
         distance_source="Driver-entered road distance" if manual else "OSRM road route",
-        stops=stops,
-        assumptions="15% reserve. ETA uses your average speed; traffic is unmeasured. "
-        "Charge times target 80% with 20% taper/loss allowance "
-        "when vehicle capacity and limits are known. "
-        "Wait estimates use recorded sessions and reservations "
-        "and assume 30 minutes if charge duration "
-        "is unknown. Current full-charge range already includes battery ageing.",
+        route=geometry,
+        **result,
+        assumptions="15% reserve at every stop and destination. ETA uses your average speed. "
+        "Live traffic is unmeasured. Charging uses confirmed vehicle limits, 20% time allowance, "
+        "10% cost allowance and a 10-minute return/unplug buffer. Recorded schedules predict wait, "
+        "assuming drivers leave on time. Unknown occupancy is excluded from confirmed itineraries. "
+        "Ranking weighs journey minutes plus 0.05 minute per estimated rupee. "
+        "Estimates do not hold slots. Future stops may be outside the two-hour booking window. "
+        "Current range already includes ageing. Up to 24 route-wide candidates are evaluated.",
     )

@@ -13,8 +13,14 @@ from app.repositories import users as users_repo
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from app.schemas.vehicle import VehicleInput, VehicleOut
 from app.services.compatibility import active_vehicle
+from app.services.vehicle_catalogue import VehicleCatalogue, catalogue
 
 router = APIRouter()
+
+
+@router.get("/vehicle-catalogue", response_model=VehicleCatalogue)
+def vehicle_catalogue():
+    return catalogue()
 
 
 @lru_cache

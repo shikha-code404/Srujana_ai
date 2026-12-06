@@ -12,10 +12,16 @@ from app.models import Charger, ChargingSession, Station, User, WalkInArrival
 from app.models.enums import Role
 from app.repositories import operators as operators_repo
 from app.schemas.booking import FaultOut, RejectionOut, WalkInCreate, WalkInOut
-from app.schemas.dashboard import ChargerCreate, DashboardOut, OperatorStationOut, WalkInArrivalOut
+from app.schemas.dashboard import (
+    BayRelease,
+    ChargerCreate,
+    DashboardOut,
+    OperatorStationOut,
+    WalkInArrivalOut,
+)
 from app.schemas.nearby import NearbyInput
 from app.schemas.station import ChargerOut
-from app.services import booking, dashboard, events, faults, walkin
+from app.services import availability, booking, dashboard, events, faults, sessions, walkin
 
 router = APIRouter()
 
@@ -54,6 +60,18 @@ def my_stations(db: DbSession, user: OperatorUser) -> list[OperatorStationOut]:
         )
         for s in operators_repo.stations_for(db, user.id)
     ]
+
+
+@router.post("/chargers/{charger_id}/release-bay", response_model=ChargerOut)
+def release_bay(charger_id: int, body: BayRelease, db: DbSession, user: OperatorUser):
+    _own_charger(db, user, charger_id)
+    charger = availability.lock_charger(db, charger_id)
+    try:
+        sessions.release_bay(db, charger)
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from error
+    events.commit(db)
+    return ChargerOut.model_validate(charger)
 
 
 @router.get("/stations/{station_id}/dashboard", response_model=DashboardOut)

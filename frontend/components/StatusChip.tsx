@@ -19,6 +19,11 @@ const META: Record<ChargerStatus | ReservationStatus, StatusMeta> = {
     icon: Zap,
     label: "In use",
   },
+  occupied: {
+    style: "bg-[#FAF0E1] text-[#8F3F08] border-[#E6BE94]",
+    icon: Clock,
+    label: "Awaiting bay release",
+  },
   reserved: {
     style: "bg-[#FAF0E1] text-[#8F3F08] border-[#E6BE94]",
     icon: Clock,

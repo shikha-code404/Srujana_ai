@@ -95,6 +95,10 @@ class CentralChargePoint(ChargePoint):
         recovered = self._reported_fault and reported == "Available"
 
         def work(db, charger):
+            if reported in ("Preparing", "Charging", "SuspendedEV", "SuspendedEVSE", "Finishing"):
+                charger.bay_occupied_since = charger.bay_occupied_since or clock.now()
+            elif reported == "Available" and availability.open_session(db, charger.id) is None:
+                sessions.release_bay(db, charger)
             if reported == "Faulted":
                 faults.report_fault(db, charger.id)
             elif recovered:

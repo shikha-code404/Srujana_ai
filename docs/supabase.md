@@ -2,7 +2,7 @@
 
 The pilot database is the [Srujana project in Atharva Project](https://supabase.com/dashboard/project/rufqoczfokqgltznzwwp), in **Northeast Asia (Tokyo)**, `ap-northeast-1`. FastAPI connects to PostgreSQL using SQLAlchemy and handles login and role checks. Supabase provides PostgreSQL and PostGIS. The API, Redis, frontend and OCPP simulator each still need a runtime.
 
-The hosted database is at Alembic revision `0013` and contains the pilot stations, chargers, candidates, six demo accounts and the verified MH12/MH14 electric motor-car series. The FastAPI runtime connects as `evconnect_runtime`, a scoped login for application queries and operational writes. Imports, provisioning and schema changes use separate administrative access.
+The hosted database is at Alembic revision `0014` and contains the pilot stations, chargers, candidates, six demo accounts and the verified MH12/MH14 electric motor-car series. The FastAPI runtime connects as `evconnect_runtime`, a scoped login for application queries and operational writes. Imports, provisioning and schema changes use separate administrative access.
 
 ## Run locally against Supabase
 

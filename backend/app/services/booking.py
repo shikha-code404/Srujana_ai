@@ -16,9 +16,9 @@ from sqlalchemy.orm import Session, aliased
 from app.core import clock
 from app.core.rules import rules
 from app.models import Charger, Reservation, Station, UnmetRequest, User
-from app.models.enums import ChargerStatus, Connector, ReservationStatus, UnmetReason
-from app.services import availability, events, sessions, status
-from app.services.compatibility import active_vehicle, matches
+from app.models.enums import Connector, ReservationStatus, UnmetReason
+from app.services import availability, charging, events, sessions, status
+from app.services.compatibility import active_vehicle, matches, snapshot
 from app.services.payments import get_provider
 
 _EXCLUSION_VIOLATION = "23P01"
@@ -67,12 +67,27 @@ def _by_power(chargers) -> list[Charger]:
 
 
 def _try_reserve(
-    db: Session, charger_id: int, user_id: int, start: datetime, end: datetime
+    db: Session,
+    charger_id: int,
+    user_id: int,
+    start: datetime,
+    end: datetime,
+    *,
+    vehicle=None,
+    plan=None,
+    target=None,
 ) -> Reservation | None:
     """Reserve this charger, or None if it is taken (including by a concurrent request)."""
     savepoint = db.begin_nested()
     try:
         charger = availability.lock_charger(db, charger_id)
+        if not matches(charger, vehicle):
+            savepoint.rollback()
+            return None
+        if target is not None:
+            # Operator edits may have committed while this request waited for the row lock.
+            plan = charging.estimate(charger, vehicle, **target)
+            end = start + timedelta(minutes=plan["reserved_minutes"])
         if not availability.is_free_for_slot(db, charger, start, end):
             savepoint.rollback()  # releases the row lock
             return None
@@ -84,6 +99,8 @@ def _try_reserve(
             deposit_amount=rules.deposit_amount,
             qr_token=secrets.token_urlsafe(24),
             created_at=clock.now(),
+            vehicle_snapshot=snapshot(vehicle),
+            charging_plan=plan or {},
         )
         db.add(reservation)
         db.flush()
@@ -93,12 +110,22 @@ def _try_reserve(
         if getattr(exc.orig, "sqlstate", None) != _EXCLUSION_VIOLATION:
             raise
         return None
+    except ValueError as exc:
+        savepoint.rollback()
+        raise BookingError(str(exc), 422) from exc
     savepoint.commit()
     return reservation
 
 
 def create(
-    db: Session, user: User, station_id: int, connector: Connector, slot_start: datetime
+    db: Session,
+    user: User,
+    station_id: int,
+    connector: Connector,
+    slot_start: datetime,
+    *,
+    charger_id=None,
+    **target,
 ) -> BookingOutcome:
     station = db.get(Station, station_id)
     if station is None or not station.is_active:
@@ -109,10 +136,25 @@ def create(
 
     vehicle = active_vehicle(db, user.id)
     compatible = _by_power(
-        c for c in station.chargers if c.connector == connector and matches(c, vehicle)
+        c
+        for c in station.chargers
+        if c.connector == connector
+        and matches(c, vehicle)
+        and (charger_id is None or c.id == charger_id)
     )
+    invalid = []
+    plans = {}
     for candidate in compatible:
-        reservation = _try_reserve(db, candidate.id, user.id, start, end)
+        try:
+            plan = charging.estimate(candidate, vehicle, **target)
+        except ValueError as error:
+            invalid.append(str(error))
+            continue
+        plans[candidate.id] = plan
+        end = start + timedelta(minutes=plan["reserved_minutes"])
+        reservation = _try_reserve(
+            db, candidate.id, user.id, start, end, vehicle=vehicle, plan=plan, target=target
+        )
         if reservation is not None:
             charger = db.get(Charger, reservation.charger_id)
             get_provider().hold(db, reservation)
@@ -120,13 +162,16 @@ def create(
             announce(db, charger, reservation)
             return BookingOutcome(reservation=reservation)
 
+    if compatible and not plans and invalid:
+        raise BookingError(invalid[0], 422)
+
     if not compatible:
         reason = UnmetReason.NONE_COMPATIBLE
     elif all(c.status in availability.UNUSABLE for c in compatible):
         reason = UnmetReason.CHARGER_FAULTY
     else:
         reason = UnmetReason.ALL_FULL
-    alternative = find_alternative(db, station, connector, start, end, vehicle)
+    alternative = find_alternative(db, station, connector, start, end, vehicle, target=target)
     unmet = record_unmet(db, station, user.id, connector, Range(start, end), reason, alternative)
     return BookingOutcome(unmet=unmet, alternative=alternative)
 
@@ -138,6 +183,7 @@ def find_alternative(
     start: datetime,
     end: datetime,
     vehicle=None,
+    target=None,
 ) -> Alternative | None:
     """Nearest other station with a free compatible charger for the same slot.
 
@@ -163,7 +209,14 @@ def find_alternative(
         for charger in _by_power(
             c for c in other.chargers if c.connector == connector and matches(c, vehicle)
         ):
-            if availability.is_free_for_slot(db, charger, start, end):
+            candidate_end = end
+            if target:
+                try:
+                    plan = charging.estimate(charger, vehicle, **target)
+                    candidate_end = start + timedelta(minutes=plan["reserved_minutes"])
+                except ValueError:
+                    continue
+            if availability.is_free_for_slot(db, charger, start, candidate_end):
                 group, km = ranking((other, metres))
                 return Alternative(other, charger, round(km, 1))
     return None
@@ -261,15 +314,23 @@ def check_in(db: Session, user: User, reservation_id: int, qr_token: str) -> Res
     opens = reservation.slot.lower - timedelta(minutes=rules.checkin_opens_before_minutes)
     if clock.now() < opens:
         raise BookingError(f"Check-in opens at {clock.local(opens):%H:%M}")
-    if charger.status == ChargerStatus.FAULTY:
-        raise BookingError("The charger is faulty")
-    if availability.open_session(db, charger.id) is not None:
+    if charger.status in availability.UNUSABLE:
+        raise BookingError(f"The charger is {charger.status.value}")
+    if availability.open_session(db, charger.id) is not None or charger.bay_occupied_since:
         raise BookingError("The charger is still in use")
 
     reservation.status = ReservationStatus.CHECKED_IN
     get_provider().refund(db, reservation)
+    plan = reservation.charging_plan
+    charge_end = reservation.slot.upper
+    if plan.get("charging_minutes"):
+        charge_end = min(charge_end, clock.now() + timedelta(minutes=plan["charging_minutes"]))
     session = sessions.start(
-        db, charger, expected_end=reservation.slot.upper, reservation=reservation
+        db,
+        charger,
+        expected_end=charge_end,
+        reservation=reservation,
+        energy_requested_kwh=reservation.charging_plan.get("energy_kwh"),
     )
     announce(db, charger, reservation)
     events.queue_remote_start(db, charger.ocpp_id, sessions.id_tag(session))

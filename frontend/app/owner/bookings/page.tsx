@@ -106,6 +106,25 @@ function Booking({ reservation, onChange }: { reservation: Reservation; onChange
         </>
       )}
 
+      {reservation.reminder && (
+        <p
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+        >
+          {reservation.reminder}
+        </p>
+      )}
+      {reservation.charging_plan && (
+        <p className="text-xs text-muted-foreground">
+          Reserved {reservation.charging_plan.reserved_minutes} min
+          {reservation.charging_plan.energy_kwh != null &&
+            ` · target ${reservation.charging_plan.energy_kwh} kWh`}
+          {reservation.charging_plan.estimated_cost != null &&
+            ` · estimated charging ${formatRupees(reservation.charging_plan.estimated_cost)}`}
+          {` · booked tariff ${formatRupees(reservation.charging_plan.price_per_kwh)}/kWh`}
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="rounded-lg bg-[#FCECEB] px-3 py-2 text-sm text-[#A62B21]">
           {error}

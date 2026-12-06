@@ -59,7 +59,9 @@ export default function BookingConfirmation({
           <div>
             <dt className="text-xs text-[#5C6158]">Tariff</dt>
             <dd className="font-medium text-[#252925] tabular-nums">
-              {tariffPerKwh != null ? `${formatRupees(tariffPerKwh)}/kWh` : "See station"}
+              {(reservation.charging_plan?.price_per_kwh ?? tariffPerKwh) != null
+                ? `${formatRupees(reservation.charging_plan?.price_per_kwh ?? tariffPerKwh!)}/kWh`
+                : "See station"}
             </dd>
           </div>
           <div>
@@ -69,6 +71,15 @@ export default function BookingConfirmation({
             </dd>
           </div>
         </dl>
+        {reservation.charging_plan && (
+          <p className="mt-3 text-sm">
+            Reserved {reservation.charging_plan.reserved_minutes} min
+            {reservation.charging_plan.charging_minutes != null &&
+              ` · estimated charging ${reservation.charging_plan.charging_minutes} min + return buffer`}
+            {reservation.charging_plan.estimated_cost != null &&
+              ` · estimated charging bill ${formatRupees(reservation.charging_plan.estimated_cost)} (deposit separate)`}
+          </p>
+        )}
       </div>
 
       {/* Perforated Ticket Tear Line */}

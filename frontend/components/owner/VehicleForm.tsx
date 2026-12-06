@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { components } from "@/lib/api/schema";
+import { useAsync } from "@/hooks/useAsync";
+import { api, unwrap } from "@/lib/api";
 
 type VehicleInput = components["schemas"]["VehicleInput"];
 type Vehicle = components["schemas"]["VehicleOut"];
@@ -12,30 +14,6 @@ const connectors = {
   "2W": ["LECCS", "Type 6", "Proprietary"],
   "4W": ["Type 2", "CCS2", "CHAdeMO"],
 };
-const presets = [
-  {
-    brand: "Ather",
-    model: "450",
-    vehicleClass: "2W",
-    connectors: ["LECCS"],
-    source: "https://media.atherenergy.com/Press-Release-Jan-08-2026.pdf",
-  },
-  {
-    brand: "MG",
-    model: "Comet EV",
-    vehicleClass: "4W",
-    connectors: ["Type 2"],
-    source: "https://www.mgmotor.co.in/vehicles/comet-ev-electric-car-in-india/specifications",
-  },
-  {
-    brand: "Tata",
-    model: "Nexon.ev",
-    vehicleClass: "4W",
-    connectors: ["Type 2", "CCS2"],
-    source:
-      "https://ev.tatamotors.com/content/dam/tml/ev/products/nexon/year-2024/ev/promoting-vc/brochure/nexon-ev-mr-and-45-brochure.pdf",
-  },
-];
 
 export default function VehicleForm({
   vehicle,
@@ -48,7 +26,15 @@ export default function VehicleForm({
   const [brand, setBrand] = useState(vehicle?.brand ?? "");
   const [model, setModel] = useState(vehicle?.model ?? "");
   const [ports, setPorts] = useState<string[]>(vehicle?.connectors ?? []);
-  const [preset, setPreset] = useState("");
+  const catalogue = useAsync("vehicle-catalogue", () =>
+    unwrap(api.GET("/api/v1/auth/vehicle-catalogue")),
+  );
+  const [preset, setPreset] = useState(vehicle?.catalogue_id ?? "");
+  const selected = catalogue.data?.vehicles.find((v) => v.id === preset);
+  const [variant, setVariant] = useState(vehicle?.variant ?? "");
+  const [battery, setBattery] = useState(String(vehicle?.battery_kwh ?? ""));
+  const [acLimit, setAcLimit] = useState(String(vehicle?.max_ac_kw ?? ""));
+  const [dcLimit, setDcLimit] = useState(String(vehicle?.max_dc_kw ?? ""));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -56,10 +42,11 @@ export default function VehicleForm({
     const form = new FormData(event.currentTarget);
     const number = (key: string) => (form.get(key) ? Number(form.get(key)) : null);
     const body: VehicleInput = {
+      catalogue_id: preset || null,
       vehicle_class: vehicleClass,
       brand,
       model,
-      variant: String(form.get("variant")),
+      variant,
       model_year: Number(form.get("model_year")),
       connectors: ports as VehicleInput["connectors"],
       full_range_km: Number(form.get("full_range_km")),
@@ -112,7 +99,7 @@ export default function VehicleForm({
     }
   }
   return (
-    <form onSubmit={submit} className="grid max-w-3xl gap-5">
+    <form onSubmit={submit} className="grid max-w-3xl gap-5 [&_label]:min-w-0">
       {register && (
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-3 font-semibold">Your account</legend>
@@ -154,38 +141,69 @@ export default function VehicleForm({
           </NativeSelect>
         </label>
         <label>
-          Specification starter
+          Manufacturer, model and battery variant
           <NativeSelect
+            className="w-full"
             value={preset}
             onChange={(e) => {
               setPreset(e.target.value);
-              const selected = presets.find((p) => p.model === e.target.value);
+              const selected = catalogue.data?.vehicles.find((p) => p.id === e.target.value);
               if (selected) {
                 setBrand(selected.brand);
                 setModel(selected.model);
                 setPorts(selected.connectors);
+                setVariant(selected.variant);
+                setBattery(String(selected.battery_kwh));
+                setAcLimit(String(selected.max_ac_kw ?? ""));
+                setDcLimit(String(selected.max_dc_kw ?? ""));
               }
             }}
           >
             <option value="">Enter my own details</option>
-            {presets
-              .filter((p) => p.vehicleClass === vehicleClass)
+            {catalogue.data?.vehicles
+              .filter((p) => p.vehicle_class === vehicleClass)
               .map((p) => (
-                <option key={p.model}>{p.model}</option>
+                <option key={p.id} value={p.id}>
+                  {p.brand} {p.model} · {p.variant}
+                </option>
               ))}
           </NativeSelect>
         </label>
         <label>
           Manufacturer
-          <Input value={brand} onChange={(e) => setBrand(e.target.value)} required maxLength={80} />
+          <Input
+            value={brand}
+            onChange={(e) => {
+              setBrand(e.target.value);
+              setPreset("");
+            }}
+            required
+            maxLength={80}
+          />
         </label>
         <label>
           Model
-          <Input value={model} onChange={(e) => setModel(e.target.value)} required maxLength={80} />
+          <Input
+            value={model}
+            onChange={(e) => {
+              setModel(e.target.value);
+              setPreset("");
+            }}
+            required
+            maxLength={80}
+          />
         </label>
         <label>
           Variant
-          <Input name="variant" defaultValue={vehicle?.variant ?? ""} maxLength={80} />
+          <Input
+            name="variant"
+            value={variant}
+            onChange={(e) => {
+              setVariant(e.target.value);
+              setPreset("");
+            }}
+            maxLength={80}
+          />
         </label>
         <label>
           Year of manufacture
@@ -199,6 +217,45 @@ export default function VehicleForm({
           />
         </label>
       </fieldset>
+      {catalogue.error && (
+        <p role="status" className="text-sm">
+          Manufacturer references unavailable. You can enter confirmed details manually.
+        </p>
+      )}
+      {selected && catalogue.data && (
+        <aside
+          aria-label="Manufacturer specification reference"
+          className="space-y-2 rounded-lg border bg-muted p-4 text-sm"
+        >
+          <p className="font-semibold">
+            {selected.battery_kwh} kWh · {selected.capacity_basis}
+          </p>
+          <p>
+            Published range {selected.published_range_km} km · {selected.range_basis}. Enter your
+            own current full-charge range below.
+          </p>
+          <p>{selected.notes}</p>
+          <p>
+            Unknown charging limits stay blank. Confirm the exact year and trim in your manual
+            before saving.
+          </p>
+          <p className="text-xs">References checked {catalogue.data.checked_on}</p>
+          <ul className="flex flex-wrap gap-3">
+            {selected.source_ids.map((id) => (
+              <li key={id}>
+                <a
+                  className="underline"
+                  href={catalogue.data!.sources[id].url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {catalogue.data!.sources[id].title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
       <fieldset>
         <legend className="font-semibold">Confirmed charging connectors</legend>
         <p className="mb-3 text-sm text-muted-foreground">
@@ -218,19 +275,6 @@ export default function VehicleForm({
             </label>
           ))}
         </div>
-        {preset && (
-          <p className="text-xs text-muted-foreground">
-            Starter specifications checked 5 December 2026.{" "}
-            <a
-              className="underline"
-              href={presets.find((p) => p.model === preset)?.source}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Manufacturer source
-            </a>
-          </p>
-        )}
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
@@ -253,7 +297,8 @@ export default function VehicleForm({
             min={0.1}
             max={300}
             step="any"
-            defaultValue={vehicle?.battery_kwh ?? ""}
+            value={battery}
+            onChange={(e) => setBattery(e.target.value)}
           />
         </label>
         <label>
@@ -304,7 +349,8 @@ export default function VehicleForm({
               min={0.1}
               max={100}
               step="any"
-              defaultValue={vehicle?.max_ac_kw ?? ""}
+              value={acLimit}
+              onChange={(e) => setAcLimit(e.target.value)}
             />
           </label>
           <label>
@@ -315,7 +361,8 @@ export default function VehicleForm({
               min={0.1}
               max={1000}
               step="any"
-              defaultValue={vehicle?.max_dc_kw ?? ""}
+              value={dcLimit}
+              onChange={(e) => setDcLimit(e.target.value)}
             />
           </label>
         </div>

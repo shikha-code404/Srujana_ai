@@ -35,11 +35,40 @@ def day_bounds(now: datetime) -> tuple[datetime, datetime]:
     return start, start + timedelta(days=1)
 
 
+def bay_details(charger, latest, now):
+    if charger.bay_occupied_since is None:
+        return {}
+    session, slot = latest if latest else (None, None)
+    if session is not None and session.started_at < charger.bay_occupied_since:
+        session = None
+    finished = session is not None and session.ended_at is not None
+    departure = max(session.ended_at, slot.upper if slot else session.ended_at) if finished else now
+    return dict(
+        bay_release_required=session is None or finished,
+        charging_finished=finished,
+        overstay_minutes=max(0, int((now - departure).total_seconds() / 60)),
+    )
+
+
 def build(db: Session, station: Station) -> DashboardOut:
     now = clock.now()
     day_start, day_end = day_bounds(now)
     chargers = list(station.chargers)
     ids = [c.id for c in chargers]
+    latest_sessions = {
+        session.charger_id: (session, slot)
+        for session, slot in db.execute(
+            select(ChargingSession, Reservation.slot)
+            .outerjoin(Reservation, Reservation.id == ChargingSession.reservation_id)
+            .where(ChargingSession.charger_id.in_(ids))
+            .distinct(ChargingSession.charger_id)
+            .order_by(
+                ChargingSession.charger_id,
+                ChargingSession.started_at.desc(),
+                ChargingSession.id.desc(),
+            )
+        )
+    }
 
     reservations = db.execute(
         select(Reservation, User.name)
@@ -156,6 +185,8 @@ def build(db: Session, station: Station) -> DashboardOut:
                 access_notes=c.access_notes,
                 price_per_kwh=float(c.price_per_kwh),
                 status=c.status,
+                bay_occupied_since=c.bay_occupied_since,
+                **bay_details(c, latest_sessions.get(c.id), now),
                 reservations=[
                     BoardReservation(
                         id=r.id,

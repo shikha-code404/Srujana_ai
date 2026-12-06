@@ -41,6 +41,8 @@ def rejection_reason(db: Session, charger: Charger, predicted_end: datetime) -> 
         return "charger is offline"
     if availability.open_session(db, charger.id) is not None:
         return "charger is in use"
+    if charger.bay_occupied_since is not None:
+        return "vehicle still occupies the bay; wait for confirmed release"
     now = clock.now()
     upcoming = availability.next_reservation(db, charger.id, now)
     if upcoming is None:

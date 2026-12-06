@@ -32,6 +32,7 @@ class User(Base):
 
 class DriverVehicle(Base):
     __tablename__ = "driver_vehicles"
+    catalogue_id: Mapped[str | None] = mapped_column(String(80))
     __table_args__ = (
         CheckConstraint("vehicle_class IN ('2W', '4W')", name="vehicle_class_valid"),
         CheckConstraint("model_year BETWEEN 1990 AND 2100", name="model_year_valid"),

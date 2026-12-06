@@ -8,6 +8,7 @@ from app.models.enums import Connector
 
 
 class VehicleInput(BaseModel):
+    catalogue_id: str | None = Field(default=None, max_length=80)
     vehicle_class: Literal["2W", "4W"]
     brand: str = Field(min_length=1, max_length=80)
     model: str = Field(min_length=1, max_length=80)
@@ -29,6 +30,19 @@ class VehicleInput(BaseModel):
 
     @model_validator(mode="after")
     def consistent(self):
+        if self.catalogue_id:
+            from app.services.vehicle_catalogue import catalogue
+
+            entry = next((v for v in catalogue().vehicles if v.id == self.catalogue_id), None)
+            if entry is None or (entry.brand, entry.model, entry.variant, entry.vehicle_class) != (
+                self.brand,
+                self.model,
+                self.variant,
+                self.vehicle_class,
+            ):
+                raise ValueError(
+                    "Catalogue reference must match this brand, model, variant and class"
+                )
         today = clock.real_now().date()
         if self.model_year > today.year:
             raise ValueError("Manufacture year cannot be in the future")

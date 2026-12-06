@@ -157,6 +157,7 @@ export default function ChargerBoard({
 }) {
   const [view, setView] = useState<View>("near");
   const [target, setTarget] = useState<BoardCharger | null>(null);
+  const [releasing, setReleasing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -170,6 +171,18 @@ export default function ChargerBoard({
     setError(undefined);
     const options = { params: { path: { charger_id: target.id } } };
     try {
+      if (releasing) {
+        await unwrap(
+          api.POST("/api/v1/operator/chargers/{charger_id}/release-bay", {
+            ...options,
+            body: { bay_confirmed_clear: true },
+          }),
+        );
+        setNotice(`${target.code} bay confirmed clear.`);
+        setTarget(null);
+        onChange();
+        return;
+      }
       const result = await unwrap(
         repairing
           ? api.POST("/api/v1/operator/chargers/{charger_id}/repair", options)
@@ -280,6 +293,31 @@ export default function ChargerBoard({
                     2W support · {c.supported_brands.join(", ")}
                   </p>
                 ) : null}
+                {c.bay_release_required && (
+                  <div className="mt-2 space-y-1 text-xs text-amber-900">
+                    <p>
+                      {c.charging_finished
+                        ? "Charging finished · vehicle still occupies this bay"
+                        : "Vehicle occupies bay · no active charging"}
+                    </p>
+                    <p>
+                      {c.overstay_minutes > 0
+                        ? `${c.overstay_minutes} min past reserved departure`
+                        : "Awaiting unplug and bay release"}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setTarget(c);
+                        setReleasing(true);
+                        setError(undefined);
+                      }}
+                    >
+                      Confirm bay is clear
+                    </Button>
+                  </div>
+                )}
               </div>
               <Button
                 size="sm"
@@ -293,6 +331,7 @@ export default function ChargerBoard({
                 onClick={() => {
                   setError(undefined);
                   setNotice(undefined);
+                  setReleasing(false);
                   setTarget(c);
                 }}
               >
@@ -316,12 +355,18 @@ export default function ChargerBoard({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {repairing ? `Mark ${target?.code} repaired?` : `Report a fault on ${target?.code}?`}
+              {releasing
+                ? `Release bay ${target?.code}?`
+                : repairing
+                  ? `Mark ${target?.code} repaired?`
+                  : `Report a fault on ${target?.code}?`}
             </DialogTitle>
             <DialogDescription>
-              {repairing
-                ? "The charger can be booked and used again."
-                : "Any session on it stops. Upcoming bookings move to another charger, or are cancelled and refunded."}
+              {releasing
+                ? "Confirm that the vehicle has been unplugged and moved, and the physical bay is clear. This enables the next driver to use it."
+                : repairing
+                  ? "The charger can be booked and used again."
+                  : "Any session on it stops. Upcoming bookings move to another charger, or are cancelled and refunded."}
             </DialogDescription>
           </DialogHeader>
           {error && (
@@ -339,7 +384,11 @@ export default function ChargerBoard({
               disabled={busy}
               onClick={confirm}
             >
-              {repairing ? "Confirm repair" : "Confirm fault"}
+              {releasing
+                ? "Vehicle has left · release bay"
+                : repairing
+                  ? "Confirm repair"
+                  : "Confirm fault"}
             </Button>
           </DialogFooter>
         </DialogContent>

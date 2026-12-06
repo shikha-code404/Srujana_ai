@@ -132,8 +132,10 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   const sneha = await open(browser, PHONE);
   await login(sneha, "sneha");
   await book(sneha, slot);
-  await expect(sneha.getByText("logged as unmet demand")).toBeVisible();
-  await expect(sneha.getByRole("button", { name: /Book Khalapur rest stop/ })).toBeVisible();
+  await expect(
+    sneha.getByText("No slot here: logged as unmet demand", { exact: true }),
+  ).toBeVisible();
+  await expect(sneha.getByRole("link", { name: /Review Khalapur rest stop/ })).toBeVisible();
   await shoot(sneha, "08-no-slot-alternative");
 
   const unmet = meera.getByRole("list", { name: "Unmet requests" });
@@ -154,7 +156,8 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(ranked.first()).toContainText("2 unmet CCS2 requests");
   await shoot(arjun, "13-planner");
 
-  await sneha.getByRole("button", { name: /Book Khalapur rest stop/ }).click();
+  await sneha.getByRole("link", { name: /Review Khalapur rest stop/ }).click();
+  await sneha.getByRole("button", { name: /Confirm booking/ }).click();
   await expect(sneha.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
 
   await rahul.goto("/owner/bookings");
@@ -171,12 +174,20 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await rahul.goto("/owner/trip");
   await rahul.getByLabel("Battery now (%)").fill("500");
   await rahul.getByRole("button", { name: "Plan my stop" }).click();
-  await expect(rahul.getByText("Enter 1 to 100")).toBeVisible();
+  expect(
+    await rahul
+      .getByLabel("Battery now (%)")
+      .evaluate((input: HTMLInputElement) => input.validity.rangeOverflow),
+  ).toBe(true);
   await rahul.getByLabel("Battery now (%)").fill("45");
+  await rahul.getByText("Use a checked road distance", { exact: true }).click();
+  await rahul.getByLabel("Permitted road distance (km)").fill("20");
   await rahul.getByRole("button", { name: "Plan my stop" }).click();
-  await expect(rahul.getByRole("heading", { name: "Lonavala food plaza" })).toBeVisible();
+  await expect(
+    rahul.getByText("Destination is reachable with 15% reserve.", { exact: true }),
+  ).toBeVisible();
   await shoot(rahul, "10-trip-planner");
-  await rahul.getByRole("link", { name: /Book a slot at/ }).click();
+  await openLonavala(rahul);
   await expect(rahul.getByLabel("Start time")).toHaveValue(/^\d+$/);
 
   await meera.getByLabel("Energy needed (kWh)").fill("20");
@@ -200,7 +211,10 @@ test("bookings update the operator, and unmet demand changes the planner ranking
 
   await meera.getByText("Add a charger", { exact: true }).click();
   await meera.getByLabel("Charger code").fill("L3");
-  await meera.locator("#onboarding").getByRole("button", { name: "Add charger", exact: true }).click();
+  await meera
+    .locator("#onboarding")
+    .getByRole("button", { name: "Add charger", exact: true })
+    .click();
   await expect(meera.getByText(/L3 added/)).toBeVisible();
   await expect(
     meera.getByTestId("charger-L3").getByText("Available", { exact: true }),

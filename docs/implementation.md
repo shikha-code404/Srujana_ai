@@ -1,18 +1,35 @@
 # EVConnect implementation and teammate handoff
 
+## Charging workflow implemented on 6 December 2026
+
+- Reservations accept a target battery percentage, requested kWh or an explicit 15–480-minute window. A server quote uses the lower of charger power and the confirmed vehicle limit. Energy bookings include a 20% time allowance and ten minutes to return/unplug, rounded up to 15 minutes. The UI separates estimated charging cost, metered tariff and refundable test deposit. Existing duration-only API requests retain their 30-minute default.
+- Bookings store the vehicle specification and tariff at creation. Editing the profile does not change existing reservations. Fault reassignment checks the booked connector, brand/model restrictions and whether a replacement can serve the energy target within the reserved window. The original tariff is honoured. No safe spare means cancellation/refund and a compatible alternative where available.
+- Trip planning selects up to 24 candidates along the entire OSRM road route and uses a directed road-distance matrix for each leg. A bounded search evaluates multiple charging stops, arrival/departure SOC, time, recorded wait and price. Every confirmed leg and the destination retain 15% reserve. The UI distinguishes a complete itinerary from optional or incomplete candidates. Pune remains the primary mode, with the 4W Panvel journey as the intercity example.
+- Ending charging preserves physical bay occupancy. OCPP `Available` releases a bay only after the transaction has ended. Preparing, suspended and finishing reports retain occupancy. A finished occupied bay blocks new bookings and walk-ins until hardware release or an ownership-checked operator confirmation. The operator sees departure overstay separately from the reserved return buffer. Drivers see approaching-end/completion reminders throughout the owner portal while it is open, polled every 15 seconds. Background push and idle-fee collection are future work.
+- The [manufacturer catalogue](vehicle-catalogue.md) provides 13 source-backed variants across Ather, Hero VIDA, MG and Tata. Registration and My vehicle prefill exact battery/connector variants and verified AC ratings. Published range remains reference-only. Unknown vehicle power limits stay blank. Specifications remain versioned in the repository and are served by the backend; each saved profile can retain its catalogue reference.
+- Supabase revision `0014` is applied to the existing Tokyo project. Existing bookings keep their original ranges and unknown historic vehicle snapshots. Application tables remain private behind FastAPI, with RLS enabled and anonymous Data API access revoked.
+
+### Verification on 6 December 2026
+
+- Full backend suite passed with 109 tests. After the final booking-lock revalidation change, all 33 focused charging/profile and booking regressions passed, including the added concurrent-operator-edit case.
+- Both Playwright scenarios passed on a freshly seeded disposable PostGIS/Redis stack with the OCPP simulator and installed Chrome. They cover manufacturer-prefilled registration, a 135-minute energy booking, immutable booked vehicle details, cancellation, live operator updates, alternative booking, planner demand updates and desktop/mobile layouts.
+- Backend lint/format, Alembic schema comparison, generated API types, frontend lint, formatting, TypeScript and production build passed. The browser rehearsal also caught and fixed Leaflet resizing when switching planner layouts.
+- A live OSRM route and road-distance matrix both returned 16.0 km for Shivajinagar–Hinjewadi. Automatic 2W routing remains disabled.
+- The preview is restored to hosted Supabase with 24 sample stations and 62 simulated chargers. Health, demo login, private reservations, manufacturer catalogue and frontend checks returned HTTP 200. The application environment files were not replaced with test database settings.
+
 ## Driver personalization implemented on 5 December 2026
 
 - Registration now includes a vehicle profile. Existing drivers use **My vehicle**. Store class, manufacturer, model, variant, manufacture year, confirmed connectors and current full-charge range, with optional capacity, odometer, measured battery health and charging limits. The current UI edits the active vehicle. Storage permits multiple records with one active record.
 - Vehicle compatibility applies to station search, available-bay counts, starting tariffs, detail ordering, booking allocation and alternative suggestions. Two-wheeler chargers require a declared matching brand and any model restrictions as well as the connector. Operators maintain these declarations and access notes in station settings. Existing accounts without a vehicle retain the four-wheeler demo flow.
 - **Use my location** requests browser permission only on a click, shows a red user pin and accuracy circle, and offers recentering. Denied or unavailable GPS retains place search. Device coordinates stay out of the page URL and persistent app storage. The verified API preview disables access logging.
 - Pune is the default trip mode at an editable 35 km/h. The driver supplies current charge and current full-charge range. Four-wheeler routes use OSRM road distance after submission. A checked road-distance input is available if routing fails. The intercity example ends at Panvel on the Mumbai corridor.
-- Car stop suggestions consider compatible chargers at three nearby candidate stations, reachable range with 15% reserve, road detour, tariff, estimated wait and charge duration. Wait estimates use recorded sessions and bookings. Unknown inputs remain unknown. Charging estimates use arrival charge, entered capacity, confirmed vehicle charging limits and an explicit 20% taper/loss allowance.
+- Car stop suggestions now evaluate the full route and multiple stops as described above. Wait estimates use recorded sessions and bookings. Unknown inputs remain unknown.
 - Two-wheelers need a driver-checked permitted road distance for range and ETA. Automatic two-wheeler routing and routed stop ranking need verified vehicle restrictions. The expressway option is disabled for them.
 - Station rows show only a secondary amenities assessment, separate from customer reviews. **Around this station** is collapsed below charging details. It fits up to three operator-submitted activities into the selected charging window, including both walks and a ten-minute return buffer. Assessments expire after 90 days. Opening hours remain operator-declared. Empty datasets show **Not assessed**.
 - Battery planning uses current real-world range. A separate age scenario uses a driver-entered annual-loss assumption without reducing the entered current range again. A measured health reading requires its measurement date.
-- Supabase is at Alembic revision `0013`. The private pilot has one explicitly simulated LECCS charger, `DEMO-2W`, at the Pune sample station. Recreate it after sample seeding with `python -m app.demo.vehicle_profiles`.
+- The private pilot has one explicitly simulated LECCS charger, `DEMO-2W`, at the Pune sample station. Recreate it after sample seeding with `python -m app.demo.vehicle_profiles`.
 
-These algorithms use compatibility rules, road distance, recorded schedules and visible assumptions. Personalized energy and session-duration model training still requires representative observations. Live traffic, verified two-wheeler routing, email verification, automatic return reminders and idle-fee collection remain future work.
+These algorithms use compatibility rules, road distance, recorded schedules and visible assumptions. Personalized energy and duration model training still requires representative observations. Live traffic, verified two-wheeler routing, email verification, background push reminders and idle-fee collection remain future work.
 
 ### Research references
 
@@ -73,7 +90,7 @@ The PoC should let a reviewer see a driver booking arrive on the operator’s ti
 ### Further PRD functionality
 
 - [ ] **Planner.** Add a corridor gap finder using verified fast-charger locations and route distance. Add downloadable area and corridor reports after the PoC.
-- [ ] **Driver.** Add moving an existing booking, delay-based suggestions, and user-facing charging time and cost estimates. The booking system already suggests an alternative after a refused request. A charger fault still needs the separate flow for moving an existing reservation and notifying the driver.
+- [ ] **Driver.** Add driver-initiated rescheduling, delay-based suggestions and background fault notifications. Charging time/cost estimates and compatible fault reassignment are implemented. Existing bookings refresh in the portal, and refused requests suggest an alternative.
 - [ ] **Operator and booking.** Add driver-facing fault notifications and operator-configurable booking rules. Validate early-use session duration against representative sessions and available battery data. The current estimate uses requested energy and charger power. If the presentation requires a payment-provider checkout, implement the test-mode checkout and verify deposit refunds. The repeatable PoC uses mock payments.
 
 ## Where to start in the code

@@ -12,7 +12,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import TSTZRANGE, ExcludeConstraint, Range
+from sqlalchemy.dialects.postgresql import JSONB, TSTZRANGE, ExcludeConstraint, Range
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -64,6 +64,8 @@ class Reservation(Base):
     deposit_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     qr_token: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = _created_at()
+    vehicle_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    charging_plan: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
 
 
 class ChargingSession(Base):
@@ -94,6 +96,8 @@ class ChargingSession(Base):
     energy_kwh: Mapped[float] = mapped_column(server_default=text("0"))
     revenue: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default=text("0"))
     is_walk_in: Mapped[bool] = mapped_column(server_default=false())
+    price_per_kwh: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
+    effective_power_kw: Mapped[float | None]
 
 
 class WalkInArrival(Base):
