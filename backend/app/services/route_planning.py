@@ -48,7 +48,8 @@ def corridor_candidates(rows, geometry, vehicle):
     return [(s, lat, lng) for _, _, s, lat, lng in ranked]
 
 
-def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now):
+def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now, speed_kmh=None):
+    speed = speed_kmh or body.average_speed_kmh
     destination = len(matrix) - 1
     serial = count()
     # score, serial, node, SOC, elapsed minutes, cost, driven distance, stops
@@ -60,7 +61,7 @@ def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now)
         expansions += 1
         leg = matrix[node][destination]
         if leg is not None and soc - leg / body.full_range_km * 100 >= 15 - 1e-8:
-            minutes = elapsed + leg / body.average_speed_kmh * 60
+            minutes = elapsed + leg / speed * 60
             option = (
                 minutes + cost * 0.05,
                 minutes,
@@ -85,7 +86,7 @@ def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now)
             arrival_soc = soc - leg / body.full_range_km * 100
             if arrival_soc < 15 - 1e-8:
                 continue
-            arrival_minutes = elapsed + leg / body.average_speed_kmh * 60
+            arrival_minutes = elapsed + leg / speed * 60
             arrival = now + timedelta(minutes=arrival_minutes)
             for charger in station.chargers:
                 if not matches(charger, vehicle) or charger.status in ("offline", "faulty"):

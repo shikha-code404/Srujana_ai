@@ -191,7 +191,9 @@ docs/        PRD, implementation handoff, agent instructions, demo and deploymen
 scripts/     PowerShell helpers (setup, up, demo, test)
 ```
 
-Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGINS`, `JWT_SECRET`, `SIM_TOKEN`, `RAZORPAY_KEY_ID/SECRET`, `TEST_DATABASE_URL`), `simulator/.env.example` (`SIM_TOKEN`) and `frontend/.env.example` (`BACKEND_URL`, `NEXT_PUBLIC_WS_URL`).
+Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGINS`, `JWT_SECRET`, `SIM_TOKEN`, `RAZORPAY_KEY_ID/SECRET`, `TOMTOM_API_KEY`, `TOMTOM_DAILY_SOFT_LIMIT`, `TEST_DATABASE_URL`), `simulator/.env.example` (`SIM_TOKEN`) and `frontend/.env.example` (`BACKEND_URL`, `NEXT_PUBLIC_WS_URL`).
+
+`TOMTOM_API_KEY` (backend only, never sent to the browser) enables live-traffic trip ETAs through TomTom Orbis Routing v2. Results are cached for five minutes (in Redis when `REDIS_URL` is set) and calls stop for the day after `TOMTOM_DAILY_SOFT_LIMIT` (default 2000). Without a key, or when TomTom fails, ETAs use the driver's average speed.
 
 ## Planner data and deployment
 

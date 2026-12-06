@@ -24,6 +24,7 @@ os.environ["SIM_TOKEN"] = "test-only-sim-token"
 os.environ["ENV"] = "dev"
 os.environ["RAZORPAY_KEY_ID"] = ""  # tests always use the mock provider
 os.environ["RAZORPAY_KEY_SECRET"] = ""
+os.environ["TOMTOM_API_KEY"] = ""  # never call TomTom from tests
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 

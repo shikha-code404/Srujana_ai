@@ -1458,6 +1458,16 @@ export interface components {
             planning_message: string;
             /** Route */
             route?: number[][];
+            /**
+             * Eta Source
+             * @default Driver average speed
+             * @enum {string}
+             */
+            eta_source: "TomTom live traffic" | "Driver average speed";
+            /** Traffic Delay Minutes */
+            traffic_delay_minutes?: number | null;
+            /** No Traffic Minutes */
+            no_traffic_minutes?: number | null;
         };
         /** UnmetOut */
         UnmetOut: {

@@ -14,12 +14,15 @@ type Plan = components["schemas"]["TripOut"];
 export default function TripPlanner() {
   const vehicles = useAsync("trip-vehicle", () => unwrap(api.GET("/api/v1/auth/vehicles")));
   const vehicle = vehicles.data?.find((v) => v.active);
+  // Two-wheelers are barred from the expressway and need a checked road distance.
+  const light = vehicle?.vehicle_class === "2W";
   const [mode, setMode] = useState<"pune" | "intercity">("pune");
   const [origin, setOrigin] = useState("Shivajinagar");
   const [destination, setDestination] = useState("Hinjewadi");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
+  const liveTraffic = plan?.eta_source === "TomTom live traffic";
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       <form
@@ -45,7 +48,8 @@ export default function TripPlanner() {
                     destination_lng: end[1],
                     battery_percent: Number(f.get("battery")),
                     full_range_km: Number(f.get("range")),
-                    average_speed_kmh: Number(f.get("speed")),
+                    // Live traffic replaces this when TomTom answers; an empty field falls back to a default.
+                    average_speed_kmh: Number(f.get("speed")) || (mode === "pune" ? 35 : 60),
                     permitted_road_distance_km: f.get("distance")
                       ? Number(f.get("distance"))
                       : null,
@@ -79,7 +83,7 @@ export default function TripPlanner() {
             }}
           >
             <option value="pune">Within Pune region</option>
-            <option value="intercity" disabled={vehicle?.vehicle_class === "2W"}>
+            <option value="intercity" disabled={light}>
               Pune–Mumbai corridor (4W)
             </option>
           </NativeSelect>
@@ -121,18 +125,23 @@ export default function TripPlanner() {
           />
         </label>
         <label>
-          Average speed (km/h)
+          Average speed (km/h{liveTraffic ? ", optional" : ""})
+          {liveTraffic && (
+            <span className="block text-xs text-muted-foreground">
+              Used only if live traffic is unavailable.
+            </span>
+          )}
           <Input
             key={mode}
             name="speed"
             type="number"
-            required
+            required={!liveTraffic}
             min={10}
             max={80}
             defaultValue={mode === "pune" ? 35 : 60}
           />
         </label>
-        <details open={vehicle?.vehicle_class === "2W"}>
+        <details open={light}>
           <summary className="cursor-pointer text-sm">Use a checked road distance</summary>
           <p className="my-2 text-xs text-muted-foreground">
             Required for two-wheelers until a permitted-route service is available. Two-wheelers
@@ -140,19 +149,12 @@ export default function TripPlanner() {
           </p>
           <label>
             Permitted road distance (km)
-            <Input
-              name="distance"
-              type="number"
-              min={0.1}
-              max={500}
-              step="any"
-              required={vehicle?.vehicle_class === "2W"}
-            />
+            <Input name="distance" type="number" min={0.1} max={500} step="any" required={light} />
           </label>
         </details>
         <p className="text-xs text-muted-foreground">
-          Automatic routing sends these selected points to OSRM. ETA uses your speed assumption and
-          keeps 15% battery reserve.
+          Automatic routing sends these selected points to OSRM. ETA uses TomTom live traffic when
+          available, otherwise your speed assumption, and keeps 15% battery reserve.
         </p>
         <Button type="submit" loading={busy} disabled={vehicles.loading}>
           Plan my stop
@@ -169,7 +171,17 @@ export default function TripPlanner() {
             <section aria-live="polite" className="border-b pb-5">
               <h2 className="text-2xl font-semibold">
                 {plan.road_distance_km} km · about {plan.travel_minutes} minutes
+                {plan.traffic_delay_minutes != null && plan.traffic_delay_minutes > 0 && (
+                  <span className="ml-2 text-base font-normal text-amber-800">
+                    +{plan.traffic_delay_minutes} min traffic
+                  </span>
+                )}
               </h2>
+              <p className="text-sm text-muted-foreground">
+                ETA: {plan.eta_source}
+                {plan.no_traffic_minutes != null &&
+                  ` · ${plan.no_traffic_minutes} min without traffic`}
+              </p>
               <p className="my-2">
                 {plan.enough_range
                   ? "Within your estimated range with reserve."
@@ -190,6 +202,19 @@ export default function TripPlanner() {
               <p className="text-xs text-muted-foreground">
                 {plan.distance_source} · {plan.assumptions}
               </p>
+              {liveTraffic && (
+                <p className="text-xs text-muted-foreground">
+                  Traffic data ©{" "}
+                  <a
+                    href="https://www.tomtom.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    TomTom
+                  </a>
+                </p>
+              )}
             </section>
             <h2 className="font-semibold">
               {plan.journey_feasible && !plan.enough_range

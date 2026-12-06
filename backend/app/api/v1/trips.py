@@ -13,6 +13,7 @@ from app.core import clock
 from app.models import Station
 from app.services.compatibility import active_vehicle, matches
 from app.services.route_planning import choose_journey, corridor_candidates
+from app.services.traffic import live_eta
 from app.services.trip_estimates import load_schedules
 
 router = APIRouter()
@@ -65,6 +66,9 @@ class TripOut(BaseModel):
     planned_road_distance_km: float | None = None
     planning_message: str = ""
     route: list[list[float]] = Field(default_factory=list)
+    eta_source: Literal["TomTom live traffic", "Driver average speed"] = "Driver average speed"
+    traffic_delay_minutes: int | None = None
+    no_traffic_minutes: int | None = None
 
 
 def routing_request(service, points, params):
@@ -121,13 +125,18 @@ def road_matrix(points):
 @router.post("/trips", response_model=TripOut)
 def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
     vehicle = active_vehicle(db, user.id)
-    two_wheeler = vehicle is not None and vehicle.vehicle_class == "2W"
-    if two_wheeler and body.mode == "intercity":
+    # Two- and three-wheelers are barred from the expressway and need a checked road route.
+    light = vehicle is not None and vehicle.vehicle_class in ("2W", "3W")
+    if light and body.mode == "intercity":
         raise HTTPException(
-            422, "Two-wheelers cannot use the expressway. Plan a permitted Pune route instead."
+            422,
+            "Two- and three-wheelers cannot use the expressway. "
+            "Plan a permitted Pune route instead.",
         )
-    if two_wheeler and body.permitted_road_distance_km is None:
-        raise HTTPException(422, "Enter a checked distance for a permitted two-wheeler road route.")
+    if light and body.permitted_road_distance_km is None:
+        raise HTTPException(
+            422, "Enter a checked distance for a permitted two- or three-wheeler road route."
+        )
     origin, destination = (
         (body.origin_lat, body.origin_lng),
         (body.destination_lat, body.destination_lng),
@@ -136,12 +145,15 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
     distance, geometry = (
         (body.permitted_road_distance_km, []) if manual else road_route([origin, destination])
     )
+    # Live traffic sets the speed for routed trips; checked manual distances keep the driver's.
+    traffic = None if manual else live_eta(origin, destination, clock.now())
+    speed = traffic.speed_kmh if traffic else body.average_speed_kmh
     reachable = body.full_range_km * max(0, body.battery_percent - 15) / 100
     enough = distance <= reachable
     result = dict(
         stops=[],
         journey_feasible=enough,
-        total_journey_minutes=round(distance / body.average_speed_kmh * 60) if enough else None,
+        total_journey_minutes=round(distance / speed * 60) if enough else None,
         destination_soc=round(body.battery_percent - distance / body.full_range_km * 100, 1)
         if enough
         else None,
@@ -165,7 +177,7 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
                     db, [c for s, _, _ in candidates for c in s.chargers if matches(c, vehicle)]
                 )
                 result = choose_journey(
-                    body, vehicle, candidates, matrix, schedules, distance, clock.now()
+                    body, vehicle, candidates, matrix, schedules, distance, clock.now(), speed
                 )
             except HTTPException:
                 if not enough:
@@ -180,14 +192,22 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
         )
     return TripOut(
         road_distance_km=round(distance, 1),
-        travel_minutes=round(distance / body.average_speed_kmh * 60),
+        travel_minutes=round(distance / speed * 60),
+        eta_source="TomTom live traffic" if traffic else "Driver average speed",
+        traffic_delay_minutes=round(traffic.delay_minutes) if traffic else None,
+        no_traffic_minutes=round(traffic.no_traffic_minutes) if traffic else None,
         reachable_km=round(reachable, 1),
         enough_range=enough,
         distance_source="Driver-entered road distance" if manual else "OSRM road route",
         route=geometry,
         **result,
-        assumptions="15% reserve at every stop and destination. ETA uses your average speed. "
-        "Live traffic is unmeasured. Charging uses confirmed vehicle limits, 20% time allowance, "
+        assumptions="15% reserve at every stop and destination. "
+        + (
+            "ETA uses TomTom live traffic at departure; later traffic can differ. "
+            if traffic
+            else "ETA uses your average speed. Live traffic is unmeasured. "
+        )
+        + "Charging uses confirmed vehicle limits, 20% time allowance, "
         "10% cost allowance and a 10-minute return/unplug buffer. Recorded schedules predict wait, "
         "assuming drivers leave on time. Unknown occupancy is excluded from confirmed itineraries. "
         "Ranking weighs journey minutes plus 0.05 minute per estimated rupee. "

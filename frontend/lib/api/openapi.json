@@ -4063,6 +4063,37 @@
             },
             "type": "array",
             "title": "Route"
+          },
+          "eta_source": {
+            "type": "string",
+            "enum": [
+              "TomTom live traffic",
+              "Driver average speed"
+            ],
+            "title": "Eta Source",
+            "default": "Driver average speed"
+          },
+          "traffic_delay_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traffic Delay Minutes"
+          },
+          "no_traffic_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Traffic Minutes"
           }
         },
         "type": "object",

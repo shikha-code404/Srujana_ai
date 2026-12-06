@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Razorpay TEST keys; the mock provider is used unless both are set.
     RAZORPAY_KEY_ID: str | None = None
     RAZORPAY_KEY_SECRET: SecretStr | None = None
+    # TomTom live traffic for trip ETAs; without a key the driver's average speed is used.
+    TOMTOM_API_KEY: SecretStr | None = None
+    TOMTOM_DAILY_SOFT_LIMIT: int = 2000
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

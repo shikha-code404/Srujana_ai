@@ -1,5 +1,14 @@
 # EVConnect implementation and teammate handoff
 
+## Live traffic in the trip planner on 6 December 2026
+
+- `app/services/traffic.py` calls TomTom Orbis Routing v2 `calculateRoute` once per routed trip with `traffic=live` and `departAt` from business time. Orbis v2 has no `computeTravelTimeFor`, so no-traffic time is live travel time minus `trafficDelayInSeconds`. The key stays in the backend environment.
+- The effective speed (TomTom distance / live time) replaces the driver's average speed for travel minutes, stop arrivals and the complete journey. OSRM still supplies geometry and the road-distance matrix. Checked manual distances, including every 2W trip, keep the driver's speed.
+- `TripOut` adds `eta_source`, `traffic_delay_minutes` and `no_traffic_minutes`. The trip page shows "+X min traffic", the ETA source and TomTom attribution, and the speed field becomes optional once live traffic has answered.
+- Quota protection: a five-minute cache keyed by rounded points and a five-minute departure bucket (Redis when configured), and a daily soft limit (`TOMTOM_DAILY_SOFT_LIMIT`, default 2000). A 429, timeout, error, missing key or soft limit falls back to the driver's speed. Logs record purpose and cache hit or miss only.
+- `tests/test_traffic.py` mocks all HTTP: parsing, cache hit, 429, timeout, malformed response, soft limit, missing key, effective speed in the journey and the API fallback. Tests always run with an empty key.
+- Not yet done: re-checking the ETA for upcoming bookings every 10 minutes (spec section 5), and a live TomTom run of Shivajinagar → Hinjewadi and Panvel, which needs the key in `backend/.env`.
+
 ## Vehicle catalogue expansion checked on 6 December 2026
 
 - The four-wheeler group now contains 32 variants across MG, Tata, Mahindra, Hyundai, Kia, Maruti Suzuki, Citroën, Toyota, BMW and Porsche. Each added edition links to a manufacturer page, brochure or launch specification; unknown capacities and range claims remain null rather than inferred.
