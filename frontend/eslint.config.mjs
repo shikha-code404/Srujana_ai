@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     "lib/api/schema.d.ts",
     "test-results/**",
     "playwright-report/**",
+    // Generated native project (Capacitor copies the static export into it).
+    "android/**",
+    "ios/**",
   ]),
 ]);
 

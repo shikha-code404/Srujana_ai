@@ -1,5 +1,29 @@
 # EVConnect implementation and teammate handoff
 
+## Android driver app on 7 December 2026
+
+- `NEXT_PUBLIC_BUILD_TARGET=mobile` builds the frontend as a static export that Capacitor 9 bundles into `frontend/android` (app id `com.evconnect.app`). The web build is unchanged: its server-only files are now named `*.web.ts(x)` and only the web build compiles them. Build and phone testing steps are in [MOBILE.md](MOBILE.md).
+- The app signs in against FastAPI directly and keeps the token in the Android Keystore through `capacitor-secure-storage-plugin`. A client guard replaces `proxy.ts`; FastAPI still enforces roles. `CORS_ORIGINS` on the Render API now also allows `https://localhost` and `capacitor://localhost`.
+- QR check-in: `POST /reservations/{id}/check-in` accepts `bay_code`, the text of a QR printed at the bay, as an alternative to the booking's `qr_token`. A code is an HMAC of the charger id derived from `JWT_SECRET`, so it needs no stored secret; rotating `JWT_SECRET` means reprinting. Operators print codes at `/operator/bay-qr` (new web page, not yet linked from the dashboard) via `GET /operator/stations/{id}/bay-codes`.
+- Verified locally: web and mobile builds, lint, typecheck, formatting, backend lint and the database-free bay code tests. The database tests, Playwright and an APK on a real phone still need CI and Android Studio; the APK has not been built yet because this machine has no Android SDK.
+
+### What behaves differently in the app
+
+| Feature | Website | App |
+| --- | --- | --- |
+| Session | httpOnly cookie through the Next.js proxy | Bearer token in the Keystore; sign in again after `JWT_EXPIRE_MINUTES` (60) |
+| Who can use it | Drivers, operators, planners | Drivers only; other roles are told to use the website |
+| Station page URL | `/owner/stations/{id}` | `/owner/station/?id={id}` |
+| Device location | Browser permission prompt | Android location permission, still asked only on a tap and never stored |
+| Check-in | **Simulate QR scan** button | **Scan charger QR** (Google code scanner), with **Check in without scanning** as fallback |
+| Navigation | Header links | Bottom tabs: Map, Trips, Bookings, Profile; Android back button |
+| Server asleep | Backend status banner | Full-screen **Waking up the server** start screen |
+| Offline | Requests fail with a message | Offline banner from `@capacitor/network` |
+| Deep links | Normal URLs | `evconnect://owner/...` opens driver screens only |
+| Live updates | `/ws/live` | Same unauthenticated `/ws/live`; protecting it is a separate task |
+
+Not done: push reminders (waiting for reliable backend uptime and scheduling, as decided), iOS, release signing.
+
 ## Live traffic in the trip planner on 6 December 2026
 
 - `app/services/traffic.py` calls TomTom Orbis Routing v2 `calculateRoute` once per routed trip with `traffic=live` and `departAt` from business time. Orbis v2 has no `computeTravelTimeFor`, so no-traffic time is live travel time minus `trafficDelayInSeconds`. The key stays in the backend environment.

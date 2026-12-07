@@ -13,6 +13,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap, type BookingResult, type Connector, type StationDetail } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
 import { formatRange, formatRupees } from "@/lib/format";
+import { stationHref } from "@/lib/routes";
 import { slotStarts } from "@/lib/slots";
 
 type Request = components["schemas"]["ReservationCreate"];
@@ -304,7 +305,10 @@ export default function BookingPanel({
               </p>
               <Link
                 className="inline-flex min-h-11 items-center font-semibold underline"
-                href={`/owner/stations/${result.alternative.station_id}?connector=${connector}&slot=${encodeURIComponent(new Date(slot).toISOString())}`}
+                href={stationHref(
+                  result.alternative.station_id,
+                  new URLSearchParams({ connector, slot: new Date(slot).toISOString() }),
+                )}
               >
                 Review {result.alternative.station_name}
               </Link>

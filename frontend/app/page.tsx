@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Clock, Compass, Zap } from "lucide-react";
 import BackendStatus from "@/components/BackendStatus";
 import HomeDriverPreview from "@/components/HomeDriverPreview";
+import MobileLaunch from "@/components/mobile/MobileLaunch";
+import { isMobileBuild } from "@/lib/target";
 
 const CORRIDOR_STOPS = [
   { name: "Pune", km: "0 km", role: "Start" },
@@ -12,6 +14,8 @@ const CORRIDOR_STOPS = [
 ];
 
 export default function Home() {
+  // The app starts on a launch screen that wakes the backend, then opens the driver area.
+  if (isMobileBuild) return <MobileLaunch />;
   return (
     <div className="min-h-dvh bg-[#F4F0E7] text-[#252925]">
       <div className="mx-auto flex w-full max-w-6xl flex-col px-4 py-4 sm:px-6 lg:px-8 lg:py-6">

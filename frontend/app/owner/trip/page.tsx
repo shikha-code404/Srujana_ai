@@ -8,6 +8,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { api, unwrap } from "@/lib/api";
 import { useAsync } from "@/hooks/useAsync";
 import { PLACES } from "@/lib/places";
+import { stationHref } from "@/lib/routes";
 import type { components } from "@/lib/api/schema";
 
 type Plan = components["schemas"]["TripOut"];
@@ -246,7 +247,7 @@ export default function TripPlanner() {
                   </p>
                   <p className="text-xs text-muted-foreground">{stop.reason}</p>
                   <Link
-                    href={`/owner/stations/${stop.station_id}`}
+                    href={stationHref(stop.station_id)}
                     className="inline-flex min-h-11 items-center font-semibold underline"
                   >
                     View slots

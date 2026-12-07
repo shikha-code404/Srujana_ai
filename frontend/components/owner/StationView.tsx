@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { LiveBadge } from "@/components/Controls";
 import NearbyPlaces from "@/components/owner/NearbyPlaces";
@@ -13,13 +12,19 @@ import { useAsync } from "@/hooks/useAsync";
 import { useLiveStation } from "@/hooks/useLiveStation";
 import { api, unwrap } from "@/lib/api";
 import { formatRupees, words } from "@/lib/format";
+import { appPath } from "@/lib/target";
 
-function Station() {
-  const raw = Number(useParams<{ id: string }>().id);
+/**
+ * A station's live detail and booking view. The web route passes the id from
+ * /owner/stations/{id}; the mobile export passes it from /owner/station/?id={id}.
+ * Callers wrap it in <Suspense> because it reads the search params.
+ */
+export default function StationView({ rawId }: { rawId: string | null }) {
+  const raw = Number(rawId);
   const id = Number.isInteger(raw) && raw > 0 ? raw : null;
   const query = useSearchParams();
   const backQuery = query.get("back");
-  const backHref = backQuery ? `/owner?${backQuery}` : `/owner?station=${raw}`;
+  const backHref = appPath(backQuery ? `/owner?${backQuery}` : `/owner?station=${raw}`);
   const station = useAsync(id === null ? null : `station-${id}`, () =>
     unwrap(api.GET("/api/v1/stations/{station_id}", { params: { path: { station_id: id! } } })),
   );
@@ -89,9 +94,9 @@ function Station() {
           ) : (
             <p>
               No compatible chargers for your vehicle.{" "}
-              <a href="/owner/profile" className="underline">
+              <Link href="/owner/profile" className="underline">
                 Review your vehicle
-              </a>
+              </Link>
               .
             </p>
           )}
@@ -148,13 +153,5 @@ function Station() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function StationPage() {
-  return (
-    <Suspense fallback={<LoadingState label="Loading station…" />}>
-      <Station />
-    </Suspense>
   );
 }

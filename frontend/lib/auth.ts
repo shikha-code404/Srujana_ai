@@ -1,0 +1,60 @@
+import { homeFor, readToken } from "@/lib/session";
+import { apiOrigin, appPath, isMobileBuild } from "@/lib/target";
+import { clearToken, setToken } from "@/lib/token";
+
+/**
+ * Login, registration and logout for both builds.
+ * Web: the Next.js route handlers set and clear the httpOnly cookie; the token never
+ * reaches browser code. Mobile: FastAPI is called directly and the token goes to the
+ * device's secure storage.
+ */
+export class AuthError extends Error {}
+
+type AuthResult = { home: string };
+
+function detail(body: unknown, fallback: string): string {
+  const value = (body as { detail?: unknown } | null)?.detail;
+  return typeof value === "string" ? value : fallback;
+}
+
+async function post(url: string, body: unknown, fallback: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new AuthError("Cannot reach the server. Check your connection.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new AuthError(detail(data, fallback));
+  return data;
+}
+
+async function signedIn(data: unknown): Promise<AuthResult> {
+  const token = (data as { access_token?: string }).access_token;
+  const session = readToken(token);
+  if (!token || !session) throw new AuthError("The server returned an invalid session");
+  await setToken(token);
+  return { home: appPath(homeFor(session.role)) };
+}
+
+export async function login(email: string, password: string): Promise<AuthResult> {
+  const body = { email, password };
+  const fallback = "Could not log in";
+  if (!isMobileBuild) return (await post("/api/auth/login", body, fallback)) as AuthResult;
+  return signedIn(await post(`${apiOrigin}/api/v1/auth/login`, body, fallback));
+}
+
+/** `fallback` is shown when the server's error has no plain-text detail. */
+export async function register(body: unknown, fallback: string): Promise<AuthResult> {
+  if (!isMobileBuild) return (await post("/api/auth/register", body, fallback)) as AuthResult;
+  return signedIn(await post(`${apiOrigin}/api/v1/auth/register`, body, fallback));
+}
+
+export async function logout(): Promise<void> {
+  if (isMobileBuild) await clearToken();
+  else await fetch("/api/auth/logout", { method: "POST" });
+}

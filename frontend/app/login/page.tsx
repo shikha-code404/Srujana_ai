@@ -8,6 +8,8 @@ import Field from "@/components/Field";
 import { LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthError, login } from "@/lib/auth";
+import { go } from "@/lib/navigate";
 
 const DEMO = [
   { email: "rahul@demo", role: "Driver" },
@@ -85,24 +87,18 @@ function LoginForm() {
 
     setBusy(true);
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        const detail = typeof body.detail === "string" ? body.detail : "Could not log in";
-        setErrors({ form: detail });
-        setBusy(false);
-        return;
-      }
+      const { home } = await login(email, password);
       // Only follow "next" when it stays inside the user's authorized workspace.
-      const ownArea =
-        nextParam && (nextParam === body.home || nextParam.startsWith(`${body.home}/`));
-      window.location.assign(ownArea ? nextParam : body.home);
-    } catch {
-      setErrors({ form: "Cannot reach the server. Check your connection." });
+      const area = home.replace(/\/$/, "");
+      const ownArea = nextParam && (nextParam === area || nextParam.startsWith(`${area}/`));
+      go(ownArea ? nextParam : home);
+    } catch (error) {
+      setErrors({
+        form:
+          error instanceof AuthError
+            ? error.message
+            : "Cannot reach the server. Check your connection.",
+      });
       setBusy(false);
     }
   }

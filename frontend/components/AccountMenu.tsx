@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, LogOut, Mail, ShieldCheck, User as UserIcon } from "lucide-react";
 import { getInitials, roleLabel, useUser } from "@/hooks/useUser";
+import { logout } from "@/lib/auth";
+import { go } from "@/lib/navigate";
+import { appPath } from "@/lib/target";
 
 async function signOut() {
-  await fetch("/api/auth/logout", { method: "POST" });
-  // Full page load drops all authenticated state held in memory.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/login");
+  await logout();
+  // Drops all authenticated state held in memory (a full page load on the web).
+  go(appPath("/login"));
 }
 
 export default function AccountMenu({

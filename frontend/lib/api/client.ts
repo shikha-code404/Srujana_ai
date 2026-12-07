@@ -1,8 +1,22 @@
 import createClient from "openapi-fetch";
+import { go } from "@/lib/navigate";
+import { apiOrigin, appPath, isMobileBuild } from "@/lib/target";
+import { clearToken, getToken } from "@/lib/token";
 import type { paths } from "./schema";
 
-// All calls go through the Next.js server, which adds the token from the httpOnly cookie.
-export const api = createClient<paths>({ baseUrl: "/api/backend" });
+// Web: calls go through the Next.js server, which adds the token from the httpOnly cookie.
+// Mobile: calls go straight to FastAPI with the token from the device's secure storage.
+export const api = createClient<paths>({ baseUrl: isMobileBuild ? apiOrigin : "/api/backend" });
+
+if (isMobileBuild) {
+  api.use({
+    async onRequest({ request }) {
+      const token = await getToken();
+      if (token) request.headers.set("Authorization", `Bearer ${token}`);
+      return request;
+    },
+  });
+}
 
 export class ApiError extends Error {
   constructor(
@@ -32,9 +46,10 @@ export async function unwrap<T>(
   }
   const { data, error, response } = result;
   if (response.status === 401 && typeof window !== "undefined") {
-    // A full page load on purpose: the session is gone, so drop all client state.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    // The session is gone (the web proxy already dropped the cookie; the app drops its
+    // stored token), so leave for login without keeping any client state.
+    if (isMobileBuild) await clearToken();
+    go(appPath(`/login?next=${encodeURIComponent(window.location.pathname)}`));
   }
   if (!response.ok || data === undefined) {
     throw new ApiError(describe(error, response.status), response.status);

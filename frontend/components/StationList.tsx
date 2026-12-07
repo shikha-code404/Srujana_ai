@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { CheckCircle2, ChevronRight, Clock } from "lucide-react";
 import type { Connector, StationSummary } from "@/lib/api";
+import { stationHref } from "@/lib/routes";
 
 export default function StationList({
   stations,
@@ -56,7 +57,7 @@ export default function StationList({
             className="min-w-0"
           >
             <Link
-              href={`/owner/stations/${s.id}${query ? `?${query}` : ""}`}
+              href={stationHref(s.id, query)}
               onFocus={() => onSelect?.(s.id)}
               className={`flex min-h-11 items-center justify-between gap-3 px-3.5 py-3 transition first:rounded-t-xl last:rounded-b-xl focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none focus-visible:ring-inset ${
                 selected ? "bg-[#FAF0E1]" : "hover:bg-[#F4F0E7]"

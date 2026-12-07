@@ -1,12 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Compass, Route } from "lucide-react";
+import { CalendarCheck, Compass, Route, UserRound } from "lucide-react";
 import AppShell, { type ShellNavItem } from "@/components/AppShell";
 import ChargingReminder from "@/components/owner/ChargingReminder";
+import MobileGuard from "@/components/mobile/MobileGuard";
+import { isStationPath } from "@/lib/routes";
+import { isMobileBuild } from "@/lib/target";
 
 function pageMeta(pathname: string): { title: string; subtitle: string } {
-  if (pathname.startsWith("/owner/stations/")) {
+  if (isStationPath(pathname)) {
     return { title: "Station details", subtitle: "Live charger status & slot reservation" };
   }
   if (pathname.startsWith("/owner/bookings")) {
@@ -19,17 +22,18 @@ function pageMeta(pathname: string): { title: string; subtitle: string } {
 }
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
-  const meta = pageMeta(path);
+  // The mobile export uses trailing slashes; compare without them.
+  const path = usePathname().replace(/(.)\/$/, "$1");
+  const meta = pageMeta(`${path}/`);
 
-  const nav: ShellNavItem[] = [
+  const webNav: ShellNavItem[] = [
     {
       id: "find",
       href: "/owner",
       label: "Find chargers",
-      mobileLabel: "Find",
+      mobileLabel: isMobileBuild ? "Map" : "Find",
       icon: <Compass className="size-4 shrink-0" aria-hidden />,
-      active: path === "/owner" || path.startsWith("/owner/stations/"),
+      active: path === "/owner" || isStationPath(`${path}/`),
     },
     {
       id: "bookings",
@@ -48,17 +52,36 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       active: path.startsWith("/owner/trip"),
     },
   ];
+  // The app's bottom tabs: Map, Trips, Bookings, Profile. The web keeps its order and
+  // reaches the profile from the account menu.
+  const [find, bookings, trip] = webNav;
+  const nav: ShellNavItem[] = isMobileBuild
+    ? [
+        find,
+        trip,
+        bookings,
+        {
+          id: "profile",
+          href: "/owner/profile",
+          label: "Profile",
+          icon: <UserRound className="size-4 shrink-0" aria-hidden />,
+          active: path.startsWith("/owner/profile"),
+        },
+      ]
+    : webNav;
 
   return (
-    <AppShell
-      layout="driver"
-      pageTitle={meta.title}
-      pageSubtitle={meta.subtitle}
-      roleTag="EV owner"
-      nav={nav}
-    >
-      <ChargingReminder />
-      {children}
-    </AppShell>
+    <MobileGuard>
+      <AppShell
+        layout="driver"
+        pageTitle={meta.title}
+        pageSubtitle={meta.subtitle}
+        roleTag="EV owner"
+        nav={nav}
+      >
+        <ChargingReminder />
+        {children}
+      </AppShell>
+    </MobileGuard>
   );
 }

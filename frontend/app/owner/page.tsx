@@ -14,6 +14,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap, type Connector, type StationSummary } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
+import { stationHref } from "@/lib/routes";
+import { appPath } from "@/lib/target";
 import { DEFAULT_PLACE, findPlace, PLACES } from "@/lib/places";
 
 import { useDeviceLocation } from "@/hooks/useDeviceLocation";
@@ -70,7 +72,7 @@ function DriverStationPreview({
   const params = new URLSearchParams();
   if (connectorFilter) params.set("connector", connectorFilter);
   if (returnQuery) params.set("back", returnQuery);
-  const stationHref = `/owner/stations/${station.id}${params.toString() ? `?${params.toString()}` : ""}`;
+  const href = stationHref(station.id, params);
 
   return (
     <section
@@ -141,7 +143,7 @@ function DriverStationPreview({
       </dl>
 
       <Link
-        href={stationHref}
+        href={href}
         className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#A13E22] px-4 text-[14px] font-semibold text-white transition hover:bg-[#88331B] active:bg-[#702814] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:ring-offset-2 focus-visible:outline-none"
       >
         <span>View slots</span>
@@ -200,9 +202,9 @@ function OwnerDashboard() {
   }
 
   useEffect(() => {
-    if (window.location.pathname !== "/owner") return;
+    if (window.location.pathname.replace(/\/$/, "") !== "/owner") return;
     const qs = serializeQuery(query);
-    window.history.replaceState(null, "", qs ? `/owner?${qs}` : "/owner");
+    window.history.replaceState(null, "", appPath(qs ? `/owner?${qs}` : "/owner"));
   }, [query]);
 
   const { mode, view, place, connector, minPower, station: selectedId } = query;
@@ -279,9 +281,9 @@ function OwnerDashboard() {
         >
           Use my location
         </Button>
-        <a href="/owner/profile" className="underline">
+        <Link href="/owner/profile" className="underline">
           My vehicle
-        </a>
+        </Link>
         {device.location && (
           <>
             <span>Device location · accuracy ±{Math.round(device.location.accuracy)} m</span>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { QrCode as QrIcon, ScanLine, XCircle } from "lucide-react";
+import { Camera, QrCode as QrIcon, ScanLine, XCircle } from "lucide-react";
 import { QrCode } from "@/components/owner/BookingCard";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import StatusChip from "@/components/StatusChip";
@@ -19,6 +19,8 @@ import { useAsync } from "@/hooks/useAsync";
 import { useInterval } from "@/hooks/useInterval";
 import { api, unwrap, type Reservation } from "@/lib/api";
 import { formatDay, formatRange, formatRupees, words } from "@/lib/format";
+import { stationHref } from "@/lib/routes";
+import { canScan, scanBayCode } from "@/lib/scan";
 
 function Booking({ reservation, onChange }: { reservation: Reservation; onChange: () => void }) {
   const [showQr, setShowQr] = useState(false);
@@ -53,13 +55,25 @@ function Booking({ reservation, onChange }: { reservation: Reservation; onChange
         }),
       ),
     );
+  // In the app: scan the QR printed at the bay. The backend checks it is the booked charger.
+  const scanAndCheckIn = () =>
+    act(async () => {
+      const bayCode = await scanBayCode();
+      if (bayCode === null) return; // scanner closed
+      await unwrap(
+        api.POST("/api/v1/reservations/{reservation_id}/check-in", {
+          params: { path },
+          body: { bay_code: bayCode },
+        }),
+      );
+    });
 
   return (
     <li className="grid gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <Link
-            href={`/owner/stations/${reservation.station_id}`}
+            href={stationHref(reservation.station_id)}
             className="font-heading text-base font-bold text-[#252925] underline-offset-4 hover:text-[#A13E22] hover:underline"
           >
             {reservation.station_name}
@@ -79,9 +93,21 @@ function Booking({ reservation, onChange }: { reservation: Reservation; onChange
       {reservation.status === "booked" && (
         <>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" loading={busy} disabled={busy} onClick={checkIn}>
+            {canScan() && (
+              <Button size="sm" loading={busy} disabled={busy} onClick={scanAndCheckIn}>
+                <Camera className="size-4" aria-hidden />
+                <span>Scan charger QR</span>
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant={canScan() ? "outline" : undefined}
+              loading={!canScan() && busy}
+              disabled={busy}
+              onClick={checkIn}
+            >
               <ScanLine className="size-4" aria-hidden />
-              <span>Simulate QR scan</span>
+              <span>{canScan() ? "Check in without scanning" : "Simulate QR scan"}</span>
             </Button>
             <Button
               size="sm"

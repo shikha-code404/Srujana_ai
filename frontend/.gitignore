@@ -40,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# mobile app: signing keys, Firebase config and local Android settings stay out of git
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+android/local.properties

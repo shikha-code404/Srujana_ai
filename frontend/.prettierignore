@@ -7,3 +7,6 @@ components/ui
 test-results
 playwright-report
 screenshots
+out
+android
+ios

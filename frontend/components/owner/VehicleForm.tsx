@@ -7,6 +7,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import type { components } from "@/lib/api/schema";
 import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap } from "@/lib/api";
+import { register as registerAccount } from "@/lib/auth";
+import { go } from "@/lib/navigate";
 
 type VehicleInput = components["schemas"]["VehicleInput"];
 type Vehicle = components["schemas"]["VehicleOut"];
@@ -80,35 +82,28 @@ export default function VehicleForm({
     }
     setBusy(true);
     setStatus("");
+    const invalid = "Check the vehicle fields, connectors and battery health date.";
     try {
-      const response = await fetch(
-        register ? "/api/auth/register" : "/api/backend/api/v1/auth/vehicles",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            register
-              ? {
-                  name: form.get("name"),
-                  email: form.get("email"),
-                  password: form.get("password"),
-                  vehicle: body,
-                }
-              : body,
-          ),
-        },
-      );
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "Check the vehicle fields, connectors and battery health date.",
+      if (register) {
+        const { home } = await registerAccount(
+          {
+            name: form.get("name"),
+            email: form.get("email"),
+            password: form.get("password"),
+            vehicle: body,
+          },
+          invalid,
         );
-      // Full navigation discards anonymous state after the auth cookie is set.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      if (register) window.location.assign("/owner");
-      else setStatus("Vehicle saved. Charger search and bookings will use this profile.");
+        // Full navigation discards anonymous state once the session is stored.
+        go(home);
+      } else {
+        const { error, response } = await api.POST("/api/v1/auth/vehicles", { body });
+        if (!response.ok) {
+          const detail = (error as { detail?: unknown } | undefined)?.detail;
+          throw new Error(typeof detail === "string" ? detail : invalid);
+        }
+        setStatus("Vehicle saved. Charger search and bookings will use this profile.");
+      }
     } catch (error) {
       setStatus((error as Error).message);
     } finally {

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import MobileRuntime from "@/components/mobile/MobileRuntime";
+import { isMobileBuild } from "@/lib/target";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${instrumentSans.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-[15px] leading-relaxed text-foreground">
+        {isMobileBuild && <MobileRuntime />}
         {children}
       </body>
     </html>
