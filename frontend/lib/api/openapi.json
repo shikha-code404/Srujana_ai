@@ -847,6 +847,58 @@
         }
       }
     },
+    "/api/v1/operator/stations/{station_id}/bay-codes": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Station Bay Codes",
+        "description": "The QR text to print at each of the station's bays; drivers scan it to check in.",
+        "operationId": "station_bay_codes_api_v1_operator_stations__station_id__bay_codes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BayCodeOut"
+                  },
+                  "title": "Response Station Bay Codes Api V1 Operator Stations  Station Id  Bay Codes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operator/stations/{station_id}/chargers": {
       "post": {
         "tags": [
@@ -1562,6 +1614,34 @@
         ],
         "title": "AlternativeOut"
       },
+      "BayCodeOut": {
+        "properties": {
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "charger_code": {
+            "type": "string",
+            "title": "Charger Code"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "qr_text": {
+            "type": "string",
+            "title": "Qr Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charger_id",
+          "charger_code",
+          "connector",
+          "qr_text"
+        ],
+        "title": "BayCodeOut",
+        "description": "What to print at a charger's bay for app check-in."
+      },
       "BayRelease": {
         "properties": {
           "bay_confirmed_clear": {
@@ -2229,17 +2309,35 @@
       "CheckIn": {
         "properties": {
           "qr_token": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Qr Token"
+          },
+          "bay_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Code"
           }
         },
         "type": "object",
-        "required": [
-          "qr_token"
-        ],
-        "title": "CheckIn"
+        "title": "CheckIn",
+        "description": "The booking's own QR token (the check-in button), or the code scanned from the\nQR printed at the charger's bay (the mobile app). Exactly one is required."
       },
       "Connector": {
         "type": "string",

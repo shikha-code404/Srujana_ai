@@ -13,6 +13,7 @@ from app.models.enums import Role
 from app.repositories import operators as operators_repo
 from app.schemas.booking import FaultOut, RejectionOut, WalkInCreate, WalkInOut
 from app.schemas.dashboard import (
+    BayCodeOut,
     BayRelease,
     ChargerCreate,
     DashboardOut,
@@ -21,7 +22,16 @@ from app.schemas.dashboard import (
 )
 from app.schemas.nearby import NearbyInput
 from app.schemas.station import ChargerOut
-from app.services import availability, booking, dashboard, events, faults, sessions, walkin
+from app.services import (
+    availability,
+    bay_codes,
+    booking,
+    dashboard,
+    events,
+    faults,
+    sessions,
+    walkin,
+)
 
 router = APIRouter()
 
@@ -77,6 +87,21 @@ def release_bay(charger_id: int, body: BayRelease, db: DbSession, user: Operator
 @router.get("/stations/{station_id}/dashboard", response_model=DashboardOut)
 def station_dashboard(station_id: int, db: DbSession, user: OperatorUser) -> DashboardOut:
     return dashboard.build(db, _own_station(db, user, station_id))
+
+
+@router.get("/stations/{station_id}/bay-codes", response_model=list[BayCodeOut])
+def station_bay_codes(station_id: int, db: DbSession, user: OperatorUser) -> list[BayCodeOut]:
+    """The QR text to print at each of the station's bays; drivers scan it to check in."""
+    station = _own_station(db, user, station_id)
+    return [
+        BayCodeOut(
+            charger_id=c.id,
+            charger_code=c.code,
+            connector=c.connector,
+            qr_text=bay_codes.code_for(c.id),
+        )
+        for c in sorted(station.chargers, key=lambda c: c.code)
+    ]
 
 
 @router.post("/stations/{station_id}/chargers", status_code=201)

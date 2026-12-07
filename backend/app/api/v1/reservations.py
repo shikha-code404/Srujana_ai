@@ -180,5 +180,8 @@ def cancel(reservation_id: int, db: DbSession, user: Driver) -> ReservationOut:
 
 @router.post("/{reservation_id}/check-in", response_model=ReservationOut)
 def check_in(reservation_id: int, body: CheckIn, db: DbSession, user: Driver) -> ReservationOut:
-    _run(db, lambda: booking.check_in(db, user, reservation_id, body.qr_token))
+    _run(
+        db,
+        lambda: booking.check_in(db, user, reservation_id, body.qr_token, bay_code=body.bay_code),
+    )
     return _out(reservations_repo.get_row(db, reservation_id), db)

@@ -7,6 +7,15 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.models.enums import ChargerStatus, ChargerType, Connector, ReservationStatus, UnmetReason
 
 
+class BayCodeOut(BaseModel):
+    """What to print at a charger's bay for app check-in."""
+
+    charger_id: int
+    charger_code: str
+    connector: Connector
+    qr_text: str
+
+
 class OperatorStationOut(BaseModel):
     id: int
     name: str

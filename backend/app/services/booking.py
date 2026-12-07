@@ -17,7 +17,7 @@ from app.core import clock
 from app.core.rules import rules
 from app.models import Charger, Reservation, Station, UnmetRequest, User
 from app.models.enums import Connector, ReservationStatus, UnmetReason
-from app.services import availability, charging, events, sessions, status
+from app.services import availability, bay_codes, charging, events, sessions, status
 from app.services.compatibility import active_vehicle, matches, snapshot
 from app.services.payments import get_provider
 
@@ -307,9 +307,28 @@ def cancel(db: Session, user: User, reservation_id: int) -> Reservation:
     return reservation
 
 
-def check_in(db: Session, user: User, reservation_id: int, qr_token: str) -> Reservation:
+def check_in(
+    db: Session,
+    user: User,
+    reservation_id: int,
+    qr_token: str | None = None,
+    *,
+    bay_code: str | None = None,
+) -> Reservation:
+    """Check in with the booking's QR token, or with the QR printed at the booked bay."""
     charger, reservation = _own_booked(db, user, reservation_id)
-    if not secrets.compare_digest(qr_token.encode(), reservation.qr_token.encode()):
+    if bay_code is not None:
+        scanned = bay_codes.charger_for(bay_code)
+        if scanned is None:
+            raise BookingError("This is not an EVConnect charger QR code", 422)
+        if scanned != charger.id:
+            raise BookingError(
+                f"This QR code belongs to a different charger. Your booking is on {charger.code}",
+                403,
+            )
+    elif qr_token is None or not secrets.compare_digest(
+        qr_token.encode(), reservation.qr_token.encode()
+    ):
         raise BookingError("Wrong QR code for this reservation", 403)
     opens = reservation.slot.lower - timedelta(minutes=rules.checkin_opens_before_minutes)
     if clock.now() < opens:

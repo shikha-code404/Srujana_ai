@@ -59,7 +59,17 @@ class BookingQuote(BaseModel):
 
 
 class CheckIn(BaseModel):
-    qr_token: str = Field(min_length=1, max_length=64)
+    """The booking's own QR token (the check-in button), or the code scanned from the
+    QR printed at the charger's bay (the mobile app). Exactly one is required."""
+
+    qr_token: str | None = Field(default=None, min_length=1, max_length=64)
+    bay_code: str | None = Field(default=None, min_length=1, max_length=80)
+
+    @model_validator(mode="after")
+    def _one_proof(self) -> "CheckIn":
+        if (self.qr_token is None) == (self.bay_code is None):
+            raise ValueError("Send either qr_token or bay_code")
+        return self
 
 
 class ReservationOut(BaseModel):

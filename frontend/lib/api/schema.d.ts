@@ -314,6 +314,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operator/stations/{station_id}/bay-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Station Bay Codes
+         * @description The QR text to print at each of the station's bays; drivers scan it to check in.
+         */
+        get: operations["station_bay_codes_api_v1_operator_stations__station_id__bay_codes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operator/stations/{station_id}/chargers": {
         parameters: {
             query?: never;
@@ -571,6 +591,19 @@ export interface components {
             /** Distance Km */
             distance_km: number;
         };
+        /**
+         * BayCodeOut
+         * @description What to print at a charger's bay for app check-in.
+         */
+        BayCodeOut: {
+            /** Charger Id */
+            charger_id: number;
+            /** Charger Code */
+            charger_code: string;
+            connector: components["schemas"]["Connector"];
+            /** Qr Text */
+            qr_text: string;
+        };
         /** BayRelease */
         BayRelease: {
             /** Bay Confirmed Clear */
@@ -810,10 +843,16 @@ export interface components {
             /** Assumptions */
             assumptions: string;
         };
-        /** CheckIn */
+        /**
+         * CheckIn
+         * @description The booking's own QR token (the check-in button), or the code scanned from the
+         *     QR printed at the charger's bay (the mobile app). Exactly one is required.
+         */
         CheckIn: {
             /** Qr Token */
-            qr_token: string;
+            qr_token?: string | null;
+            /** Bay Code */
+            bay_code?: string | null;
         };
         /**
          * Connector
@@ -2195,6 +2234,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    station_bay_codes_api_v1_operator_stations__station_id__bay_codes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BayCodeOut"][];
                 };
             };
             /** @description Validation Error */
