@@ -34,6 +34,8 @@ $env:BACKEND_WS = "wss://evconnect-api.onrender.com"
 
 Station locations, hardware, availability and prices in this walkthrough are sample data. The Ather and Tata battery models use the [manufacturer catalogue](vehicle-catalogue.md). The Nexon’s 45 kW planning limit and both vehicles’ current ranges are demo assumptions. The earlier VAHAN import covers real MH12/MH14 electric motor-car counts. Scooter and three-wheeler series remain simulated until their matching official extracts are loaded.
 
+The [nearby amenities snapshot](../backend/app/data/station_amenities.json) contains mapped places and straight-line distances from sample station coordinates. © OpenStreetMap contributors. The snapshot is available under the [Open Data Commons Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Current ratings open in Google Maps.
+
 For the fixed-time rehearsal, run `python -m app.demo.scenario` from `backend/` using a local database connection, or run `scripts/demo.ps1` against the local Compose stack. The command builds its own disposable `_demo` database and checks the 22-minute walk-in estimate, 10-minute measured wait, Khalapur alternative and ranking change. The browser test exercises the same feedback loop with Redis and connected simulated chargers.
 
 ## Real-data backtest
