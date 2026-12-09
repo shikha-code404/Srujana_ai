@@ -38,12 +38,16 @@ function jumpTo(id: OperatorSection, setSection: (s: OperatorSection) => void) {
 
 function Dashboard() {
   const router = useRouter();
-  const wanted = Number(useSearchParams().get("station"));
+  const query = useSearchParams();
+  const wanted = Number(query.get("station"));
   const [section, setSection] = useState<OperatorSection>("board");
   const stations = useAsync("operator-stations", () =>
     unwrap(api.GET("/api/v1/operator/stations")),
   );
-  const station = stations.data?.find((s) => s.id === wanted) ?? stations.data?.[0];
+  const station =
+    stations.data?.find((s) => s.id === wanted) ??
+    (query.get("demo") ? stations.data?.find((s) => s.short_name === "Lonavala") : undefined) ??
+    stations.data?.[0];
   const id = station?.id ?? null;
   const board = useAsync(id === null ? null : `dashboard-${id}`, () =>
     unwrap(

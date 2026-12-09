@@ -10,12 +10,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthError, login } from "@/lib/auth";
 import { go } from "@/lib/navigate";
+import { appPath, isMobileBuild } from "@/lib/target";
 
 const DEMO = [
-  { email: "rahul@demo", role: "Driver" },
-  { email: "sneha@demo", role: "Driver" },
-  { email: "meera@demo", role: "Operator" },
-  { email: "arjun@demo", role: "Planner" },
+  {
+    email: "scooter@demo",
+    title: "Ride an Ather 450X",
+    detail: "Pune scooter · compatible LECCS bays",
+    destination: "/owner?place=Deccan+Gymkhana&connector=LECCS&demo=scooter",
+  },
+  {
+    email: "car@demo",
+    title: "Drive a Tata Nexon.ev",
+    detail: "Pune–Mumbai car · CCS2 fast charging",
+    destination: "/owner?mode=corridor&connector=CCS2&demo=car",
+  },
+  {
+    email: "meera@demo",
+    title: "Run a station",
+    detail: "Operator · live bays and walk-ins",
+    destination: "/operator?demo=1",
+  },
+  {
+    email: "arjun@demo",
+    title: "Plan new stations",
+    detail: "Planner · demand map and forecast",
+    destination: null,
+  },
 ];
 
 const CORRIDOR_POINTS = [
@@ -44,9 +65,8 @@ function entranceCopy(kind: EntranceKind) {
   if (kind === "driver") {
     return {
       badge: "For drivers · Find & book chargers",
-      headline: "Welcome back to the corridor.",
-      subtitle:
-        "Sign in with your EVConnect driver account to search stations, book 30-minute IST slots, and open your QR pass.",
+      headline: "Find your next charge.",
+      subtitle: "Find compatible stations, reserve a charging window, and open your QR pass.",
     };
   }
   if (kind === "operator") {
@@ -84,14 +104,24 @@ function LoginForm() {
     if (!password) found.password = "Enter your password";
     setErrors(found);
     if (Object.keys(found).length) return;
+    await signIn(email, password);
+  }
 
+  async function signIn(address: string, secret: string, demoDestination?: string | null) {
+    setErrors({});
     setBusy(true);
     try {
-      const { home } = await login(email, password);
+      const { home } = await login(address, secret);
       // Only follow "next" when it stays inside the user's authorized workspace.
       const area = home.replace(/\/$/, "");
       const ownArea = nextParam && (nextParam === area || nextParam.startsWith(`${area}/`));
-      go(ownArea ? nextParam : home);
+      go(
+        demoDestination && demoDestination.split("?")[0] === area
+          ? appPath(demoDestination)
+          : ownArea
+            ? nextParam
+            : home,
+      );
     } catch (error) {
       setErrors({
         form:
@@ -132,6 +162,33 @@ function LoginForm() {
               {copy.headline}
             </h1>
             <p className="mt-1.5 text-[14px] text-[#5C6158]">{copy.subtitle}</p>
+
+            <section
+              aria-label="Try the demo"
+              className="mt-5 rounded-xl border border-[#D8D0C0] bg-[#F4F0E7] p-4"
+            >
+              <h2 className="font-semibold">Try the demo</h2>
+              <p className="mt-1 text-xs text-[#5C6158]">
+                Choose a role to sign in with a ready-to-use account. Chargers, availability and
+                payments are simulated.
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(isMobileBuild ? DEMO.slice(0, 2) : DEMO).map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void signIn(account.email, "demo1234", account.destination)}
+                    className="min-h-12 rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] px-3 py-2 text-left text-sm font-semibold hover:border-[#A13E22] focus-visible:ring-2 focus-visible:ring-[#A13E22] disabled:opacity-50"
+                  >
+                    {account.title}
+                    <span className="block text-xs font-normal text-[#5C6158]">
+                      {account.detail}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
 
             <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
               <Field id="email" label="Email" error={errors.email}>
@@ -193,27 +250,6 @@ function LoginForm() {
             <a href="/register" className="mt-4 block text-sm font-semibold underline">
               New driver? Create an account
             </a>
-
-            <div className="mt-6 rounded-xl border border-[#D8D0C0] bg-[#F4F0E7] p-4">
-              <p className="text-[13px] font-semibold text-[#252925]">
-                Pilot accounts (password <code className="font-mono">demo1234</code>)
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {DEMO.map((account) => (
-                  <button
-                    key={account.email}
-                    type="button"
-                    onClick={() => {
-                      setEmail(account.email);
-                      setErrors({});
-                    }}
-                    className="min-h-9 rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] px-2.5 py-1 text-[13px] font-medium text-[#252925] transition hover:border-[#A13E22] hover:text-[#A13E22] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
-                  >
-                    {account.email} <span className="text-[#5C6158]">({account.role})</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Dark Pine Corridor Road-Atlas Panel */}

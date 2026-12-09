@@ -154,6 +154,7 @@ function DriverStationPreview({
 }
 
 type QueryState = {
+  demo: "scooter" | "car" | null;
   mode: "near" | "corridor";
   view: "map" | "list";
   place: string;
@@ -175,11 +176,21 @@ function parseQuery(params: URLSearchParams): QueryState {
   const minPower = [30, 50, 60].includes(rawMinPower) ? rawMinPower : 0;
   const rawStation = Number(params.get("station") ?? "");
   const station = Number.isInteger(rawStation) && rawStation > 0 ? rawStation : null;
-  return { mode, view, place, connector, minPower, station };
+  const demo = params.get("demo");
+  return {
+    mode,
+    view,
+    place,
+    connector,
+    minPower,
+    station,
+    demo: demo === "scooter" || demo === "car" ? demo : null,
+  };
 }
 
 function serializeQuery(state: QueryState): string {
   const next = new URLSearchParams();
+  if (state.demo) next.set("demo", state.demo);
   if (state.mode !== "near") next.set("mode", state.mode);
   if (state.view !== "map") next.set("view", state.view);
   if (state.place !== DEFAULT_PLACE) next.set("place", state.place);
@@ -266,9 +277,40 @@ function OwnerDashboard() {
   const filterCount = (connector ? 1 : 0) + (minPower > 0 ? 1 : 0);
   const selectedStation = data?.find((s) => s.id === selectedId);
   const returnQuery = serializeQuery(query);
+  const demoStation = data?.find(
+    (station) => station.short_name === (query.demo === "scooter" ? "Deccan Gymkhana" : "Lonavala"),
+  );
+  const demoParams = new URLSearchParams({ back: returnQuery });
+  if (query.demo) demoParams.set("connector", query.demo === "scooter" ? "LECCS" : "CCS2");
 
   return (
     <div className="grid min-w-0 gap-3">
+      {query.demo && (
+        <section
+          aria-label="Demo starting point"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+        >
+          <div>
+            <h2 className="font-semibold">
+              {query.demo === "scooter"
+                ? "Ather 450X · around Pune"
+                : "Tata Nexon.ev · Pune to Panvel"}
+            </h2>
+            <p className="text-muted-foreground">
+              Choose a station and check the first booking time. If that window is full, EVConnect
+              looks for a compatible alternative.
+            </p>
+          </div>
+          {demoStation && (
+            <Link
+              className="font-semibold underline"
+              href={stationHref(demoStation.id, demoParams)}
+            >
+              Check {demoStation.short_name} slots
+            </Link>
+          )}
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Button
           type="button"
