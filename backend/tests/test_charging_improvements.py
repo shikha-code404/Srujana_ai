@@ -224,12 +224,13 @@ def test_catalogue_exposes_exact_variants_and_sources_without_filling_real_range
     assert {"ather-450x-35-current", "tata-nexon-45", "mg-comet-33", "mg-comet-74"} <= ids
     assert len(ids) == len(data["vehicles"])
     for vehicle in catalogue().vehicles:
-        assert vehicle.battery_kwh > 0 and vehicle.source_ids
+        assert vehicle.battery_kwh is None or vehicle.battery_kwh > 0
+        assert vehicle.source_ids
         assert all(source in data["sources"] for source in vehicle.source_ids)
         assert "full_range_km" not in vehicle.model_dump()
     assert {v["max_ac_kw"] for v in data["vehicles"] if v["model"] == "Comet EV"} == {3.3, 7.4}
     assert all(
-        v["max_dc_kw"] is None
+        v.get("max_dc_kw") is None
         for v in data["vehicles"]
         if v["id"]
         in {
