@@ -89,6 +89,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
               station={data}
               initialConnector={query.get("connector")}
               initialSlot={query.get("slot")}
+              initialQuery={query.toString()}
               onBooked={station.reload}
             />
           ) : (

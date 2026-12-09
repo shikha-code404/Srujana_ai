@@ -17,16 +17,19 @@ import { stationHref } from "@/lib/routes";
 import { slotStarts } from "@/lib/slots";
 
 type Request = components["schemas"]["ReservationCreate"];
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 
 export default function BookingPanel({
   station,
   initialConnector,
   initialSlot,
+  initialQuery,
   onBooked,
 }: {
   station: StationDetail;
   initialConnector: string | null;
   initialSlot: string | null;
+  initialQuery: string;
   onBooked: () => void;
 }) {
   const { rules, now, error: rulesError, loading, reload } = useRules();
@@ -39,16 +42,24 @@ export default function BookingPanel({
   const [chosen, setChosen] = useState<number | null>(
     initialSlot ? Date.parse(initialSlot) || null : null,
   );
-  const [mode, setMode] = useState("duration");
-  const [duration, setDuration] = useState("30");
-  const [energy, setEnergy] = useState("10");
-  const [currentSoc, setCurrentSoc] = useState("30");
-  const [targetSoc, setTargetSoc] = useState("80");
+  const initial = new URLSearchParams(initialQuery);
+  const [mode, setMode] = useState(
+    initial.has("energy_kwh") ? "energy" : initial.has("target_soc") ? "soc" : "duration",
+  );
+  const [duration, setDuration] = useState(() => {
+    const minutes = Number(initial.get("duration_minutes"));
+    return DURATIONS.includes(minutes) ? String(minutes) : "30";
+  });
+  const [energy, setEnergy] = useState(initial.get("energy_kwh") ?? "10");
+  const [currentSoc, setCurrentSoc] = useState(initial.get("current_soc") ?? "30");
+  const [targetSoc, setTargetSoc] = useState(initial.get("target_soc") ?? "80");
   const [result, setResult] = useState<BookingResult | null>(null);
+  const [attempt, setAttempt] = useState<Request | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const slots = rules ? slotStarts(rules, now) : [];
-  const slot = chosen ?? slots[0];
+  const timeChanged = chosen !== null && !slots.includes(chosen);
+  const slot = timeChanged ? slots[0] : (chosen ?? slots[0]);
   const slotValid = slots.includes(slot);
   const target =
     mode === "duration"
@@ -82,6 +93,7 @@ export default function BookingPanel({
     setError("");
     try {
       setResult(await unwrap(api.POST("/api/v1/reservations", { body })));
+      setAttempt(body);
       onBooked();
       quotes.reload();
     } catch (e) {
@@ -103,6 +115,16 @@ export default function BookingPanel({
         </Button>
       </div>
     );
+  const alternativeQuery = new URLSearchParams();
+  if (attempt) {
+    alternativeQuery.set("connector", attempt.connector);
+    alternativeQuery.set("slot", attempt.slot_start);
+    for (const field of ["energy_kwh", "current_soc", "target_soc", "duration_minutes"] as const) {
+      if (attempt[field] != null) alternativeQuery.set(field, String(attempt[field]));
+    }
+    const back = initial.get("back");
+    if (back) alternativeQuery.set("back", back);
+  }
 
   return (
     <section className="grid gap-4 rounded-xl border bg-card p-5">
@@ -158,6 +180,11 @@ export default function BookingPanel({
             </NativeSelect>
           </Field>
         </div>
+        {timeChanged && (
+          <p role="status" className="text-sm text-muted-foreground">
+            The requested start time is outside the booking window. Review the newly selected time.
+          </p>
+        )}
         <label>
           How much charging do you need?
           <NativeSelect
@@ -176,7 +203,7 @@ export default function BookingPanel({
           <label>
             Reserved duration
             <NativeSelect value={duration} onChange={(e) => setDuration(e.target.value)}>
-              {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => (
+              {DURATIONS.map((m) => (
                 <option key={m} value={m}>
                   {m} minutes
                 </option>
@@ -305,10 +332,7 @@ export default function BookingPanel({
               </p>
               <Link
                 className="inline-flex min-h-11 items-center font-semibold underline"
-                href={stationHref(
-                  result.alternative.station_id,
-                  new URLSearchParams({ connector, slot: new Date(slot).toISOString() }),
-                )}
+                href={stationHref(result.alternative.station_id, alternativeQuery)}
               >
                 Review {result.alternative.station_name}
               </Link>
