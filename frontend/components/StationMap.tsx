@@ -38,9 +38,11 @@ function pinIcon(free: number, total: number, active: boolean) {
 function FitAndPersistViewport({
   boundsKey,
   bounds,
+  persist,
 }: {
   boundsKey: string;
   bounds: [number, number][];
+  persist: boolean;
 }) {
   const map = useMap();
   const prevKey = useRef("");
@@ -49,7 +51,7 @@ function FitAndPersistViewport({
     if (!bounds.length || boundsKey === prevKey.current) return;
     prevKey.current = boundsKey;
     try {
-      const raw = sessionStorage.getItem(VIEWPORT_STORAGE_KEY);
+      const raw = persist ? sessionStorage.getItem(VIEWPORT_STORAGE_KEY) : null;
       if (raw) {
         const saved = JSON.parse(raw) as { key: string; center: [number, number]; zoom: number };
         if (
@@ -65,10 +67,11 @@ function FitAndPersistViewport({
       // Ignore storage errors and fall back to fitting result bounds.
     }
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
-  }, [map, boundsKey, bounds]);
+  }, [map, boundsKey, bounds, persist]);
 
   useMapEvents({
     moveend: () => {
+      if (!persist) return;
       try {
         const c = map.getCenter();
         sessionStorage.setItem(
@@ -104,42 +107,29 @@ function Follow({ lat, lng }: { lat?: number; lng?: number }) {
   return null;
 }
 
-function UserLocation({ position }: { position: DeviceLocation }) {
+function SearchOrigin({ position, title }: { position: [number, number]; title: string }) {
   const map = useMap();
-  useEffect(() => {
-    map.setView([position.lat, position.lng], 13);
-  }, [map, position]);
   const icon = useMemo(
     () =>
       L.divIcon({
         className: "",
         iconSize: [24, 32],
-        iconAnchor: [12, 32],
+        iconAnchor: [12, 42],
         html: '<span style="display:block;width:24px;height:24px;border-radius:50% 50% 50% 0;background:#b42318;border:3px solid white;transform:rotate(-45deg);box-shadow:0 1px 5px #0005"></span>',
       }),
     [],
   );
   return (
     <>
-      <Circle
-        center={[position.lat, position.lng]}
-        radius={position.accuracy}
-        pathOptions={{ color: "#b42318", fillOpacity: 0.06, weight: 1 }}
-      />
-      <Marker
-        position={[position.lat, position.lng]}
-        icon={icon}
-        title="You are here"
-        zIndexOffset={2000}
-      >
-        <Tooltip>You are here · accuracy ±{Math.round(position.accuracy)} m</Tooltip>
+      <Marker position={position} icon={icon} title={title} zIndexOffset={2000}>
+        <Tooltip direction="top">{title}</Tooltip>
       </Marker>
       <button
         type="button"
         className="absolute top-3 right-3 z-[450] rounded-lg border bg-card px-3 py-2 text-sm"
-        onClick={() => map.setView([position.lat, position.lng], 14)}
+        onClick={() => map.panTo(position)}
       >
-        Recenter
+        Center on origin
       </button>
     </>
   );
@@ -148,23 +138,27 @@ function UserLocation({ position }: { position: DeviceLocation }) {
 export default function StationMap({
   stations,
   userLocation,
+  searchOrigin,
   selectedId,
   onSelect,
 }: {
   stations: StationSummary[];
   userLocation?: DeviceLocation | null;
+  searchOrigin: { lat: number; lng: number; name: string };
   selectedId: number | null;
   onSelect: (id: number) => void;
 }) {
   const [tileFailed, setTileFailed] = useState(false);
-  const boundsKey = stations.map((s) => s.id).join("-");
+  const lat = userLocation?.lat ?? searchOrigin.lat;
+  const lng = userLocation?.lng ?? searchOrigin.lng;
+  const boundsKey = `${lat},${lng}|${stations.map((s) => s.id).join("-")}`;
   const bounds = useMemo(
     () => [
       ...stations.map((s) => [s.lat, s.lng] as [number, number]),
-      ...(userLocation ? [[userLocation.lat, userLocation.lng] as [number, number]] : []),
+      [lat, lng] as [number, number],
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boundsKey, userLocation],
+    [boundsKey, lat, lng],
   );
   const selected = stations.find((s) => s.id === selectedId);
 
@@ -180,8 +174,22 @@ export default function StationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           eventHandlers={{ tileerror: () => setTileFailed(true) }}
         />
-        {!userLocation && <FitAndPersistViewport boundsKey={boundsKey} bounds={bounds} />}
-        {userLocation && <UserLocation position={userLocation} />}
+        <FitAndPersistViewport boundsKey={boundsKey} bounds={bounds} persist={!userLocation} />
+        {userLocation && (
+          <Circle
+            center={[lat, lng]}
+            radius={userLocation.accuracy}
+            pathOptions={{ color: "#b42318", fillOpacity: 0.06, weight: 1 }}
+          />
+        )}
+        <SearchOrigin
+          position={[lat, lng]}
+          title={
+            userLocation
+              ? `You are here · accuracy ±${Math.round(userLocation.accuracy)} m`
+              : `Search origin: ${searchOrigin.name}`
+          }
+        />
         <Follow lat={selected?.lat} lng={selected?.lng} />
         {stations.map((s) => {
           const active = s.id === selectedId;
@@ -202,6 +210,7 @@ export default function StationMap({
             >
               <Tooltip direction="top">
                 {s.short_name} · {s.free_charger_count}/{s.charger_count} available
+                {s.distance_km != null && ` · ${s.distance_km.toFixed(1)} km from origin`}
               </Tooltip>
             </Marker>
           );

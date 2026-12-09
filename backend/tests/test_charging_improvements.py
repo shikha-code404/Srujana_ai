@@ -9,6 +9,7 @@ from app.models import Charger, DriverVehicle
 from app.models.enums import ChargerStatus, Connector
 from app.services import availability, booking, faults, sessions, walkin
 from app.services.charging import estimate
+from app.services.mapped_amenities import mapped_amenities
 from app.services.route_planning import choose_journey, corridor_candidates
 from app.services.trip_estimates import Schedule
 from app.services.vehicle_catalogue import catalogue
@@ -240,6 +241,41 @@ def test_catalogue_exposes_exact_variants_and_sources_without_filling_real_range
             "mg-comet-74",
         }
     )
+
+
+def test_alternatives_for_full_window_never_create_a_payment(client, seeded, clock, published):
+    from helpers import book
+    from sqlalchemy import func, select
+
+    from app.models import Payment
+
+    book(seeded, "Lonavala", at(15, 30))
+    book(seeded, "Lonavala", at(15, 30), "imran@demo")
+    url = "/api/v1/reservations"
+    body = {
+        "station_id": station(seeded, "Lonavala").id,
+        "connector": "CCS2",
+        "slot_start": at(15, 30).isoformat(),
+    }
+    bearer = headers(client, "sneha@demo")
+    quotes = client.post(f"{url}/quote", headers=bearer, json=body).json()
+    assert all(not q["available"] and q["deposit_amount"] is None for q in quotes)
+    first = client.post(f"{url}/alternatives", headers=bearer, json=body).json()
+    again = client.post(f"{url}/alternatives", headers=bearer, json=body).json()
+    assert first["alternative"]["station_name"] == "Khalapur rest stop"
+    assert first["unmet_request_id"] == again["unmet_request_id"]
+    assert first["reservation"] is None
+    assert seeded.scalar(select(func.count()).select_from(Payment)) == 2
+    notices = [event for event in published if event["type"] == "unmet_request"]
+    assert len(notices) == 1
+    assert "suggested_station_id" not in notices[0] and "slot_start" not in notices[0]
+
+
+def test_public_amenities_are_tied_to_the_snapshot_location():
+    places, checked_on = mapped_amenities("Shivajinagar, Pune", 18.5308, 73.8475)
+    assert checked_on and places
+    assert all(place["source_url"].startswith("https://www.openstreetmap.org/") for place in places)
+    assert mapped_amenities("Shivajinagar, Pune", 18.8, 73.9) == ([], None)
 
 
 def test_route_search_finds_two_stops_and_accounts_for_every_leg():

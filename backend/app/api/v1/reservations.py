@@ -112,14 +112,15 @@ def quote(body: ReservationCreate, db: DbSession, user: Driver):
             errors.append(str(error))
             continue
         end = start + timedelta(minutes=plan["reserved_minutes"])
+        available = availability.is_free_for_slot(db, charger, start, end)
         result.append(
             BookingQuote(
                 charger_id=charger.id,
                 charger_code=charger.code,
-                available=availability.is_free_for_slot(db, charger, start, end),
+                available=available,
                 slot_start=start,
                 slot_end=end,
-                deposit_amount=float(rules.deposit_amount),
+                deposit_amount=float(rules.deposit_amount) if available else None,
                 plan=plan,
             )
         )
@@ -149,6 +150,21 @@ def create_reservation(
             reservation=_out(reservations_repo.get_row(db, outcome.reservation.id), db),
         )
     response.status_code = 200
+    return _availability_result(outcome)
+
+
+@router.post("/alternatives", response_model=BookingResult)
+def find_alternatives(body: ReservationCreate, db: DbSession, user: Driver) -> BookingResult:
+    """Recheck the requested window and find a compatible station without booking or payment."""
+    _run(db, lambda: booking.expire_overdue(db))
+    target = body.model_dump(exclude={"charger_id"})
+    outcome = _run(db, lambda: booking.create(db, user, alternatives_only=True, **target))
+    return _availability_result(outcome)
+
+
+def _availability_result(outcome: booking.BookingOutcome) -> BookingResult:
+    if outcome.unmet is None:
+        return BookingResult(unmet=False)
     alternative = outcome.alternative
     return BookingResult(
         unmet=True,

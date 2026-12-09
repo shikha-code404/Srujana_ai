@@ -534,13 +534,14 @@ function OwnerDashboard() {
       )}
 
       {/* Desktop 2/3 Map + 360–380px Results & Details Rail */}
-      {data && (data.length > 0 || device.location) && view === "map" && (
+      {data && view === "map" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
             <div className="isolate h-[64dvh] min-h-[380px] overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-13.5rem)] lg:min-h-[480px] lg:max-h-[780px]">
               <StationMap
                 stations={data}
                 userLocation={device.location}
+                searchOrigin={{ lat: PLACES[place][0], lng: PLACES[place][1], name: place }}
                 selectedId={selectedId}
                 onSelect={(id) => updateQuery({ station: id })}
               />

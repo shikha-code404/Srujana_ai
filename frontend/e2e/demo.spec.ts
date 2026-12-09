@@ -90,6 +90,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   const rahul = await open(browser, PHONE);
   await login(rahul, "rahul");
   await expect(rahul.getByText("OpenStreetMap")).toBeVisible();
+  await expect(rahul.getByRole("button", { name: "Search origin: Shivajinagar" })).toBeVisible();
   await shoot(rahul, "04-owner-map");
   await rahul.getByRole("button", { name: "List", exact: true }).click();
   await expect(rahul.getByRole("link", { name: /charging hub|Pune/ }).first()).toBeVisible();
@@ -131,16 +132,19 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   // Done when 2: both chargers are taken, so Sneha is offered another station.
   const sneha = await open(browser, PHONE);
   await login(sneha, "sneha");
-  await book(sneha, slot);
-  await expect(
-    sneha.getByText("No slot here: logged as unmet demand", { exact: true }),
-  ).toBeVisible();
+  await openLonavala(sneha);
+  await sneha.getByLabel("Start time").selectOption(slot);
+  await expect(sneha.getByText("This charging window is full", { exact: true })).toBeVisible();
+  await expect(sneha.getByRole("button", { name: /Confirm booking/ })).toHaveCount(0);
+  await expect(sneha.getByText(/Separate refundable test deposit/)).toHaveCount(0);
+  await sneha.getByRole("button", { name: "Find next best station" }).click();
+  await expect(sneha.getByText("No deposit was taken.", { exact: true })).toBeVisible();
   await expect(sneha.getByRole("link", { name: /Review Khalapur rest stop/ })).toBeVisible();
   await shoot(sneha, "08-no-slot-alternative");
 
   const unmet = meera.getByRole("list", { name: "Unmet requests" });
-  await expect(unmet.getByText("CCS2 · all full")).toBeVisible();
-  await expect(unmet.getByText(/sent to Khalapur rest stop/)).toBeVisible();
+  await expect(unmet.getByText("CCS2 · All compatible bays busy")).toBeVisible();
+  await expect(unmet).not.toContainText("Khalapur");
   const imranBooking = meera
     .getByRole("list", { name: "Bookings for L2" })
     .getByRole("listitem", { name: /Imran/ });
@@ -149,14 +153,18 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   expect(await meera.evaluate(() => "notReloaded" in window)).toBe(true);
 
   // A second refusal at a full station triggers the expansion alert.
-  await sneha.getByRole("button", { name: /Confirm booking/ }).click();
-  await expect(meera.getByText("Add 2 more DC chargers")).toBeVisible();
+  await sneha.getByLabel("Start time").selectOption(String(Number(slot) - 15 * 60_000));
+  await sneha.getByRole("button", { name: "Find next best station" }).click();
+  await expect(meera.getByText("Review capacity and connector mix")).toBeVisible();
   await expectDemandRaised(arjun);
   await expect(ranked.first()).toContainText("Lonavala");
   await expect(ranked.first()).toContainText("2 unmet CCS2 requests");
   await shoot(arjun, "13-planner");
 
   await sneha.getByRole("link", { name: /Review Khalapur rest stop/ }).click();
+  await expect(
+    sneha.getByRole("heading", { name: "Khalapur rest stop", exact: true }),
+  ).toBeVisible();
   await sneha.getByRole("button", { name: /Confirm booking/ }).click();
   await expect(sneha.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
 

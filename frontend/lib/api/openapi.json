@@ -579,6 +579,53 @@
         ]
       }
     },
+    "/api/v1/reservations/alternatives": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Find Alternatives",
+        "description": "Recheck the requested window and find a compatible station without booking or payment.",
+        "operationId": "find_alternatives_api_v1_reservations_alternatives_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/reservations/me": {
       "get": {
         "tags": [
@@ -1861,7 +1908,14 @@
             "title": "Slot End"
           },
           "deposit_amount": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Deposit Amount"
           },
           "plan": {
@@ -1875,7 +1929,6 @@
           "available",
           "slot_start",
           "slot_end",
-          "deposit_amount",
           "plan"
         ],
         "title": "BookingQuote"
@@ -2402,10 +2455,17 @@
           },
           "unmet": {
             "items": {
-              "$ref": "#/components/schemas/UnmetOut"
+              "$ref": "#/components/schemas/UnmetSummary"
             },
             "type": "array",
             "title": "Unmet"
+          },
+          "unmet_by_hour": {
+            "items": {
+              "$ref": "#/components/schemas/DemandHour"
+            },
+            "type": "array",
+            "title": "Unmet By Hour"
           },
           "expansion": {
             "$ref": "#/components/schemas/ExpansionOut"
@@ -2423,9 +2483,28 @@
           "hourly",
           "walk_in_arrivals",
           "unmet",
+          "unmet_by_hour",
           "expansion"
         ],
         "title": "DashboardOut"
+      },
+      "DemandHour": {
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "title": "Hour"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hour",
+          "requests"
+        ],
+        "title": "DemandHour"
       },
       "ExpansionOut": {
         "properties": {
@@ -2602,6 +2681,11 @@
           "revenue": {
             "type": "number",
             "title": "Revenue"
+          },
+          "scheduled_pct": {
+            "type": "number",
+            "title": "Scheduled Pct",
+            "default": 0
           }
         },
         "type": "object",
@@ -2712,6 +2796,43 @@
           "url"
         ],
         "title": "ManufacturerSource"
+      },
+      "MappedPlace": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "food",
+              "cafe",
+              "park",
+              "shopping"
+            ],
+            "title": "Category"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "distance_m",
+          "source_url"
+        ],
+        "title": "MappedPlace"
       },
       "NearbyInput": {
         "properties": {
@@ -3704,6 +3825,24 @@
             },
             "type": "array",
             "title": "Nearby Places"
+          },
+          "mapped_places": {
+            "items": {
+              "$ref": "#/components/schemas/MappedPlace"
+            },
+            "type": "array",
+            "title": "Mapped Places"
+          },
+          "mapped_places_checked_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapped Places Checked On"
           }
         },
         "type": "object",
@@ -4206,57 +4345,6 @@
         ],
         "title": "TripOut"
       },
-      "UnmetOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "slot_start": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Slot Start"
-          },
-          "slot_end": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Slot End"
-          },
-          "connector": {
-            "$ref": "#/components/schemas/Connector"
-          },
-          "reason": {
-            "$ref": "#/components/schemas/UnmetReason"
-          },
-          "suggested_station_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suggested Station Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "created_at",
-          "slot_start",
-          "slot_end",
-          "connector",
-          "reason",
-          "suggested_station_name"
-        ],
-        "title": "UnmetOut"
-      },
       "UnmetReason": {
         "type": "string",
         "enum": [
@@ -4265,6 +4353,27 @@
           "charger_faulty"
         ],
         "title": "UnmetReason"
+      },
+      "UnmetSummary": {
+        "properties": {
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UnmetReason"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connector",
+          "reason",
+          "requests"
+        ],
+        "title": "UnmetSummary"
       },
       "UserOut": {
         "properties": {

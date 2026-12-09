@@ -1,58 +1,63 @@
-import { AlertCircle } from "lucide-react";
 import { EmptyState } from "@/components/States";
 import type { Dashboard } from "@/lib/api";
-import { formatDay, formatRange, formatTime, words } from "@/lib/format";
+
+const REASON = {
+  all_full: "All compatible bays busy",
+  none_compatible: "No compatible connector",
+  charger_faulty: "Charger unavailable",
+};
 
 export default function UnmetList({ data }: { data: Dashboard }) {
+  const total = data.kpis.unmet_7d;
+  const busiest = [...data.unmet_by_hour]
+    .filter((hour) => hour.requests > 0)
+    .sort((a, b) => b.requests - a.requests)
+    .slice(0, 3);
   return (
-    <section className="grid content-start gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#D8D0C0] pb-3">
-        <div>
-          <h2 className="text-lg font-bold text-[#252925]">Unmet requests</h2>
-          <p className="text-xs text-[#5C6158]">
-            Drivers turned away in the last 7 days · feeds planner demand
-          </p>
-        </div>
-        <span className="rounded-full border border-[#E6BE94] bg-[#FAF0E1] px-2.5 py-0.5 text-xs font-semibold text-[#8F3F08] tabular-nums">
-          {data.unmet.length} recorded
-        </span>
+    <section className="grid content-start gap-4 rounded-xl border bg-card p-5">
+      <div className="border-b pb-3">
+        <h2 className="text-lg font-bold">Unmet requests</h2>
+        <p className="text-sm text-muted-foreground">{total} unique requests in the last 7 days</p>
       </div>
-
       {data.expansion.suggested && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-[#A5CEB9] bg-[#E3EFE8] p-3.5 text-[#134D32]"
-        >
-          <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <div>
-            <p className="font-heading text-base font-bold">Add 2 more DC chargers</p>
-            <p className="text-sm">{data.expansion.reason}</p>
-          </div>
+        <div className="rounded-lg border bg-muted p-3">
+          <p className="font-semibold">Review capacity and connector mix</p>
+          <p className="text-sm text-muted-foreground">{data.expansion.reason}</p>
         </div>
       )}
-
-      {data.unmet.length === 0 ? (
-        <EmptyState>No unmet requests. Everyone who asked got a slot.</EmptyState>
+      {total === 0 ? (
+        <EmptyState>No unmet requests recorded in the last 7 days.</EmptyState>
       ) : (
-        <ul
-          aria-label="Unmet requests"
-          className="max-h-80 divide-y divide-[#D8D0C0] overflow-y-auto pr-1"
-        >
-          {data.unmet.map((u) => (
-            <li key={u.id} className="py-2.5 text-sm tabular-nums">
-              <p className="font-semibold text-[#252925]">
-                Wanted {formatDay(u.slot_start)}, {formatRange(u.slot_start, u.slot_end)} IST
-              </p>
-              <p className="text-[#252925]">
-                {u.connector} · {words(u.reason)}
-              </p>
-              <p className="text-xs text-[#5C6158]">
-                Asked at {formatTime(u.created_at)} IST
-                {u.suggested_station_name && ` · sent to ${u.suggested_station_name}`}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul aria-label="Unmet requests" className="space-y-3">
+            {data.unmet.map((row) => (
+              <li key={`${row.connector}-${row.reason}`}>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span>
+                    {row.connector} · {REASON[row.reason]}
+                  </span>
+                  <strong>{row.requests}</strong>
+                </div>
+                <div aria-hidden className="mt-1 h-1.5 rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${(row.requests / total) * 100}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="border-t pt-3">
+            <h3 className="text-sm font-semibold">Most requested hours without a bay (IST)</h3>
+            <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              {busiest.map((hour) => (
+                <li key={hour.hour}>
+                  {String(hour.hour).padStart(2, "0")}:00 · {hour.requests} requests
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       )}
     </section>
   );

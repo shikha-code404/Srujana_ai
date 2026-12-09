@@ -87,6 +87,11 @@ export default function BookingPanel({
     unwrap(api.POST("/api/v1/reservations/quote", { body: request! })),
   );
   const quote = quotes.data?.find((q) => q.available) ?? quotes.data?.[0];
+  const canBook = quote?.available === true && quote.deposit_amount != null;
+  const sameAttempt =
+    attempt && JSON.stringify({ ...attempt, charger_id: undefined }) === JSON.stringify(request);
+  const unmet = sameAttempt && result?.unmet ? result : null;
+  const blocked = request && !!quotes.data && !quotes.error && !canBook;
 
   async function book(body: Request) {
     setBusy(true);
@@ -96,6 +101,21 @@ export default function BookingPanel({
       setAttempt(body);
       onBooked();
       quotes.reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function findAlternatives(body: Request) {
+    setBusy(true);
+    setError("");
+    try {
+      const found = await unwrap(api.POST("/api/v1/reservations/alternatives", { body }));
+      setAttempt(body);
+      setResult(found);
+      if (!found.unmet) quotes.reload();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -139,7 +159,9 @@ export default function BookingPanel({
         className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (request && quote) void book({ ...request, charger_id: quote.charger_id });
+          if (request && quote && canBook && !busy && !quotes.error) {
+            void book({ ...request, charger_id: quote.charger_id });
+          }
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
@@ -269,7 +291,7 @@ export default function BookingPanel({
           </p>
         )}
         {!targetValid && <p role="alert">Enter a valid energy or charge target.</p>}
-        {quote && (
+        {quote && canBook && !unmet && (
           <div
             aria-label="Charging quote"
             className="space-y-2 rounded-lg border bg-muted p-4 text-sm"
@@ -293,15 +315,11 @@ export default function BookingPanel({
               </strong>
             </p>
             <p>
-              Separate refundable test deposit <strong>{formatRupees(quote.deposit_amount)}</strong>{" "}
-              · no real money
+              Separate refundable test deposit{" "}
+              <strong>{formatRupees(quote.deposit_amount ?? rules.deposit_amount)}</strong> · no
+              real money
             </p>
             <p className="text-xs text-muted-foreground">{quote.plan.assumptions}</p>
-            {!quote.available && (
-              <p className="text-amber-900">
-                This window is full. Submit to record demand and check alternatives.
-              </p>
-            )}
           </div>
         )}
         {error && (
@@ -309,32 +327,49 @@ export default function BookingPanel({
             {error}
           </p>
         )}
-        <Button
-          type="submit"
-          loading={busy}
-          disabled={busy || !request || !quote || quotes.loading || !!quotes.error}
-        >
-          Confirm booking · {formatRupees(rules.deposit_amount)} (test)
-        </Button>
+        {canBook && !unmet && (
+          <Button type="submit" loading={busy} disabled={busy || !request || !!quotes.error}>
+            Confirm booking · {formatRupees(rules.deposit_amount)} (test)
+          </Button>
+        )}
+        {blocked && !unmet && (
+          <div className="grid gap-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <p className="font-semibold">
+              {quote ? "This charging window is full" : "No compatible bay for this request"}
+            </p>
+            <p className="text-sm">
+              Check nearby stations for your selected time and charging needs.
+            </p>
+            <Button
+              type="button"
+              loading={busy}
+              disabled={busy}
+              onClick={() => void findAlternatives(request)}
+            >
+              Find next best station
+            </Button>
+          </div>
+        )}
       </form>
-      {result?.unmet && (
+      {unmet && (
         <aside
           aria-live="polite"
           className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm"
         >
-          <p className="font-semibold">No slot here: logged as unmet demand</p>
-          {result.alternative ? (
+          <p className="font-semibold">This charging window is unavailable</p>
+          <p className="text-sm">No deposit was taken.</p>
+          {unmet.alternative ? (
             <>
               <p>
-                {result.alternative.station_name} has a compatible alternative{" "}
-                {result.alternative.distance_km} km away. Review its tariff and charging window
+                {unmet.alternative.station_name} has a compatible alternative{" "}
+                {unmet.alternative.distance_km} km away. Review its tariff and charging window
                 before booking.
               </p>
               <Link
                 className="inline-flex min-h-11 items-center font-semibold underline"
-                href={stationHref(result.alternative.station_id, alternativeQuery)}
+                href={stationHref(unmet.alternative.station_id, alternativeQuery)}
               >
-                Review {result.alternative.station_name}
+                Review {unmet.alternative.station_name}
               </Link>
             </>
           ) : (

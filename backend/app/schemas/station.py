@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import ChargerStatus, ChargerType, Connector
-from app.schemas.nearby import NearbyPlace
+from app.schemas.nearby import MappedPlace, NearbyPlace
 
 
 class ChargerOut(BaseModel):
@@ -45,3 +45,5 @@ class StationSummary(BaseModel):
 class StationDetail(StationSummary):
     chargers: list[ChargerOut]
     nearby_places: list[NearbyPlace] = Field(default_factory=list)
+    mapped_places: list[MappedPlace] = Field(default_factory=list)
+    mapped_places_checked_on: str | None = None

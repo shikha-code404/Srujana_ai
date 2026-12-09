@@ -43,7 +43,10 @@ def test_dashboard_for_the_demo_story(client, seeded, clock):
     drivers = sorted(r["driver_name"] for c in board["chargers"] for r in c["reservations"])
     assert drivers == ["Imran", "Rahul"]
     assert board["chargers"][0]["sessions"][0]["walk_in"] is True
-    assert board["unmet"][0]["suggested_station_name"] == "Khalapur rest stop"
+    assert board["unmet"] == [{"connector": "CCS2", "reason": "all_full", "requests": 2}]
+    assert board["unmet_by_hour"][15] == {"hour": 15, "requests": 2}
+    assert board["hourly"][15]["scheduled_pct"] > 0
+    assert "Khalapur" not in str(board)
 
 
 def test_rules_endpoint(client, clock):

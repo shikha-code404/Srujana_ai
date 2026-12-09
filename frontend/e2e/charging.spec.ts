@@ -1,4 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function selectVehicle(page: Page, maker: string, model: string, edition: string) {
+  await page.getByRole("combobox", { name: "Manufacturer", exact: true }).selectOption(maker);
+  await page.getByRole("combobox", { name: "Model", exact: true }).selectOption(model);
+  await page.getByRole("combobox", { name: "Battery / charging edition" }).selectOption(edition);
+}
 
 test("manufacturer profile produces a longer quote and preserves the booked vehicle", async ({
   page,
@@ -8,7 +14,7 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   await page.getByLabel("Name", { exact: true }).fill("Catalogue Driver");
   await page.getByLabel("Email", { exact: true }).fill(`catalogue-${Date.now()}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill("catalogue-test-123");
-  await page.getByLabel("Manufacturer, model and battery variant").selectOption("mg-comet-33");
+  await selectVehicle(page, "MG", "Comet EV", "mg-comet-33");
   await expect(page.getByLabel("Battery capacity (kWh, optional)")).toHaveValue("17.3");
   await expect(
     page.getByRole("complementary", { name: "Manufacturer specification reference" }),
@@ -24,9 +30,16 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   ).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Create driver account" }).click();
   await expect(page).toHaveURL(/\/owner$/);
+  await expect(page.getByRole("button", { name: "Search origin: Shivajinagar" })).toBeVisible();
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 18.53, longitude: 73.84, accuracy: 10 });
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByRole("button", { name: /You are here/ })).toBeVisible();
   const stations = await page.request.get("/api/backend/api/v1/stations");
   const pune = (await stations.json()).find((s: { short_name: string }) => s.short_name === "Pune");
   await page.goto(`/owner/stations/${pune.id}`);
+  await page.getByText(/Around this station/).click();
+  await expect(page.getByRole("link", { name: "See nearby ratings on Google Maps" })).toBeVisible();
   await page.getByLabel("How much charging do you need?").selectOption("soc");
   await page.getByLabel("Current charge (%)", { exact: true }).fill("30");
   await page.getByLabel("Target charge (%)", { exact: true }).fill("60");
@@ -41,7 +54,8 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   expect(reservation.vehicle_snapshot.model).toBe("Comet EV");
   expect(reservation.charging_plan.energy_kwh).toBe(5.19);
   await page.goto("/owner/profile");
-  await page.getByLabel("Manufacturer, model and battery variant").selectOption("tata-nexon-45");
+  await selectVehicle(page, "Tata", "Nexon.ev", "tata-nexon-45");
+  await expect(page.getByLabel("Battery capacity (kWh, optional)")).toHaveValue("45");
   await page.getByRole("checkbox", { name: /I have checked/ }).check();
   await page.getByRole("button", { name: "Save vehicle" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Vehicle saved" })).toBeVisible();

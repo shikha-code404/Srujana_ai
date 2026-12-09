@@ -142,6 +142,9 @@ export default function StationView({ rawId }: { rawId: string | null }) {
           <NearbyPlaces
             places={data.nearby_places ?? []}
             rating={data.amenities_rating ?? "Not assessed"}
+            mapped={data.mapped_places ?? []}
+            checkedOn={data.mapped_places_checked_on}
+            stationQuery={`food and cafes near ${data.lat},${data.lng}`}
           />
           {data.amenities.length > 0 && (
             <section className="rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-4 text-sm">

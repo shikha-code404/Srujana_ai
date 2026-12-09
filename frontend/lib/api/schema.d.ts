@@ -212,6 +212,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Alternatives
+         * @description Recheck the requested window and find a compatible station without booking or payment.
+         */
+        post: operations["find_alternatives_api_v1_reservations_alternatives_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/me": {
         parameters: {
             query?: never;
@@ -713,7 +733,7 @@ export interface components {
              */
             slot_end: string;
             /** Deposit Amount */
-            deposit_amount: number;
+            deposit_amount?: number | null;
             plan: components["schemas"]["ChargingPlan"];
         };
         /** BookingResult */
@@ -888,8 +908,17 @@ export interface components {
             /** Walk In Arrivals */
             walk_in_arrivals: components["schemas"]["WalkInArrivalOut"][];
             /** Unmet */
-            unmet: components["schemas"]["UnmetOut"][];
+            unmet: components["schemas"]["UnmetSummary"][];
+            /** Unmet By Hour */
+            unmet_by_hour: components["schemas"]["DemandHour"][];
             expansion: components["schemas"]["ExpansionOut"];
+        };
+        /** DemandHour */
+        DemandHour: {
+            /** Hour */
+            hour: number;
+            /** Requests */
+            requests: number;
         };
         /** ExpansionOut */
         ExpansionOut: {
@@ -957,6 +986,11 @@ export interface components {
             utilisation_pct: number;
             /** Revenue */
             revenue: number;
+            /**
+             * Scheduled Pct
+             * @default 0
+             */
+            scheduled_pct: number;
         };
         /** KpiOut */
         KpiOut: {
@@ -991,6 +1025,23 @@ export interface components {
              * Format: uri
              */
             url: string;
+        };
+        /** MappedPlace */
+        MappedPlace: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "food" | "cafe" | "park" | "shopping";
+            /** Distance M */
+            distance_m: number;
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
         };
         /** NearbyInput */
         NearbyInput: {
@@ -1351,6 +1402,10 @@ export interface components {
             chargers: components["schemas"]["ChargerOut"][];
             /** Nearby Places */
             nearby_places?: components["schemas"]["NearbyPlace"][];
+            /** Mapped Places */
+            mapped_places?: components["schemas"]["MappedPlace"][];
+            /** Mapped Places Checked On */
+            mapped_places_checked_on?: string | null;
         };
         /** StationSummary */
         StationSummary: {
@@ -1508,35 +1563,18 @@ export interface components {
             /** No Traffic Minutes */
             no_traffic_minutes?: number | null;
         };
-        /** UnmetOut */
-        UnmetOut: {
-            /** Id */
-            id: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Slot Start
-             * Format: date-time
-             */
-            slot_start: string;
-            /**
-             * Slot End
-             * Format: date-time
-             */
-            slot_end: string;
-            connector: components["schemas"]["Connector"];
-            reason: components["schemas"]["UnmetReason"];
-            /** Suggested Station Name */
-            suggested_station_name: string | null;
-        };
         /**
          * UnmetReason
          * @enum {string}
          */
         UnmetReason: "all_full" | "none_compatible" | "charger_faulty";
+        /** UnmetSummary */
+        UnmetSummary: {
+            connector: components["schemas"]["Connector"];
+            reason: components["schemas"]["UnmetReason"];
+            /** Requests */
+            requests: number;
+        };
         /** UserOut */
         UserOut: {
             /** Id */
@@ -2057,6 +2095,39 @@ export interface operations {
             };
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_alternatives_api_v1_reservations_alternatives_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

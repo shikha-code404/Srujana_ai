@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/States";
 import type { Dashboard } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
 
-type Row = { label: string; utilisation: number; revenue: number };
+type Row = { label: string; utilisation: number; revenue: number; scheduled: number };
 const AXIS = { fontSize: 11, fill: "#5C6158" };
 const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
@@ -20,7 +20,7 @@ function Chart({
 }: {
   title: string;
   rows: Row[];
-  field: "utilisation" | "revenue";
+  field: "utilisation" | "revenue" | "scheduled";
   color: string;
   format: (value: number) => string;
   max?: number;
@@ -69,19 +69,30 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
     label: hourLabel(h.hour),
     utilisation: h.utilisation_pct,
     revenue: h.revenue,
+    scheduled: h.scheduled_pct,
   }));
-  const active = rows.filter((r) => r.utilisation > 0 || r.revenue > 0);
+  const active = rows.filter((r) => r.utilisation > 0 || r.revenue > 0 || r.scheduled > 0);
   return (
     <section className="grid content-start gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
       <div className="border-b border-[#D8D0C0] pb-3">
         <h2 className="text-lg font-bold text-[#252925]">Today by hour</h2>
-        <p className="text-xs text-[#5C6158]">Hourly utilisation and revenue (IST)</p>
+        <p className="text-xs text-[#5C6158]">
+          Scheduled capacity, actual charging and revenue (IST)
+        </p>
       </div>
       {active.length === 0 ? (
-        <EmptyState>No charging yet today.</EmptyState>
+        <EmptyState>No charging sessions or bookings today.</EmptyState>
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-2">
+            <Chart
+              title="Scheduled occupancy (%)"
+              rows={rows}
+              field="scheduled"
+              color="#8F3F08"
+              format={(v) => `${v}%`}
+              max={100}
+            />
             <Chart
               title="Utilisation (%)"
               rows={rows}
@@ -107,6 +118,7 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
                 <tr className="border-b border-[#D8D0C0] text-xs text-[#5C6158]">
                   <th className="py-1.5">Hour</th>
                   <th>Utilisation</th>
+                  <th>Scheduled</th>
                   <th>Revenue</th>
                 </tr>
               </thead>
@@ -115,6 +127,7 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
                   <tr key={r.label} className="border-b border-[#D8D0C0] last:border-b-0">
                     <td className="py-1.5 text-[#252925]">{r.label}</td>
                     <td className="text-[#252925]">{r.utilisation}%</td>
+                    <td className="text-[#252925]">{r.scheduled}%</td>
                     <td className="text-[#252925]">{formatRupees(r.revenue)}</td>
                   </tr>
                 ))}

@@ -31,4 +31,5 @@ def test_ten_concurrent_requests_for_one_slot(live_db, clock, monkeypatch, trust
     assert sum(results) == 1
     with live_db() as db:
         assert db.scalar(select(func.count()).select_from(Reservation)) == 1
-        assert db.scalar(select(func.count()).select_from(UnmetRequest)) == REQUESTS - 1
+        # All nine refusals represent one driver's demand for this same window.
+        assert db.scalar(select(func.count()).select_from(UnmetRequest)) == 1

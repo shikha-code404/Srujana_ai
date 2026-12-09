@@ -15,7 +15,7 @@ export default function KpiRow({ data }: { data: Dashboard }) {
         : "No measured waits yet",
     },
     {
-      label: "Peak half-hour",
+      label: "Peak scheduled occupancy",
       value: `${k.peak_occupancy_pct}%`,
       note: k.peak_at ? `at ${formatTime(k.peak_at)} IST` : "nothing yet today",
     },
