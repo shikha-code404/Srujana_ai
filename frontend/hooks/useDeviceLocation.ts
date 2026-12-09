@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 
 export type DeviceLocation = { lat: number; lng: number; accuracy: number; obtainedAt: number };
@@ -37,13 +37,23 @@ export function useDeviceLocation() {
   const [location, setLocation] = useState<DeviceLocation | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const requestId = useRef(0);
+
   function locate() {
+    const id = ++requestId.current;
+    function finish(result: DeviceLocation | null, message = "") {
+      if (id !== requestId.current) return;
+      if (result) setLocation(result);
+      setError(message);
+      setBusy(false);
+    }
     setError("");
     if (Capacitor.isNativePlatform()) {
       setBusy(true);
-      nativeLocation()
-        .then(setLocation, (failure: Error) => setError(failure.message))
-        .finally(() => setBusy(false));
+      nativeLocation().then(
+        (position) => finish(position),
+        (failure: Error) => finish(null, failure.message),
+      );
       return;
     }
     if (!navigator.geolocation || !window.isSecureContext) {
@@ -53,20 +63,23 @@ export function useDeviceLocation() {
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLocation({
+        finish({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           accuracy: position.coords.accuracy,
           obtainedAt: position.timestamp,
         });
-        setBusy(false);
       },
-      (failure) => {
-        setError(failure.code === 1 ? DENIED : UNKNOWN);
-        setBusy(false);
-      },
+      (failure) => finish(null, failure.code === 1 ? DENIED : UNKNOWN),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
     );
   }
-  return { location, busy, error, locate, clear: () => setLocation(null) };
+  function clear() {
+    requestId.current++;
+    setBusy(false);
+    setLocation(null);
+    setError("");
+  }
+
+  return { location, busy, error, locate, clear };
 }

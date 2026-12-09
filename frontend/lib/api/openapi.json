@@ -430,6 +430,56 @@
         }
       }
     },
+    "/api/v1/places/search": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Search Places",
+        "operationId": "search_places_api_v1_places_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlaceMatch"
+                  },
+                  "type": "array",
+                  "title": "Response Search Places Api V1 Places Search Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/chargers/{charger_id}": {
       "get": {
         "tags": [
@@ -2981,6 +3031,49 @@
           "kept"
         ],
         "title": "PaymentStatus"
+      },
+      "PlaceMatch": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "lat",
+          "lng"
+        ],
+        "title": "PlaceMatch"
+      },
+      "PlaceQuery": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "PlaceQuery"
       },
       "PlannerStation": {
         "properties": {

@@ -11,6 +11,7 @@ export type ChargerStatus = Schemas["ChargerStatus"];
 export type ReservationStatus = Schemas["ReservationStatus"];
 export type UnmetReason = Schemas["UnmetReason"];
 export type StationSummary = Schemas["StationSummary"];
+export type PlaceMatch = Schemas["PlaceMatch"];
 export type StationDetail = Schemas["StationDetail"];
 export type Charger = Schemas["ChargerOut"];
 export type Rules = Schemas["RulesOut"];

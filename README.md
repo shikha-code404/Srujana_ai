@@ -195,6 +195,8 @@ Config is env-only: `backend/.env.example` (`ENV`, `DATABASE_URL`, `REDIS_URL`, 
 
 `TOMTOM_API_KEY` (backend only, never sent to the browser) enables live-traffic trip ETAs through TomTom Orbis Routing v2. Results are cached for five minutes (in Redis when `REDIS_URL` is set) and calls stop for the day after `TOMTOM_DAILY_SOFT_LIMIT` (default 2000). Without a key, or when TomTom fails, ETAs use the driver's average speed.
 
+The same key enables submitted landmark, street and address searches in the owner dashboard across the Pune and Pune–Mumbai pilot area. The search uses the TomTom request limit and sends only the submitted text. Without a key, neighbourhood shortcuts and bundled landmark searches such as Shaniwar Wada still work.
+
 ## Planner data and deployment
 
 - Normalize monthly EV-only counts from the [VAHAN public report](https://analytics.parivahan.gov.in/analytics/vahanpublicreport) to a UTF-8 CSV with `state,district,rto_code,month,vehicle_class,count`. Use `Maharashtra,Pune` and separate rows for `MH12` and `MH14`, or use `MH12+MH14` for a report combining exactly those two offices. Each imported class needs coverage for every month of 2023–2025. Include only completed months. From `backend/` run `python -m app.import_registrations <csv> --check` before applying the same command without `--check`. The planner uses the freshest complete source per class, preferring individual RTO counts when coverage ends in the same month.

@@ -139,12 +139,14 @@ export default function StationMap({
   stations,
   userLocation,
   searchOrigin,
+  privateOrigin,
   selectedId,
   onSelect,
 }: {
   stations: StationSummary[];
   userLocation?: DeviceLocation | null;
   searchOrigin: { lat: number; lng: number; name: string };
+  privateOrigin?: boolean;
   selectedId: number | null;
   onSelect: (id: number) => void;
 }) {
@@ -174,7 +176,11 @@ export default function StationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           eventHandlers={{ tileerror: () => setTileFailed(true) }}
         />
-        <FitAndPersistViewport boundsKey={boundsKey} bounds={bounds} persist={!userLocation} />
+        <FitAndPersistViewport
+          boundsKey={boundsKey}
+          bounds={bounds}
+          persist={!userLocation && !privateOrigin}
+        />
         {userLocation && (
           <Circle
             center={[lat, lng]}

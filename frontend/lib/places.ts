@@ -26,9 +26,19 @@ export const DEFAULT_PLACE = "Shivajinagar";
 export function findPlace(text: string): { name: string; at: [number, number] } | null {
   const wanted = text.trim().toLowerCase();
   if (!wanted) return null;
-  const names = Object.keys(PLACES);
-  const name =
-    names.find((n) => n.toLowerCase() === wanted) ??
-    names.find((n) => n.toLowerCase().startsWith(wanted));
+  const name = Object.keys(PLACES).find((n) => n.toLowerCase() === wanted);
   return name ? { name, at: PLACES[name] } : null;
 }
+
+// Coordinates from Pune Metro's EIA, table of vibration monitoring locations.
+// https://punemetrorail.org/download/Pune%20Metro%20EIA%20Report.pdf#page=90
+export const OWNER_LANDMARKS = [
+  { name: "Shaniwar Wada", address: "Kasba Peth, Pune", lat: 18.51875, lng: 73.856075 },
+  { name: "Aga Khan Palace", address: "Nagar Road, Pune", lat: 18.552594, lng: 73.901589 },
+  {
+    name: "Dagdusheth Ganpati Mandir",
+    address: "Budhwar Peth, Pune",
+    lat: 18.516411,
+    lng: 73.856158,
+  },
+];
