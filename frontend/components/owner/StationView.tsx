@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { LiveBadge } from "@/components/Controls";
 import NearbyPlaces from "@/components/owner/NearbyPlaces";
-import BookingPanel from "@/components/owner/BookingPanel";
+import BookingPanel, { type WindowAvailability } from "@/components/owner/BookingPanel";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import StatusChip from "@/components/StatusChip";
 import { useAsync } from "@/hooks/useAsync";
@@ -29,6 +30,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
     unwrap(api.GET("/api/v1/stations/{station_id}", { params: { path: { station_id: id! } } })),
   );
   const { connected } = useLiveStation(id, station.reload);
+  const [availability, setAvailability] = useState<WindowAvailability | null>(null);
 
   if (id === null) return <EmptyState>That station does not exist.</EmptyState>;
   if (station.loading) return <LoadingState label="Loading station…" />;
@@ -37,9 +39,16 @@ export default function StationView({ rawId }: { rawId: string | null }) {
     return <ErrorState message={station.error ?? "Station unavailable"} onRetry={station.reload} />;
   }
 
-  const freeCount = data.chargers.filter(
-    (c) => c.status === "available" && c.compatible !== false,
-  ).length;
+  const compatible = data.chargers.filter((c) => c.compatible !== false);
+  const selectedWindow = availability?.stationId === data.id ? availability : null;
+  const total = selectedWindow?.bays.length ?? compatible.length;
+  const freeCount = selectedWindow
+    ? selectedWindow.bays.filter((bay) => bay.available).length
+    : compatible.filter((c) => c.status === "available").length;
+  const availabilityColors =
+    freeCount > 0
+      ? "border-[#A5CEB9] bg-[#E3EFE8] text-[#134D32]"
+      : "border-amber-300 bg-amber-50 text-amber-900";
 
   return (
     <div className="grid gap-4">
@@ -66,13 +75,17 @@ export default function StationView({ rawId }: { rawId: string | null }) {
               <span>{data.address}</span>
             </p>
           </div>
-          <div className="rounded-lg border border-[#A5CEB9] bg-[#E3EFE8] px-3 py-2 text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#134D32]">
-              Live availability
+          <div
+            className={`rounded-lg border px-3 py-2 text-right ${availabilityColors}`}
+            aria-live="polite"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-wide">
+              {selectedWindow
+                ? `Selected window · ${selectedWindow.time} IST`
+                : "Live availability"}
             </p>
-            <p className="text-base font-bold text-[#134D32] tabular-nums">
-              {freeCount} of {data.chargers.filter((c) => c.compatible !== false).length} compatible
-              available
+            <p className="text-base font-bold tabular-nums">
+              {total === 0 ? "No eligible bays" : `${freeCount} of ${total} compatible available`}
             </p>
           </div>
         </div>
@@ -83,7 +96,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
       {/* Available Chargers + Booking Flow */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0">
-          {data.chargers.some((c) => c.compatible !== false) ? (
+          {compatible.length > 0 ? (
             <BookingPanel
               key={data.id}
               station={data}
@@ -91,6 +104,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
               initialSlot={query.get("slot")}
               initialQuery={query.toString()}
               onBooked={station.reload}
+              onAvailability={setAvailability}
             />
           ) : (
             <p>
@@ -106,7 +120,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
         <div className="grid gap-4">
           <section className="grid gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#252925]">Chargers</h2>
+              <h2 className="text-base font-bold text-[#252925]">Chargers right now</h2>
               <span className="text-xs font-medium text-[#5C6158] tabular-nums">
                 {data.chargers.length} total
               </span>

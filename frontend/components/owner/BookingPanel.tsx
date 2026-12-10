@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Field from "@/components/Field";
 import BookingConfirmation from "@/components/owner/BookingCard";
 import { ErrorState, LoadingState } from "@/components/States";
@@ -12,11 +12,16 @@ import { useRules } from "@/hooks/useRules";
 import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap, type BookingResult, type Connector, type StationDetail } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
-import { formatRange, formatRupees } from "@/lib/format";
+import { formatRange, formatRupees, formatTime } from "@/lib/format";
 import { stationHref } from "@/lib/routes";
 import { slotStarts } from "@/lib/slots";
 
 type Request = components["schemas"]["ReservationCreate"];
+export type WindowAvailability = {
+  stationId: number;
+  time: string;
+  bays: components["schemas"]["BookingQuote"][];
+};
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 
 export default function BookingPanel({
@@ -25,12 +30,14 @@ export default function BookingPanel({
   initialSlot,
   initialQuery,
   onBooked,
+  onAvailability,
 }: {
   station: StationDetail;
   initialConnector: string | null;
   initialSlot: string | null;
   initialQuery: string;
   onBooked: () => void;
+  onAvailability: (value: WindowAvailability | null) => void;
 }) {
   const { rules, now, error: rulesError, loading, reload } = useRules();
   const connectors = [
@@ -86,6 +93,26 @@ export default function BookingPanel({
   const quotes = useAsync(request ? JSON.stringify(request) : null, () =>
     unwrap(api.POST("/api/v1/reservations/quote", { body: request! })),
   );
+  const previousChargers = useRef(station.chargers);
+  const reloadQuotes = quotes.reload;
+  useEffect(() => {
+    if (previousChargers.current !== station.chargers) {
+      previousChargers.current = station.chargers;
+      reloadQuotes();
+    }
+  }, [station.chargers, reloadQuotes]);
+  const availableBays = quotes.error ? undefined : quotes.data;
+  useEffect(() => {
+    onAvailability(
+      availableBays && !result?.reservation
+        ? {
+            stationId: station.id,
+            time: formatTime(new Date(slot).toISOString()),
+            bays: availableBays,
+          }
+        : null,
+    );
+  }, [availableBays, onAvailability, result?.reservation, slot, station.id]);
   const quote = quotes.data?.find((q) => q.available) ?? quotes.data?.[0];
   const canBook = quote?.available === true && quote.deposit_amount != null;
   const sameAttempt =
