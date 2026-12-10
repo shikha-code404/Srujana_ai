@@ -36,6 +36,8 @@ const StationMap = dynamic(() => import("@/components/StationMap"), {
 const CONNECTORS: Connector[] = ["CCS2", "Type 2", "CHAdeMO", "LECCS", "Type 6", "Proprietary"];
 const QUICK_PLACES = ["Shivajinagar", "Baner", "Hinjewadi", "Talegaon", "Lonavala", "Panvel"];
 const RADIUS_KM = 15;
+const NEXON_DEMO_ORIGIN = { lat: 18.7443, lng: 73.4806, name: "Malavli" };
+const NEXON_DEMO_LOCATION = "Near Malavli · simulated location";
 
 function DriverStationPreview({
   station,
@@ -245,7 +247,10 @@ function OwnerDashboard() {
 
   const device = useDeviceLocation();
   const detailedOrigin = mode === "near" ? precisePlace : undefined;
-  const origin = detailedOrigin ?? { lat: PLACES[place][0], lng: PLACES[place][1], name: place };
+  const demoOrigin = query.demo === "car" && mode === "corridor" && !device.location;
+  const origin = demoOrigin
+    ? NEXON_DEMO_ORIGIN
+    : (detailedOrigin ?? { lat: PLACES[place][0], lng: PLACES[place][1], name: place });
   const lat = device.location?.lat ?? origin.lat;
   const lng = device.location?.lng ?? origin.lng;
   const key = `${mode}|${mode === "near" ? `${lat},${lng}` : ""}|${connector}|${minPower}`;
@@ -353,8 +358,9 @@ function OwnerDashboard() {
                 : "Tata Nexon.ev · Pune to Panvel"}
             </h2>
             <p className="text-muted-foreground">
-              Choose a station and check the first booking time. If that window is full, EVConnect
-              looks for a compatible alternative.
+              {demoOrigin
+                ? NEXON_DEMO_LOCATION
+                : "Choose a station and check the first booking time. If that window is full, EVConnect looks for a compatible alternative."}
             </p>
           </div>
           {demoStation && (
@@ -636,6 +642,7 @@ function OwnerDashboard() {
                 stations={data}
                 userLocation={device.location}
                 searchOrigin={origin}
+                originLabel={demoOrigin ? NEXON_DEMO_LOCATION : undefined}
                 privateOrigin={!!detailedOrigin}
                 selectedId={selectedId}
                 onSelect={(id) => updateQuery({ station: id })}

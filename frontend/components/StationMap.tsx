@@ -107,7 +107,15 @@ function Follow({ lat, lng }: { lat?: number; lng?: number }) {
   return null;
 }
 
-function SearchOrigin({ position, title }: { position: [number, number]; title: string }) {
+function SearchOrigin({
+  position,
+  title,
+  showLabel,
+}: {
+  position: [number, number];
+  title: string;
+  showLabel: boolean;
+}) {
   const map = useMap();
   const icon = useMemo(
     () =>
@@ -122,7 +130,9 @@ function SearchOrigin({ position, title }: { position: [number, number]; title: 
   return (
     <>
       <Marker position={position} icon={icon} title={title} zIndexOffset={2000}>
-        <Tooltip direction="top">{title}</Tooltip>
+        <Tooltip direction="top" permanent={showLabel}>
+          {title}
+        </Tooltip>
       </Marker>
       <button
         type="button"
@@ -139,6 +149,7 @@ export default function StationMap({
   stations,
   userLocation,
   searchOrigin,
+  originLabel,
   privateOrigin,
   selectedId,
   onSelect,
@@ -146,6 +157,7 @@ export default function StationMap({
   stations: StationSummary[];
   userLocation?: DeviceLocation | null;
   searchOrigin: { lat: number; lng: number; name: string };
+  originLabel?: string;
   privateOrigin?: boolean;
   selectedId: number | null;
   onSelect: (id: number) => void;
@@ -190,10 +202,11 @@ export default function StationMap({
         )}
         <SearchOrigin
           position={[lat, lng]}
+          showLabel={!!originLabel && !userLocation}
           title={
             userLocation
               ? `You are here · accuracy ±${Math.round(userLocation.accuracy)} m`
-              : `Search origin: ${searchOrigin.name}`
+              : (originLabel ?? `Search origin: ${searchOrigin.name}`)
           }
         />
         <Follow lat={selected?.lat} lng={selected?.lng} />
