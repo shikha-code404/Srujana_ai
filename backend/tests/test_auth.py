@@ -26,6 +26,61 @@ def test_login_and_me(client):
     me = client.get("/api/v1/auth/me", headers=_bearer(client, "meera@demo")).json()
     assert (me["email"], me["role"]) == ("meera@demo", "operator")
     assert "password_hash" not in me
+    assert me["needs_vehicle"] is False
+
+
+@pytest.mark.parametrize("identity", [{"username": "Rider_42"}, {"email": "Rider@Example.com"}])
+def test_account_first_then_vehicle(client, identity):
+    from helpers import at
+
+    login = {**identity, "password": "demo-onboarding-123"}
+    account = {**login, "name": " New Driver "}
+    assert client.post("/api/v1/auth/register", json=account).status_code == 201
+    normalized = {key: value.lower() for key, value in identity.items()}
+    duplicate = client.post("/api/v1/auth/register", json={**account, **normalized})
+    assert duplicate.status_code == 409
+    response = client.post("/api/v1/auth/login", json={**login, **normalized})
+    assert response.status_code == 200
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    me = client.get("/api/v1/auth/me", headers=headers).json()
+    assert me["name"] == "New Driver"
+    assert me["needs_vehicle"] is True
+    assert me["email"] == normalized.get("email")
+    assert me["username"] == normalized.get("username")
+    assert client.get("/api/v1/auth/vehicles", headers=headers).json() == []
+    slot = {"station_id": 1, "connector": "CCS2", "slot_start": at(15, 30).isoformat()}
+    assert client.post("/api/v1/reservations", headers=headers, json=slot).status_code == 409
+    vehicle = {
+        "catalogue_id": "ather-450x-35-current",
+        "vehicle_class": "2W",
+        "brand": "Ather",
+        "model": "450X",
+        "variant": "3.5 kWh, current India specification",
+        "model_year": 2025,
+        "full_range_km": 115,
+        "battery_kwh": 3.5,
+        "connectors": ["LECCS"],
+    }
+    invalid = {**vehicle, "connectors": ["CCS2"]}
+    assert client.post("/api/v1/auth/vehicles", headers=headers, json=invalid).status_code == 422
+    assert client.get("/api/v1/auth/me", headers=headers).json()["needs_vehicle"] is True
+    saved = client.post("/api/v1/auth/vehicles", headers=headers, json=vehicle)
+    assert saved.status_code == 201
+    assert saved.json()["odometer_km"] is None
+    assert client.get("/api/v1/auth/me", headers=headers).json()["needs_vehicle"] is False
+
+
+@pytest.mark.parametrize(
+    "identity",
+    [{}, {"username": "a b"}, {"username": "x"}, {"email": "u@a.co", "username": "abc"}],
+)
+def test_login_needs_one_valid_identifier(identity):
+    from pydantic import ValidationError
+
+    from app.schemas.auth import LoginRequest
+
+    with pytest.raises(ValidationError):
+        LoginRequest(**identity, password="password")
 
 
 @pytest.mark.parametrize(

@@ -6,15 +6,19 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   await page.setViewportSize({ width: 380, height: 800 });
   await page.goto("/register");
   await page.getByLabel("Name", { exact: true }).fill("Catalogue Driver");
-  await page.getByLabel("Email", { exact: true }).fill(`catalogue-${Date.now()}@example.com`);
+  await page.getByLabel("Username or email").fill(`catalogue-${Date.now()}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill("catalogue-test-123");
-  await page.getByLabel("Manufacturer, model and battery variant").selectOption("mg-comet-33");
-  await expect(page.getByLabel("Battery capacity (kWh, optional)")).toHaveValue("17.3");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByText("4-wheeler", { exact: true }).click();
+  await page.getByLabel("Or select a model and variant").selectOption("mg-comet-33");
+  await page.getByLabel("Year of manufacture").fill("2024");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Battery capacity (kWh)")).toHaveValue("17.3");
+  await expect(page.getByLabel("Type 2", { exact: true })).toBeChecked();
   await expect(
     page.getByRole("complementary", { name: "Manufacturer specification reference" }),
   ).toContainText("230 km");
   await expect(page.getByLabel("Current range at 100% (km)")).toHaveValue("");
-  await page.getByLabel("Year of manufacture").fill("2024");
   await page.getByLabel("Current range at 100% (km)").fill("150");
   await page.getByRole("checkbox", { name: /I have checked/ }).check();
   expect(
@@ -22,8 +26,8 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ),
   ).toBeLessThanOrEqual(0);
-  await page.getByRole("button", { name: "Create driver account" }).click();
-  await expect(page).toHaveURL(/\/owner$/);
+  await page.getByRole("button", { name: "Finish setup" }).click();
+  await expect(page.getByRole("heading", { name: "Check charging details" })).toBeHidden();
   const stations = await page.request.get("/api/backend/api/v1/stations");
   const pune = (await stations.json()).find((s: { short_name: string }) => s.short_name === "Pune");
   await page.goto(`/owner/stations/${pune.id}`);
@@ -41,7 +45,9 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   expect(reservation.vehicle_snapshot.model).toBe("Comet EV");
   expect(reservation.charging_plan.energy_kwh).toBe(5.19);
   await page.goto("/owner/profile");
-  await page.getByLabel("Manufacturer, model and battery variant").selectOption("tata-nexon-45");
+  await page.getByLabel("Or select a model and variant").selectOption("tata-nexon-45");
+  await page.getByLabel("Year of manufacture").fill("2024");
+  await page.getByLabel("Current range at 100% (km)").fill("300");
   await page.getByRole("checkbox", { name: /I have checked/ }).check();
   await page.getByRole("button", { name: "Save vehicle" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Vehicle saved" })).toBeVisible();

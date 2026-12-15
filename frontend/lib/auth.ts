@@ -1,4 +1,5 @@
 import { homeFor, readToken } from "@/lib/session";
+import type { components } from "@/lib/api/schema";
 import { apiOrigin, appPath, isMobileBuild } from "@/lib/target";
 import { clearToken, setToken } from "@/lib/token";
 
@@ -41,15 +42,23 @@ async function signedIn(data: unknown): Promise<AuthResult> {
   return { home: appPath(homeFor(session.role)) };
 }
 
-export async function login(email: string, password: string): Promise<AuthResult> {
-  const body = { email, password };
+export function loginIdentity(value: string) {
+  const id = value.trim();
+  return id.includes("@") ? { email: id } : { username: id };
+}
+
+export async function login(identifier: string, password: string): Promise<AuthResult> {
+  const body = { ...loginIdentity(identifier), password };
   const fallback = "Could not log in";
   if (!isMobileBuild) return (await post("/api/auth/login", body, fallback)) as AuthResult;
   return signedIn(await post(`${apiOrigin}/api/v1/auth/login`, body, fallback));
 }
 
 /** `fallback` is shown when the server's error has no plain-text detail. */
-export async function register(body: unknown, fallback: string): Promise<AuthResult> {
+export async function register(
+  body: components["schemas"]["RegisterRequest"],
+  fallback: string,
+): Promise<AuthResult> {
   if (!isMobileBuild) return (await post("/api/auth/register", body, fallback)) as AuthResult;
   return signedIn(await post(`${apiOrigin}/api/v1/auth/register`, body, fallback));
 }

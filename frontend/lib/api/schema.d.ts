@@ -978,7 +978,9 @@ export interface components {
         /** LoginRequest */
         LoginRequest: {
             /** Email */
-            email: string;
+            email?: string | null;
+            /** Username */
+            username?: string | null;
             /** Password */
             password: string;
         };
@@ -1072,12 +1074,14 @@ export interface components {
         /** RegisterRequest */
         RegisterRequest: {
             /** Email */
-            email: string;
+            email?: string | null;
+            /** Username */
+            username?: string | null;
             /** Password */
             password: string;
             /** Name */
             name: string;
-            vehicle: components["schemas"]["VehicleInput"];
+            vehicle?: components["schemas"]["VehicleInput"] | null;
         };
         /** RegistrationPoint */
         RegistrationPoint: {
@@ -1544,7 +1548,11 @@ export interface components {
             /** Name */
             name: string;
             /** Email */
-            email: string;
+            email: string | null;
+            /** Username */
+            username: string | null;
+            /** Needs Vehicle */
+            needs_vehicle: boolean;
             role: components["schemas"]["Role"];
         };
         /** ValidationError */

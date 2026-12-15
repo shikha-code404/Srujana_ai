@@ -20,11 +20,16 @@ from app.models.enums import Role, VehicleClass, enum_check, str_enum
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (enum_check("role", Role),)
+    __table_args__ = (
+        enum_check("role", Role),
+        CheckConstraint("(email IS NULL) <> (username IS NULL)", name="one_login"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
-    email: Mapped[str] = mapped_column(String(254), unique=True)
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)
+    username: Mapped[str | None] = mapped_column(String(32), unique=True)
+    needs_vehicle: Mapped[bool] = mapped_column(Boolean, server_default="false")
     password_hash: Mapped[str] = mapped_column(String(128))
     role: Mapped[Role] = mapped_column(str_enum(Role))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

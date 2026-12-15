@@ -2673,10 +2673,29 @@
       "LoginRequest": {
         "properties": {
           "email": {
-            "type": "string",
-            "maxLength": 254,
-            "minLength": 3,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Email"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           },
           "password": {
             "type": "string",
@@ -2687,7 +2706,6 @@
         },
         "type": "object",
         "required": [
-          "email",
           "password"
         ],
         "title": "LoginRequest"
@@ -2917,10 +2935,29 @@
       "RegisterRequest": {
         "properties": {
           "email": {
-            "type": "string",
-            "maxLength": 254,
-            "minLength": 3,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Email"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           },
           "password": {
             "type": "string",
@@ -2935,15 +2972,20 @@
             "title": "Name"
           },
           "vehicle": {
-            "$ref": "#/components/schemas/VehicleInput"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
-          "email",
           "password",
-          "name",
-          "vehicle"
+          "name"
         ],
         "title": "RegisterRequest"
       },
@@ -4277,8 +4319,30 @@
             "title": "Name"
           },
           "email": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Email"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "needs_vehicle": {
+            "type": "boolean",
+            "title": "Needs Vehicle"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -4289,6 +4353,8 @@
           "id",
           "name",
           "email",
+          "username",
+          "needs_vehicle",
           "role"
         ],
         "title": "UserOut"

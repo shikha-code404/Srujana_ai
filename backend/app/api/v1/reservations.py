@@ -27,6 +27,15 @@ router = APIRouter()
 Driver = Annotated[User, Depends(require_role(Role.DRIVER))]
 
 
+def ready_to_book(user: Driver) -> User:
+    if user.needs_vehicle:
+        raise HTTPException(409, "Finish vehicle setup before booking")
+    return user
+
+
+ReadyDriver = Annotated[User, Depends(ready_to_book)]
+
+
 def _out(row, db) -> ReservationOut:
     reservation, charger, station, deposit_status = row
     session = db.scalar(
@@ -85,7 +94,7 @@ def _run(db, action):
 
 
 @router.post("/quote", response_model=list[BookingQuote])
-def quote(body: ReservationCreate, db: DbSession, user: Driver):
+def quote(body: ReservationCreate, db: DbSession, user: ReadyDriver):
     station = db.get(Station, body.station_id)
     if station is None or not station.is_active:
         raise HTTPException(404, "Station not found")
@@ -137,7 +146,7 @@ def quote(body: ReservationCreate, db: DbSession, user: Driver):
     responses={200: {"model": BookingResult, "description": "No slot: logged as unmet demand"}},
 )
 def create_reservation(
-    body: ReservationCreate, db: DbSession, user: Driver, response: Response
+    body: ReservationCreate, db: DbSession, user: ReadyDriver, response: Response
 ) -> BookingResult:
     """201 with a booking, or 200 with `unmet: true` and an alternative."""
     # Free up slots whose grace period has just passed, in a transaction of its own.

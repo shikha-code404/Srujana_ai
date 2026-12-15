@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthError, login } from "@/lib/auth";
 import { go } from "@/lib/navigate";
+import { appPath } from "@/lib/target";
 
 const DEMO = [
   { email: "rahul@demo", role: "Driver" },
@@ -71,23 +72,25 @@ function LoginForm() {
   const entrance = resolveEntrance(nextParam, searchParams.get("entrance"));
   const copy = entranceCopy(entrance);
 
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ identifier?: string; password?: string; form?: string }>(
+    {},
+  );
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const found: typeof errors = {};
-    if (!email.includes("@")) found.email = "Enter your email, for example rahul@demo";
+    if (!identifier.trim()) found.identifier = "Enter your username or email";
     if (!password) found.password = "Enter your password";
     setErrors(found);
     if (Object.keys(found).length) return;
 
     setBusy(true);
     try {
-      const { home } = await login(email, password);
+      const { home } = await login(identifier, password);
       // Only follow "next" when it stays inside the user's authorized workspace.
       const area = home.replace(/\/$/, "");
       const ownArea = nextParam && (nextParam === area || nextParam.startsWith(`${area}/`));
@@ -134,16 +137,17 @@ function LoginForm() {
             <p className="mt-1.5 text-[14px] text-[#5C6158]">{copy.subtitle}</p>
 
             <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
-              <Field id="email" label="Email" error={errors.email}>
+              <Field id="identifier" label="Username or email" error={errors.identifier}>
                 <Input
-                  id="email"
-                  inputMode="email"
+                  id="identifier"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   autoComplete="username"
                   placeholder="rahul@demo"
-                  value={email}
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={identifier}
+                  aria-invalid={!!errors.identifier}
+                  aria-describedby={errors.identifier ? "identifier-error" : undefined}
+                  onChange={(e) => setIdentifier(e.target.value)}
                 />
               </Field>
 
@@ -190,9 +194,12 @@ function LoginForm() {
                 Log in
               </Button>
             </form>
-            <a href="/register" className="mt-4 block text-sm font-semibold underline">
+            <Link
+              href={appPath("/register")}
+              className="mt-4 block text-sm font-semibold underline"
+            >
               New driver? Create an account
-            </a>
+            </Link>
 
             <div className="mt-6 rounded-xl border border-[#D8D0C0] bg-[#F4F0E7] p-4">
               <p className="text-[13px] font-semibold text-[#252925]">
@@ -204,7 +211,7 @@ function LoginForm() {
                     key={account.email}
                     type="button"
                     onClick={() => {
-                      setEmail(account.email);
+                      setIdentifier(account.email);
                       setErrors({});
                     }}
                     className="min-h-9 rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] px-2.5 py-1 text-[13px] font-medium text-[#252925] transition hover:border-[#A13E22] hover:text-[#A13E22] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"

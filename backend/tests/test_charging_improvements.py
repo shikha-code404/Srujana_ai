@@ -220,14 +220,18 @@ def test_finished_bay_blocks_booking_walkin_and_reminds_driver(client, seeded, c
 
 def test_catalogue_exposes_exact_variants_and_sources_without_filling_real_range(client):
     data = client.get("/api/v1/auth/vehicle-catalogue").json()
-    assert len(data["vehicles"]) == 13
-    assert len({v["id"] for v in data["vehicles"]}) == 13
-    for vehicle in catalogue().vehicles:
-        assert vehicle.battery_kwh > 0 and vehicle.source_ids
-        assert all(source in data["sources"] for source in vehicle.source_ids)
-        assert "full_range_km" not in vehicle.model_dump()
+    expected = {v.id: v.model_dump(mode="json") for v in catalogue().vehicles}
+    assert len(data["vehicles"]) == len(expected)
+    assert {v["id"]: v for v in data["vehicles"]} == expected
+    assert {v["vehicle_class"] for v in data["vehicles"]} == {"2W", "4W"}
+    for vehicle in data["vehicles"]:
+        assert vehicle["battery_kwh"] is None or vehicle["battery_kwh"] > 0
+        assert vehicle["source_ids"] and set(vehicle["source_ids"]) <= data["sources"].keys()
+        assert "full_range_km" not in vehicle
+    assert expected["citroen-e-c3x"]["battery_kwh"] is None
+    assert expected["citroen-e-c3x"]["connectors"] == []
     assert {v["max_ac_kw"] for v in data["vehicles"] if v["model"] == "Comet EV"} == {3.3, 7.4}
-    assert all(v["max_dc_kw"] is None for v in data["vehicles"])
+    assert all(v.get("max_dc_kw") is None for v in data["vehicles"])
 
 
 def test_route_search_finds_two_stops_and_accounts_for_every_leg():

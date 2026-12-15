@@ -128,7 +128,9 @@ export default function AccountMenu({
         >
           <div className="border-b border-[#D8D0C0] px-2.5 py-2">
             <p className="truncate text-[14px] font-semibold text-[#252925]">{displayName}</p>
-            <p className="truncate text-[12px] text-[#5C6158]">{user?.email ?? "—"}</p>
+            <p className="truncate text-[12px] text-[#5C6158]">
+              {user?.username ?? user?.email ?? "—"}
+            </p>
             <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#A5CEB9] bg-[#E3EFE8] px-2 py-0.5 text-[11px] font-semibold text-[#134D32]">
               <ShieldCheck className="size-3" aria-hidden />
               {displayRole}
@@ -165,10 +167,16 @@ export default function AccountMenu({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="inline-flex shrink-0 items-center gap-1 text-[#5C6158]">
-                    <Mail className="size-3" aria-hidden />
-                    Email
+                    {user?.username ? (
+                      <UserIcon className="size-3" aria-hidden />
+                    ) : (
+                      <Mail className="size-3" aria-hidden />
+                    )}
+                    {user?.username ? "Username" : "Email"}
                   </dt>
-                  <dd className="truncate font-medium text-[#252925]">{user?.email ?? "—"}</dd>
+                  <dd className="truncate font-medium text-[#252925]">
+                    {user?.username ?? user?.email ?? "—"}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-[#5C6158]">Role</dt>

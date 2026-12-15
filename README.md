@@ -39,6 +39,10 @@ The Supabase startup runs the backend and simulator without local PostgreSQL or 
 
 Open http://localhost:3000 and log in with a demo account below. You are sent to your role's area.
 
+New drivers can open [Create account](http://localhost:3000/register) and use either a username or an email address. After signup, choose a two-wheeler or four-wheeler and search for the exact model and variant, use the dropdown, or enter an unlisted vehicle manually. Confirm the connectors, battery capacity and current full-charge range. The manufacturer's range is shown for reference. The odometer is optional.
+
+Signing in again resumes unfinished vehicle setup. The vehicle is saved when you select **Finish setup**. Use **My vehicle** to make changes later. Existing installations need database migration `0016` before running this version.
+
 | Page | What it does |
 | --- | --- |
 | `/owner` | find stations near a typed Pune place (default Shivajinagar) or along Pune → Mumbai, with connector and minimum power filters in the list or map |
@@ -101,7 +105,9 @@ The seed only inserts missing rows, so re-running it does not overwrite changes.
 | `GET /stations?corridor=pune-mumbai` | corridor stations in km order |
 | `GET /stations/{id}` | station with its chargers |
 | `GET /chargers/{id}` | one charger |
-| `POST /auth/login` | JSON `{email, password}`, returns a 60-minute JWT |
+| `POST /auth/register` | Name, password and either username or email. Returns a JWT. Clients can include a vehicle to complete both steps together. |
+| `POST /auth/login` | JSON `{email, password}` or `{username, password}`, returns a 60-minute JWT |
+| `POST /auth/vehicles` | Save the active vehicle and complete driver setup |
 | `GET /auth/me` | the logged-in user |
 | `GET /rules` | booking limits and the server's current time |
 | `GET /operator/stations` | operator only: own stations |

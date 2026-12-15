@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Compass, Zap } from "lucide-react";
 import AccountMenu from "@/components/AccountMenu";
+import { ErrorState, LoadingState } from "@/components/States";
 import { useUser } from "@/hooks/useUser";
+
+const VehicleForm = dynamic(() => import("@/components/owner/VehicleForm"), {
+  loading: () => <LoadingState label="Loading vehicle setup…" />,
+});
 
 export type ShellNavItem = {
   id: string;
@@ -34,7 +40,7 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  const { data: user } = useUser();
+  const { data: user, loading, error, reload } = useUser();
   const canPlan = user?.role === "planner" || user?.role === "admin";
 
   function isItemActive(item: ShellNavItem): boolean {
@@ -44,6 +50,10 @@ export default function AppShell({
   }
 
   if (layout === "driver") {
+    if (loading) return <LoadingState label="Loading your profile…" />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+    if (user?.needs_vehicle) return <VehicleForm onComplete={reload} />;
+
     return (
       <div className="flex min-h-dvh w-full flex-col bg-[#F4F0E7] text-[#252925]">
         {/* Desktop Dark Pine Top Bar + Mobile Single-Row Task & Avatar Header */}

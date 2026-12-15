@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException, status
@@ -30,11 +31,11 @@ def _dummy_hash() -> str:
 
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, db: DbSession) -> TokenResponse:
-    user = users_repo.get_by_email(db, body.email)
-    # Verify even for unknown emails, so response time does not reveal who has an account.
+    user = users_repo.get_by_login(db, email=body.email, username=body.username)
+    # Verify even for unknown logins, so response time does not reveal who has an account.
     valid = verify_password(body.password, user.password_hash if user else _dummy_hash())
     if user is None or not valid:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect username, email or password")
     return TokenResponse(
         access_token=create_access_token(user.id, user.role.value),
         expires_in=get_settings().JWT_EXPIRE_MINUTES * 60,
@@ -48,25 +49,30 @@ def me(user: CurrentUser) -> UserOut:
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 def register(body: RegisterRequest, db: DbSession) -> TokenResponse:
-    email = body.email.strip().lower()
-    if "@" not in email or "." not in email.rsplit("@", 1)[-1] or not body.name.strip():
-        raise HTTPException(422, "Enter your name and a valid email address")
+    if not body.name.strip():
+        raise HTTPException(422, "Enter your name")
+    if body.email and not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", body.email):
+        raise HTTPException(422, "Enter a valid email address")
     if len(body.password.encode("utf-8")) > 72:
         raise HTTPException(422, "Password must fit within 72 UTF-8 bytes")
     user = User(
         name=body.name.strip(),
-        email=email,
+        email=body.email,
+        username=body.username,
+        needs_vehicle=body.vehicle is None,
         role=Role.DRIVER,
         password_hash=hash_password(body.password),
     )
     try:
         db.add(user)
-        db.flush()
-        db.add(DriverVehicle(user_id=user.id, **body.vehicle.model_dump()))
+        if body.vehicle is not None:
+            db.flush()
+            db.add(DriverVehicle(user_id=user.id, **body.vehicle.model_dump()))
         db.commit()
     except IntegrityError as error:
         db.rollback()
-        raise HTTPException(409, "An account with this email already exists") from error
+        identifier = "username" if body.username else "email"
+        raise HTTPException(409, f"An account with this {identifier} already exists") from error
     return TokenResponse(
         access_token=create_access_token(user.id, user.role.value),
         expires_in=get_settings().JWT_EXPIRE_MINUTES * 60,
@@ -95,5 +101,6 @@ def save_vehicle(body: VehicleInput, user: CurrentUser, db: DbSession):
     else:
         for key, value in body.model_dump().items():
             setattr(vehicle, key, value)
+    user.needs_vehicle = False
     db.commit()
     return vehicle
