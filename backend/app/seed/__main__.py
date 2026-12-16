@@ -2,6 +2,7 @@ import sys
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal
+from app.demo.showcase import seed_inventory
 from app.seed.planner import seed_planner
 from app.seed.runner import seed
 
@@ -12,6 +13,7 @@ def main() -> None:
     with SessionLocal.begin() as db:
         created = seed(db)
         seed_planner(db)
+        seed_inventory(db)
     print("Sample data ready. Created:", ", ".join(f"{k}={v}" for k, v in created.items()))
 
 

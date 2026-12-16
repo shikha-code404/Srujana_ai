@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 
 class NearbyPlace(BaseModel):
@@ -24,3 +24,10 @@ class NearbyPlace(BaseModel):
 
 class NearbyInput(BaseModel):
     places: list[NearbyPlace] = Field(max_length=8)
+
+
+class MappedPlace(BaseModel):
+    name: str
+    category: Literal["food", "cafe", "park", "shopping"]
+    distance_m: int
+    source_url: HttpUrl

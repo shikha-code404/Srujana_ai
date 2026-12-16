@@ -54,9 +54,15 @@ export default function Home() {
               One charging network from Pune city to Panvel.
             </h1>
             <p className="max-w-xl text-[15px] leading-relaxed text-[#5C6158]">
-              Drivers reserve expressway fast-charging slots in advance. Station operators manage
-              live bays, walk-in arrivals, and corridor expansion signals in real time.
+              Find compatible scooter and car chargers around Pune, reserve a bay, and see how
+              station operators and planners respond when demand exceeds capacity.
             </p>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#A13E22] px-4 text-sm font-semibold text-white hover:bg-[#88331B]"
+            >
+              Try the demo <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
 
           {/* Editorial Corridor Route Illustration */}

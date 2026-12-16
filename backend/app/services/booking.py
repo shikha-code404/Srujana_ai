@@ -125,6 +125,7 @@ def create(
     slot_start: datetime,
     *,
     charger_id=None,
+    alternatives_only: bool = False,
     **target,
 ) -> BookingOutcome:
     station = db.get(Station, station_id)
@@ -152,6 +153,10 @@ def create(
             continue
         plans[candidate.id] = plan
         end = start + timedelta(minutes=plan["reserved_minutes"])
+        if alternatives_only:
+            if availability.is_free_for_slot(db, candidate, start, end):
+                return BookingOutcome()
+            continue
         reservation = _try_reserve(
             db, candidate.id, user.id, start, end, vehicle=vehicle, plan=plan, target=target
         )
@@ -231,6 +236,21 @@ def record_unmet(
     reason: UnmetReason,
     alternative: Alternative | None,
 ) -> UnmetRequest:
+    # Refreshes and repeated searches for the same time are one demand signal.
+    db.execute(select(func.pg_advisory_xact_lock(user_id, station.id)))
+    existing = db.scalar(
+        select(UnmetRequest)
+        .where(
+            UnmetRequest.station_id == station.id,
+            UnmetRequest.user_id == user_id,
+            UnmetRequest.connector == connector,
+            func.lower(UnmetRequest.requested_slot) == slot.lower,
+        )
+        .order_by(UnmetRequest.id.desc())
+        .limit(1)
+    )
+    if existing is not None:
+        return existing
     unmet = UnmetRequest(
         station_id=station.id,
         user_id=user_id,
@@ -246,11 +266,6 @@ def record_unmet(
         db,
         "unmet_request",
         station.id,
-        unmet_request_id=unmet.id,
-        connector=connector.value,
-        reason=reason.value,
-        slot_start=slot.lower.isoformat(),
-        suggested_station_id=unmet.suggested_station_id,
     )
     return unmet
 

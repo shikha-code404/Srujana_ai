@@ -49,7 +49,9 @@ def test_account_first_then_vehicle(client, identity):
     assert me["username"] == normalized.get("username")
     assert client.get("/api/v1/auth/vehicles", headers=headers).json() == []
     slot = {"station_id": 1, "connector": "CCS2", "slot_start": at(15, 30).isoformat()}
-    assert client.post("/api/v1/reservations", headers=headers, json=slot).status_code == 409
+    for suffix in ("", "/quote", "/alternatives"):
+        url = f"/api/v1/reservations{suffix}"
+        assert client.post(url, headers=headers, json=slot).status_code == 409
     vehicle = {
         "catalogue_id": "ather-450x-35-current",
         "vehicle_class": "2W",

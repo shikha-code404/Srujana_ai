@@ -1,15 +1,40 @@
 # Pune PoC presentation
 
-EVConnect records demand that charger maps cannot see. A refused reservation and a measured walk-in wait change which site the planner recommends for expansion.
+EVConnect helps drivers find a compatible bay and lets operators and planners see demand a charger map alone would miss.
 
-## Live walkthrough
+## Five-minute organizer walkthrough
 
-1. Start a freshly seeded local stack with the commands in the README. Verify the health endpoint and open three separate browser sessions for the driver, operator and planner. Use the demo accounts only in the isolated demo environment.
-2. Open **Planner portal** as Arjun. Show the two-year Pune forecast and Talegaon leading the seeded site rankings. Registration history covers the MH12 and MH14 pilot scope. The seeded forecast and map inputs are simulated.
-3. Open Lonavala as Meera. As Rahul, reserve the furthest available CCS2 slot. Show it arriving on Meera's timeline. Reserve the same slot as Imran to fill the second charger.
-4. As Meera, record a 20 kWh CCS2 walk-in arrival, then start the walk-in from the queue. Show the measured wait and planned finish before the first reservation. The fixed-time scenario below demonstrates a ten-minute wait consistently.
-5. As Sneha, try the same slot and a second overlapping time. Show the suggested Khalapur stop, the two unmet requests and the expansion alert on Meera's dashboard. Show Lonavala move to the top of Arjun's rankings.
-6. If asked about onboarding, add `L3` after the ranking demo. The simulator discovers it automatically and marks it free. Adding it earlier changes capacity for the booking story.
+Open **Try the demo** on the homepage. Use separate browser profiles for the driver, operator and planner so each can stay signed in. For manual sign-in, the pilot password is `demo1234` for the four accounts below.
+
+| Choose on sign-in | Account | What to show |
+| --- | --- | --- |
+| **Ride an Ather 450X** | `scooter@demo` | Pune map, brand matching and a busy Deccan Gymkhana booking |
+| **Drive a Tata Nexon.ev** | `car@demo` | Pune–Mumbai corridor, CCS2 charging quote, Khalapur alternative and QR pass |
+| **Run a station** | `meera@demo` | Lonavala schedule and unmet requests, then the Khalapur booking |
+| **Plan new stations** | `arjun@demo` | Observed demand map, candidate details and MH12/MH14 forecast |
+
+1. **Scooter.** Start at the red Deccan Gymkhana pin or use the station shortcut. Select the staged 30-minute window and choose **Find next best station** when it shows as full. Open Kothrud to show that the VIDA-only bay uses LECCS too, but is incompatible with the Ather. Open **Around this station** to see mapped amenities and a link to current ratings. Two-wheeler trip planning uses a driver-checked permitted distance.
+2. **Car.** Open Lonavala at the staged time. Choose battery percentage and enter **30% to 65%**. The full window displays an alternative search without a deposit prompt. Follow the Khalapur suggestion and review the available bay's time, cost and separate test deposit. Confirm and open **My bookings** to show the QR pass.
+3. **Operator and planner.** Open Lonavala to show grouped unmet requests by connector and reason, the busiest requested hours and the difference between scheduled occupancy and actual charging. Switch to Khalapur to see its own booking. In the planner, open Lonavala on **Observed demand** and show the demand change. The exact rank depends on existing activity. Open the Pune forecast and point out the data provenance per vehicle class.
+4. **If asked about arrival.** A driver can check in starting 15 minutes before the slot. Use **Simulate QR scan** on the website after check-in opens. An Android driver can scan the code at the assigned bay. A connected simulator is required to show meter updates. A bay can stay occupied after charging ends.
+
+## Prepare before presenting
+
+From `backend/`, run `.\.venv\Scripts\python.exe -m app.demo.showcase --traffic` on the configured pilot database shortly before the walkthrough. The command prints the first staged start time in IST. Use that exact time for both drivers. It adds fixture accounts and eight labelled scooter bays once, and stages only synthetic bookings for Deccan and Lonavala. Re-run immediately before a later session. The sample bookings expire under the standard grace rules and the command leaves existing customer reservations in place.
+
+If a station has a conflicting live booking, an occupied bay or a hardware fault, the command reports it. Verify the actual quote before presenting. Keep a fallback open at an available station such as Kothrud or Khalapur. Without the staged traffic window, the permanent account profiles and mixed inventory are still usable.
+
+For a Render presentation, keep the local simulator connected to the hosted API. From `simulator/` on Windows, use the existing simulator token in the ignored `.env` file:
+
+```powershell
+$env:BACKEND_HTTP = "https://evconnect-api.onrender.com"
+$env:BACKEND_WS = "wss://evconnect-api.onrender.com"
+..\backend\.venv\Scripts\python.exe -m dotenv -f .env run --no-override -- ..\backend\.venv\Scripts\python.exe charger_sim.py --speed 60 --walkin-rate 0 --fault-rate 0
+```
+
+Station locations, hardware, availability and prices in this walkthrough are sample data. The Ather and Tata battery models use the [manufacturer catalogue](vehicle-catalogue.md). The Nexon’s 45 kW planning limit and both vehicles’ current ranges are demo assumptions. The earlier VAHAN import covers real MH12/MH14 electric motor-car counts. Scooter and three-wheeler series remain simulated until their matching official extracts are loaded.
+
+The [nearby amenities snapshot](../backend/app/data/station_amenities.json) contains mapped places and straight-line distances from sample station coordinates. © OpenStreetMap contributors. The snapshot is available under the [Open Data Commons Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Current ratings open in Google Maps.
 
 For the fixed-time rehearsal, run `python -m app.demo.scenario` from `backend/` using a local database connection, or run `scripts/demo.ps1` against the local Compose stack. The command builds its own disposable `_demo` database and checks the 22-minute walk-in estimate, 10-minute measured wait, Khalapur alternative and ranking change. The browser test exercises the same feedback loop with Redis and connected simulated chargers.
 

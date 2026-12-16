@@ -1,5 +1,6 @@
 """Assembles one station's operator dashboard for the current local day."""
 
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, or_, select
@@ -13,10 +14,11 @@ from app.schemas.dashboard import (
     BoardReservation,
     BoardSession,
     DashboardOut,
+    DemandHour,
     ExpansionOut,
     HourOut,
     KpiOut,
-    UnmetOut,
+    UnmetSummary,
     WalkInArrivalOut,
 )
 from app.services import metrics
@@ -24,7 +26,6 @@ from app.services.availability import slot_end, slot_start
 
 SHOWN = (ReservationStatus.BOOKED, ReservationStatus.CHECKED_IN, ReservationStatus.COMPLETED)
 UNMET_WINDOW = timedelta(days=7)
-UNMET_LIMIT = 50
 # Late in the evening, bookings just past midnight still belong on the board.
 LOOK_AHEAD = timedelta(hours=3)
 
@@ -117,10 +118,14 @@ def build(db: Session, station: Station) -> DashboardOut:
         .scalars()
         .all()
     )
-    suggested_ids = {u.suggested_station_id for u in unmet if u.suggested_station_id}
-    names = dict(
-        db.execute(select(Station.id, Station.name).where(Station.id.in_(suggested_ids))).all()
+    distinct_requests = {}
+    for request in unmet:
+        key = (request.user_id, request.connector, request.requested_slot.lower)
+        distinct_requests.setdefault(key, request.reason)
+    by_reason = Counter(
+        (connector, reason) for (_, connector, _), reason in distinct_requests.items()
     )
+    by_hour = Counter(clock.local(start).hour for _, _, start in distinct_requests)
     wait_seconds, measured = db.execute(
         select(
             func.avg(func.extract("epoch", ChargingSession.started_at - WalkInArrival.arrived_at)),
@@ -144,7 +149,7 @@ def build(db: Session, station: Station) -> DashboardOut:
     )
 
     peak_pct, peak_at = metrics.peak_half_hour(occupied, len(chargers), day_start)
-    reason = metrics.expansion_reason(len(unmet), peak_pct)
+    reason = metrics.expansion_reason(len(distinct_requests), peak_pct)
 
     hourly = []
     for hour in range(24):
@@ -155,6 +160,7 @@ def build(db: Session, station: Station) -> DashboardOut:
                 hour=hour,
                 utilisation_pct=metrics.utilisation_pct(used, len(chargers), start, min(end, now)),
                 revenue=metrics.revenue_between(used, start, end),
+                scheduled_pct=metrics.utilisation_pct(occupied, len(chargers), start, end),
             )
         )
 
@@ -167,7 +173,7 @@ def build(db: Session, station: Station) -> DashboardOut:
         kpis=KpiOut(
             utilisation_pct=metrics.utilisation_pct(used, len(chargers), day_start, now),
             revenue=round(sum(float(s.revenue) for s in sessions if s.started_at >= day_start), 2),
-            unmet_7d=len(unmet),
+            unmet_7d=len(distinct_requests),
             peak_occupancy_pct=peak_pct,
             peak_at=peak_at,
             mean_walk_in_wait_minutes=round(float(wait_seconds) / 60, 1) if measured else None,
@@ -217,16 +223,9 @@ def build(db: Session, station: Station) -> DashboardOut:
         hourly=hourly,
         walk_in_arrivals=[WalkInArrivalOut.model_validate(arrival) for arrival in queue],
         unmet=[
-            UnmetOut(
-                id=u.id,
-                created_at=u.created_at,
-                slot_start=u.requested_slot.lower,
-                slot_end=u.requested_slot.upper,
-                connector=u.connector,
-                reason=u.reason,
-                suggested_station_name=names.get(u.suggested_station_id),
-            )
-            for u in unmet[:UNMET_LIMIT]
+            UnmetSummary(connector=connector, reason=reason, requests=count)
+            for (connector, reason), count in by_reason.most_common()
         ],
+        unmet_by_hour=[DemandHour(hour=h, requests=by_hour[h]) for h in range(24)],
         expansion=ExpansionOut(suggested=reason is not None, reason=reason),
     )

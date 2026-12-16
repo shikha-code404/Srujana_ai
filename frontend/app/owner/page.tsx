@@ -3,8 +3,16 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Clock, Search, SlidersHorizontal, X } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { ResetFiltersButton, SegmentedControl } from "@/components/Controls";
 import { ErrorState, FilteredEmptyState, MapWorkspaceSkeleton } from "@/components/States";
 import StationList from "@/components/StationList";
@@ -12,11 +20,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAsync } from "@/hooks/useAsync";
-import { api, unwrap, type Connector, type StationSummary } from "@/lib/api";
+import { api, unwrap, type Connector, type PlaceMatch, type StationSummary } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
 import { stationHref } from "@/lib/routes";
 import { appPath } from "@/lib/target";
-import { DEFAULT_PLACE, findPlace, PLACES } from "@/lib/places";
+import { DEFAULT_PLACE, findPlace, OWNER_LANDMARKS, PLACES } from "@/lib/places";
 
 import { useDeviceLocation } from "@/hooks/useDeviceLocation";
 
@@ -28,6 +36,8 @@ const StationMap = dynamic(() => import("@/components/StationMap"), {
 const CONNECTORS: Connector[] = ["CCS2", "Type 2", "CHAdeMO", "LECCS", "Type 6", "Proprietary"];
 const QUICK_PLACES = ["Shivajinagar", "Baner", "Hinjewadi", "Talegaon", "Lonavala", "Panvel"];
 const RADIUS_KM = 15;
+const NEXON_DEMO_ORIGIN = { lat: 18.7443, lng: 73.4806, name: "Malavli" };
+const NEXON_DEMO_LOCATION = "Near Malavli · simulated location";
 
 function DriverStationPreview({
   station,
@@ -154,6 +164,7 @@ function DriverStationPreview({
 }
 
 type QueryState = {
+  demo: "scooter" | "car" | null;
   mode: "near" | "corridor";
   view: "map" | "list";
   place: string;
@@ -166,7 +177,7 @@ function parseQuery(params: URLSearchParams): QueryState {
   const mode = params.get("mode") === "corridor" ? "corridor" : "near";
   const view = params.get("view") === "list" ? "list" : "map";
   const rawPlace = params.get("place") ?? "";
-  const place = rawPlace in PLACES ? rawPlace : DEFAULT_PLACE;
+  const place = Object.hasOwn(PLACES, rawPlace) ? rawPlace : DEFAULT_PLACE;
   const rawConnector = params.get("connector") ?? "";
   const connector = CONNECTORS.includes(rawConnector as Connector)
     ? (rawConnector as Connector)
@@ -175,11 +186,21 @@ function parseQuery(params: URLSearchParams): QueryState {
   const minPower = [30, 50, 60].includes(rawMinPower) ? rawMinPower : 0;
   const rawStation = Number(params.get("station") ?? "");
   const station = Number.isInteger(rawStation) && rawStation > 0 ? rawStation : null;
-  return { mode, view, place, connector, minPower, station };
+  const demo = params.get("demo");
+  return {
+    mode,
+    view,
+    place,
+    connector,
+    minPower,
+    station,
+    demo: demo === "scooter" || demo === "car" ? demo : null,
+  };
 }
 
 function serializeQuery(state: QueryState): string {
   const next = new URLSearchParams();
+  if (state.demo) next.set("demo", state.demo);
   if (state.mode !== "near") next.set("mode", state.mode);
   if (state.view !== "map") next.set("view", state.view);
   if (state.place !== DEFAULT_PLACE) next.set("place", state.place);
@@ -209,23 +230,31 @@ function OwnerDashboard() {
 
   const { mode, view, place, connector, minPower, station: selectedId } = query;
 
-  const [text, setText] = useState(place);
-  const [syncedPlace, setSyncedPlace] = useState(place);
-  if (syncedPlace !== place) {
-    setSyncedPlace(place);
-    setText(place);
-  }
+  const [draft, setDraft] = useState<string>();
+  const [precisePlace, setPrecisePlace] = useState<PlaceMatch>();
+  const [matches, setMatches] = useState<PlaceMatch[]>([]);
+  const [searching, setSearching] = useState(false);
+  const lookup = useRef<AbortController | null>(null);
   const [placeError, setPlaceError] = useState<string>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const text = draft ?? precisePlace?.name ?? place;
+
+  useEffect(() => () => lookup.current?.abort(), []);
 
   function updateQuery(patch: Partial<QueryState>) {
     setQuery((prev) => ({ ...prev, ...patch }));
   }
 
   const device = useDeviceLocation();
-  const key = `${mode}|${mode === "near" ? place : ""}|${connector}|${minPower}|${device.location?.obtainedAt ?? ""}`;
+  const detailedOrigin = mode === "near" ? precisePlace : undefined;
+  const demoOrigin = query.demo === "car" && mode === "corridor" && !device.location;
+  const origin = demoOrigin
+    ? NEXON_DEMO_ORIGIN
+    : (detailedOrigin ?? { lat: PLACES[place][0], lng: PLACES[place][1], name: place });
+  const lat = device.location?.lat ?? origin.lat;
+  const lng = device.location?.lng ?? origin.lng;
+  const key = `${mode}|${mode === "near" ? `${lat},${lng}` : ""}|${connector}|${minPower}`;
   const { data, error, loading, reload } = useAsync(key, () => {
-    const [lat, lng] = device.location ? [device.location.lat, device.location.lng] : PLACES[place];
     const filter = { connector: connector || undefined, min_power_kw: minPower || undefined };
     return unwrap(
       api.GET("/api/v1/stations", {
@@ -239,23 +268,66 @@ function OwnerDashboard() {
     );
   });
 
-  function search(event: React.FormEvent) {
+  function resetLookup() {
+    lookup.current?.abort();
+    setSearching(false);
+    setMatches([]);
+    setPlaceError(undefined);
+  }
+
+  function pickPrecisePlace(match: PlaceMatch) {
+    device.clear();
+    resetLookup();
+    setPrecisePlace(match);
+    setDraft(undefined);
+    updateQuery({ station: null, view: "map" });
+  }
+
+  async function search(event: React.FormEvent) {
     event.preventDefault();
-    const found = findPlace(text);
-    if (!found) {
-      setPlaceError("Unknown place. Try Baner, Hinjewadi, Talegaon, Lonavala or Panvel.");
+    resetLookup();
+    const term = text.trim().replace(/\s+/g, " ");
+    const found = findPlace(term);
+    if (found) {
+      pickQuickPlace(found.name);
       return;
     }
-    device.clear();
-    setPlaceError(undefined);
-    setText(found.name);
-    updateQuery({ place: found.name, station: null, view: "map" });
+    const landmark = OWNER_LANDMARKS.find((item) => item.name.toLowerCase() === term.toLowerCase());
+    if (landmark) {
+      pickPrecisePlace(landmark);
+      return;
+    }
+    if (term.length < 3) {
+      setPlaceError("Enter at least three characters to search for a place.");
+      return;
+    }
+    const controller = new AbortController();
+    lookup.current = controller;
+    setSearching(true);
+    try {
+      const results = await unwrap(
+        api.POST("/api/v1/places/search", { body: { query: term }, signal: controller.signal }),
+      );
+      if (!controller.signal.aborted) {
+        setMatches(results);
+        if (!results.length) {
+          setPlaceError("No matching places. Add a neighbourhood or PIN code and try again.");
+        }
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setPlaceError(error instanceof Error ? error.message : "Place search is unavailable.");
+      }
+    } finally {
+      if (!controller.signal.aborted) setSearching(false);
+    }
   }
 
   function pickQuickPlace(name: string) {
     device.clear();
-    setPlaceError(undefined);
-    setText(name);
+    resetLookup();
+    setPrecisePlace(undefined);
+    setDraft(undefined);
     updateQuery({ place: name, station: null, view: "map" });
   }
 
@@ -266,15 +338,48 @@ function OwnerDashboard() {
   const filterCount = (connector ? 1 : 0) + (minPower > 0 ? 1 : 0);
   const selectedStation = data?.find((s) => s.id === selectedId);
   const returnQuery = serializeQuery(query);
+  const demoStation = data?.find(
+    (station) => station.short_name === (query.demo === "scooter" ? "Deccan Gymkhana" : "Lonavala"),
+  );
+  const demoParams = new URLSearchParams({ back: returnQuery });
+  if (query.demo) demoParams.set("connector", query.demo === "scooter" ? "LECCS" : "CCS2");
 
   return (
     <div className="grid min-w-0 gap-3">
+      {query.demo && (
+        <section
+          aria-label="Demo starting point"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+        >
+          <div>
+            <h2 className="font-semibold">
+              {query.demo === "scooter"
+                ? "Ather 450X · around Pune"
+                : "Tata Nexon.ev · Pune to Panvel"}
+            </h2>
+            <p className="text-muted-foreground">
+              {demoOrigin
+                ? NEXON_DEMO_LOCATION
+                : "Choose a station and check the first booking time. If that window is full, EVConnect looks for a compatible alternative."}
+            </p>
+          </div>
+          {demoStation && (
+            <Link
+              className="font-semibold underline"
+              href={stationHref(demoStation.id, demoParams)}
+            >
+              Check {demoStation.short_name} slots
+            </Link>
+          )}
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Button
           type="button"
           variant="outline"
           loading={device.busy}
           onClick={() => {
+            resetLookup();
             updateQuery({ mode: "near", view: "map", station: null });
             device.locate();
           }}
@@ -305,7 +410,10 @@ function OwnerDashboard() {
               label="Search type"
               size="sm"
               value={mode}
-              onChange={(next) => updateQuery({ mode: next, station: null })}
+              onChange={(next) => {
+                resetLookup();
+                updateQuery({ mode: next, station: null });
+              }}
               options={[
                 ["near", "Nearby"],
                 ["corridor", "Pune → Mumbai"],
@@ -319,25 +427,31 @@ function OwnerDashboard() {
               >
                 <div className="min-w-0 flex-1">
                   <label htmlFor="place" className="sr-only">
-                    Where are you?
+                    Search for a landmark, street or address
                   </label>
                   <Input
                     id="place"
                     list="places"
-                    placeholder="Area (e.g. Baner, Lonavala)"
+                    placeholder="Landmark, street or address"
                     className="h-9 text-[14px]"
                     value={text}
                     aria-invalid={!!placeError}
+                    maxLength={160}
                     onFocus={(e) => e.target.select()}
-                    onChange={(e) => setText(e.target.value)}
+                    onChange={(e) => {
+                      resetLookup();
+                      setDraft(e.target.value);
+                    }}
                   />
                   <datalist id="places">
-                    {Object.keys(PLACES).map((name) => (
-                      <option key={name} value={name} />
-                    ))}
+                    {[...OWNER_LANDMARKS.map(({ name }) => name), ...Object.keys(PLACES)].map(
+                      (name) => (
+                        <option key={name} value={name} />
+                      ),
+                    )}
                   </datalist>
                 </div>
-                <Button type="submit" size="sm" className="min-h-9 px-3">
+                <Button type="submit" size="sm" className="min-h-9 px-3" loading={searching}>
                   <Search className="size-3.5" aria-hidden />
                   <span>Search</span>
                 </Button>
@@ -376,6 +490,34 @@ function OwnerDashboard() {
           </p>
         )}
 
+        {mode === "near" && matches.length > 0 && (
+          <div className="min-w-0 rounded-lg border border-[#D8D0C0]">
+            <p role="status" className="px-3 pt-2 text-sm font-semibold">
+              Choose a place to find nearby chargers
+            </p>
+            <ul className="max-h-56 divide-y divide-[#D8D0C0] overflow-auto">
+              {matches.map((match) => (
+                <li key={`${match.name}:${match.lat}:${match.lng}`}>
+                  <button
+                    type="button"
+                    onClick={() => pickPrecisePlace(match)}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#FAF0E1] focus-visible:bg-[#FAF0E1]"
+                  >
+                    <MapPin className="size-4 shrink-0 text-[#A13E22]" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{match.name}</span>
+                      {match.address !== match.name && (
+                        <span className="block text-xs text-[#5C6158]">{match.address}</span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="px-3 pb-2 text-xs text-[#5C6158]">Place results © TomTom</p>
+          </div>
+        )}
+
         {/* Mobile Collapsible Secondary Filters */}
         {filtersOpen && (
           <div className="grid gap-2 border-t border-[#D8D0C0] pt-2.5 lg:hidden">
@@ -387,7 +529,7 @@ function OwnerDashboard() {
                     type="button"
                     onClick={() => pickQuickPlace(name)}
                     className={`min-h-8 shrink-0 rounded-lg border px-2.5 text-[13px] font-medium transition ${
-                      place === name
+                      !precisePlace && !device.location && place === name
                         ? "border-[#A13E22] bg-[#FAF0E1] text-[#A13E22]"
                         : "border-[#D8D0C0] bg-[#F4F0E7] text-[#5C6158] hover:text-[#252925]"
                     }`}
@@ -469,7 +611,7 @@ function OwnerDashboard() {
                   type="button"
                   onClick={() => pickQuickPlace(name)}
                   className={`min-h-8 rounded-lg border px-2.5 text-[13px] font-medium transition ${
-                    place === name
+                    !precisePlace && !device.location && place === name
                       ? "border-[#A13E22] bg-[#FAF0E1] text-[#A13E22]"
                       : "border-[#D8D0C0] bg-[#F4F0E7] text-[#5C6158] hover:text-[#252925]"
                   }`}
@@ -492,13 +634,16 @@ function OwnerDashboard() {
       )}
 
       {/* Desktop 2/3 Map + 360–380px Results & Details Rail */}
-      {data && (data.length > 0 || device.location) && view === "map" && (
+      {data && view === "map" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
             <div className="isolate h-[64dvh] min-h-[380px] overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-13.5rem)] lg:min-h-[480px] lg:max-h-[780px]">
               <StationMap
                 stations={data}
                 userLocation={device.location}
+                searchOrigin={origin}
+                originLabel={demoOrigin ? NEXON_DEMO_LOCATION : undefined}
+                privateOrigin={!!detailedOrigin}
                 selectedId={selectedId}
                 onSelect={(id) => updateQuery({ station: id })}
               />
@@ -523,7 +668,7 @@ function OwnerDashboard() {
                   {mode === "near"
                     ? device.location
                       ? `Within ${RADIUS_KM} km of device location`
-                      : `Within ${RADIUS_KM} km of ${place}`
+                      : `Within ${RADIUS_KM} km of ${origin.name}`
                     : "Pune → Mumbai"}
                 </span>
               </div>

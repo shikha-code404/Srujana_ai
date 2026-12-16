@@ -2,6 +2,19 @@ import { expect, test, type Page } from "@playwright/test";
 
 const password = "onboarding-test-123";
 
+for (const [button, model, connector] of [
+  ["Ride an Ather 450X", "Ather 450X", "LECCS"],
+  ["Drive a Tata Nexon.ev", "Tata Nexon.ev", "CCS2"],
+]) {
+  test(`the ${model} demo opens its existing profile without repeating setup`, async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByRole("region", { name: "Demo starting point" })).toContainText(model);
+    const response = await page.request.get("/api/backend/api/v1/auth/vehicles");
+    expect((await response.json())[0].connectors).toContain(connector);
+  });
+}
+
 async function createDriver(page: Page) {
   const username = `rider_${Date.now()}`;
   await page.goto("/register");

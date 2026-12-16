@@ -125,16 +125,18 @@ class HourOut(BaseModel):
     hour: int
     utilisation_pct: float
     revenue: float
+    scheduled_pct: float = 0
 
 
-class UnmetOut(BaseModel):
-    id: int
-    created_at: datetime
-    slot_start: datetime
-    slot_end: datetime
+class UnmetSummary(BaseModel):
     connector: Connector
     reason: UnmetReason
-    suggested_station_name: str | None
+    requests: int
+
+
+class DemandHour(BaseModel):
+    hour: int
+    requests: int
 
 
 class ExpansionOut(BaseModel):
@@ -152,5 +154,6 @@ class DashboardOut(BaseModel):
     chargers: list[BoardCharger]
     hourly: list[HourOut]
     walk_in_arrivals: list[WalkInArrivalOut]
-    unmet: list[UnmetOut]
+    unmet: list[UnmetSummary]
+    unmet_by_hour: list[DemandHour]
     expansion: ExpansionOut

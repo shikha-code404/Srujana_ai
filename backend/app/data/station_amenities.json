@@ -1,0 +1,929 @@
+{
+  "checked_on": "2026-12-09",
+  "source": "OpenStreetMap contributors",
+  "stations": {
+    "Shivajinagar, Pune": {
+      "lat": 18.5308,
+      "lng": 73.8475,
+      "places": [
+        {
+          "name": "Thube Park",
+          "category": "park",
+          "distance_m": 463,
+          "source_url": "https://www.openstreetmap.org/way/488357561"
+        },
+        {
+          "name": "COEP Hostel Mess",
+          "category": "cafe",
+          "distance_m": 502,
+          "source_url": "https://www.openstreetmap.org/way/1225125349"
+        },
+        {
+          "name": "Lalit Mahal",
+          "category": "food",
+          "distance_m": 564,
+          "source_url": "https://www.openstreetmap.org/node/8441743015"
+        },
+        {
+          "name": "Yana Sizzlers",
+          "category": "food",
+          "distance_m": 577,
+          "source_url": "https://www.openstreetmap.org/node/2787023153"
+        },
+        {
+          "name": "Sweet Chariot",
+          "category": "cafe",
+          "distance_m": 741,
+          "source_url": "https://www.openstreetmap.org/node/2203119229"
+        },
+        {
+          "name": "Chittranjan Vatika",
+          "category": "park",
+          "distance_m": 951,
+          "source_url": "https://www.openstreetmap.org/way/149110265"
+        }
+      ]
+    },
+    "Hinjewadi IT Park": {
+      "lat": 18.5913,
+      "lng": 73.7389,
+      "places": [
+        {
+          "name": "Rohit Wadewale",
+          "category": "food",
+          "distance_m": 42,
+          "source_url": "https://www.openstreetmap.org/node/11120895050"
+        },
+        {
+          "name": "Bird Valley Express",
+          "category": "food",
+          "distance_m": 99,
+          "source_url": "https://www.openstreetmap.org/node/13852176717"
+        },
+        {
+          "name": "Mr. Eggs",
+          "category": "cafe",
+          "distance_m": 363,
+          "source_url": "https://www.openstreetmap.org/node/5837324146"
+        },
+        {
+          "name": "Symbiosis International",
+          "category": "cafe",
+          "distance_m": 518,
+          "source_url": "https://www.openstreetmap.org/node/5256255286"
+        },
+        {
+          "name": "DMart",
+          "category": "shopping",
+          "distance_m": 580,
+          "source_url": "https://www.openstreetmap.org/node/4485086052"
+        },
+        {
+          "name": "Big Bazaar",
+          "category": "shopping",
+          "distance_m": 622,
+          "source_url": "https://www.openstreetmap.org/node/5518862577"
+        }
+      ]
+    },
+    "Talegaon toll plaza": {
+      "lat": 18.735,
+      "lng": 73.675,
+      "places": [
+        {
+          "name": "Jumbo King",
+          "category": "food",
+          "distance_m": 318,
+          "source_url": "https://www.openstreetmap.org/node/9199168491"
+        },
+        {
+          "name": "bhavani departmental store",
+          "category": "shopping",
+          "distance_m": 319,
+          "source_url": "https://www.openstreetmap.org/node/10537819262"
+        },
+        {
+          "name": "umang medical",
+          "category": "shopping",
+          "distance_m": 383,
+          "source_url": "https://www.openstreetmap.org/node/10537819263"
+        },
+        {
+          "name": "slice of heaven",
+          "category": "cafe",
+          "distance_m": 390,
+          "source_url": "https://www.openstreetmap.org/node/10537819260"
+        },
+        {
+          "name": "Dream Lunch",
+          "category": "food",
+          "distance_m": 414,
+          "source_url": "https://www.openstreetmap.org/node/9189781819"
+        },
+        {
+          "name": "yashwant nagar garden",
+          "category": "park",
+          "distance_m": 560,
+          "source_url": "https://www.openstreetmap.org/node/10537819256"
+        }
+      ]
+    },
+    "Lonavala food plaza": {
+      "lat": 18.7546,
+      "lng": 73.4062,
+      "places": [
+        {
+          "name": "Interval - Pure Veg. Bollywood Eatery",
+          "category": "food",
+          "distance_m": 126,
+          "source_url": "https://www.openstreetmap.org/node/7250338467"
+        },
+        {
+          "name": "Rama Krishna",
+          "category": "food",
+          "distance_m": 168,
+          "source_url": "https://www.openstreetmap.org/node/7250338468"
+        },
+        {
+          "name": "Lonavala Square",
+          "category": "shopping",
+          "distance_m": 440,
+          "source_url": "https://www.openstreetmap.org/way/223668364"
+        },
+        {
+          "name": "Shivaji Garden",
+          "category": "park",
+          "distance_m": 551,
+          "source_url": "https://www.openstreetmap.org/way/530222713"
+        },
+        {
+          "name": "Ryewood Park",
+          "category": "park",
+          "distance_m": 588,
+          "source_url": "https://www.openstreetmap.org/node/5149193697"
+        },
+        {
+          "name": "Samruddhi's Cafe",
+          "category": "cafe",
+          "distance_m": 866,
+          "source_url": "https://www.openstreetmap.org/way/359155028"
+        }
+      ]
+    },
+    "Khalapur rest stop": {
+      "lat": 18.826,
+      "lng": 73.28,
+      "places": []
+    },
+    "Panvel junction": {
+      "lat": 18.9894,
+      "lng": 73.1175,
+      "places": [
+        {
+          "name": "K Mall",
+          "category": "shopping",
+          "distance_m": 341,
+          "source_url": "https://www.openstreetmap.org/node/5190057104"
+        },
+        {
+          "name": "Big Bazar",
+          "category": "shopping",
+          "distance_m": 351,
+          "source_url": "https://www.openstreetmap.org/node/5228028413"
+        },
+        {
+          "name": "Hirwe Guruji Smarak",
+          "category": "park",
+          "distance_m": 644,
+          "source_url": "https://www.openstreetmap.org/way/554234840"
+        },
+        {
+          "name": "Hotel Chinagate Family Restaurant",
+          "category": "food",
+          "distance_m": 652,
+          "source_url": "https://www.openstreetmap.org/node/13542450291"
+        },
+        {
+          "name": "Neelkamal",
+          "category": "food",
+          "distance_m": 682,
+          "source_url": "https://www.openstreetmap.org/node/4936669707"
+        },
+        {
+          "name": "Ribbons & Ballons",
+          "category": "cafe",
+          "distance_m": 684,
+          "source_url": "https://www.openstreetmap.org/node/5956400508"
+        }
+      ]
+    },
+    "Kothrud charging hub (sample)": {
+      "lat": 18.5074,
+      "lng": 73.8077,
+      "places": [
+        {
+          "name": "Samarath Hotel",
+          "category": "food",
+          "distance_m": 69,
+          "source_url": "https://www.openstreetmap.org/node/2784700384"
+        },
+        {
+          "name": "Hotel Kinara",
+          "category": "food",
+          "distance_m": 139,
+          "source_url": "https://www.openstreetmap.org/node/1109153492"
+        },
+        {
+          "name": "Late Sachin Agre udyan",
+          "category": "park",
+          "distance_m": 170,
+          "source_url": "https://www.openstreetmap.org/way/660432949"
+        },
+        {
+          "name": "Vrunda-Kerur garden",
+          "category": "park",
+          "distance_m": 543,
+          "source_url": "https://www.openstreetmap.org/way/259865798"
+        },
+        {
+          "name": "Crown Bakery",
+          "category": "cafe",
+          "distance_m": 579,
+          "source_url": "https://www.openstreetmap.org/node/11581224950"
+        },
+        {
+          "name": "De Baker's Lounge",
+          "category": "cafe",
+          "distance_m": 604,
+          "source_url": "https://www.openstreetmap.org/node/5815976639"
+        }
+      ]
+    },
+    "Baner charging hub (sample)": {
+      "lat": 18.559,
+      "lng": 73.7868,
+      "places": [
+        {
+          "name": "Gurudatta Mess",
+          "category": "food",
+          "distance_m": 206,
+          "source_url": "https://www.openstreetmap.org/node/13920500304"
+        },
+        {
+          "name": "RushHrs",
+          "category": "food",
+          "distance_m": 256,
+          "source_url": "https://www.openstreetmap.org/node/13762876303"
+        },
+        {
+          "name": "Sudamache Pohe",
+          "category": "cafe",
+          "distance_m": 265,
+          "source_url": "https://www.openstreetmap.org/node/13762876301"
+        },
+        {
+          "name": "Indorilal",
+          "category": "cafe",
+          "distance_m": 266,
+          "source_url": "https://www.openstreetmap.org/node/13762876300"
+        },
+        {
+          "name": "Daily delights",
+          "category": "shopping",
+          "distance_m": 644,
+          "source_url": "https://www.openstreetmap.org/node/9400303874"
+        },
+        {
+          "name": "Shahid Ashok Kamte Garden",
+          "category": "park",
+          "distance_m": 892,
+          "source_url": "https://www.openstreetmap.org/way/1109900437"
+        }
+      ]
+    },
+    "Aundh charging hub (sample)": {
+      "lat": 18.558,
+      "lng": 73.8075,
+      "places": [
+        {
+          "name": "Starbucks",
+          "category": "cafe",
+          "distance_m": 204,
+          "source_url": "https://www.openstreetmap.org/node/7207627092"
+        },
+        {
+          "name": "Chitale",
+          "category": "shopping",
+          "distance_m": 213,
+          "source_url": "https://www.openstreetmap.org/node/763455220"
+        },
+        {
+          "name": "Pizza Hut",
+          "category": "food",
+          "distance_m": 231,
+          "source_url": "https://www.openstreetmap.org/node/6199355632"
+        },
+        {
+          "name": "Ram Laxman Children's Park",
+          "category": "park",
+          "distance_m": 251,
+          "source_url": "https://www.openstreetmap.org/way/511226311"
+        },
+        {
+          "name": "Third wave coffee",
+          "category": "cafe",
+          "distance_m": 252,
+          "source_url": "https://www.openstreetmap.org/node/10648169752"
+        },
+        {
+          "name": "Kadhai",
+          "category": "food",
+          "distance_m": 255,
+          "source_url": "https://www.openstreetmap.org/node/6038661593"
+        }
+      ]
+    },
+    "Viman Nagar charging hub (sample)": {
+      "lat": 18.5679,
+      "lng": 73.9143,
+      "places": [
+        {
+          "name": "Joggers Park",
+          "category": "park",
+          "distance_m": 264,
+          "source_url": "https://www.openstreetmap.org/way/152331477"
+        },
+        {
+          "name": "ChickeGo",
+          "category": "food",
+          "distance_m": 386,
+          "source_url": "https://www.openstreetmap.org/way/359805562"
+        },
+        {
+          "name": "Brew Culture",
+          "category": "cafe",
+          "distance_m": 397,
+          "source_url": "https://www.openstreetmap.org/node/12383884204"
+        },
+        {
+          "name": "alag aasmaan",
+          "category": "cafe",
+          "distance_m": 429,
+          "source_url": "https://www.openstreetmap.org/node/12383891002"
+        },
+        {
+          "name": "Punjabi Dhaba",
+          "category": "food",
+          "distance_m": 434,
+          "source_url": "https://www.openstreetmap.org/node/1651542424"
+        },
+        {
+          "name": "Udaan Biodiversity Park",
+          "category": "park",
+          "distance_m": 508,
+          "source_url": "https://www.openstreetmap.org/way/152333025"
+        }
+      ]
+    },
+    "Kharadi charging hub (sample)": {
+      "lat": 18.5515,
+      "lng": 73.9475,
+      "places": [
+        {
+          "name": "क्लासिक",
+          "category": "food",
+          "distance_m": 73,
+          "source_url": "https://www.openstreetmap.org/node/10561733009"
+        },
+        {
+          "name": "Trida",
+          "category": "food",
+          "distance_m": 83,
+          "source_url": "https://www.openstreetmap.org/node/12040193953"
+        },
+        {
+          "name": "Starbucks",
+          "category": "cafe",
+          "distance_m": 113,
+          "source_url": "https://www.openstreetmap.org/node/10082191331"
+        },
+        {
+          "name": "Kannu Ki Chai",
+          "category": "cafe",
+          "distance_m": 210,
+          "source_url": "https://www.openstreetmap.org/node/12372950601"
+        },
+        {
+          "name": "D-Mart",
+          "category": "shopping",
+          "distance_m": 987,
+          "source_url": "https://www.openstreetmap.org/node/11862126048"
+        }
+      ]
+    },
+    "Hadapsar charging hub (sample)": {
+      "lat": 18.5089,
+      "lng": 73.926,
+      "places": [
+        {
+          "name": "grevillea park",
+          "category": "park",
+          "distance_m": 109,
+          "source_url": "https://www.openstreetmap.org/way/469320325"
+        },
+        {
+          "name": "club house",
+          "category": "park",
+          "distance_m": 158,
+          "source_url": "https://www.openstreetmap.org/way/469323826"
+        },
+        {
+          "name": "Chennai Express",
+          "category": "food",
+          "distance_m": 237,
+          "source_url": "https://www.openstreetmap.org/node/2827467019"
+        },
+        {
+          "name": "Marrakesh",
+          "category": "food",
+          "distance_m": 243,
+          "source_url": "https://www.openstreetmap.org/node/2827466758"
+        },
+        {
+          "name": "Destination Center",
+          "category": "shopping",
+          "distance_m": 263,
+          "source_url": "https://www.openstreetmap.org/way/139880138"
+        },
+        {
+          "name": "Cafe Coffee Day",
+          "category": "cafe",
+          "distance_m": 475,
+          "source_url": "https://www.openstreetmap.org/node/1532852993"
+        }
+      ]
+    },
+    "Magarpatta charging hub (sample)": {
+      "lat": 18.5158,
+      "lng": 73.9272,
+      "places": [
+        {
+          "name": "Aditi Garden",
+          "category": "park",
+          "distance_m": 137,
+          "source_url": "https://www.openstreetmap.org/way/87218843"
+        },
+        {
+          "name": "Deccan Harvest",
+          "category": "food",
+          "distance_m": 180,
+          "source_url": "https://www.openstreetmap.org/way/466983889"
+        },
+        {
+          "name": "SYLVINIA",
+          "category": "park",
+          "distance_m": 363,
+          "source_url": "https://www.openstreetmap.org/way/281835450"
+        },
+        {
+          "name": "Cafe Peter",
+          "category": "cafe",
+          "distance_m": 387,
+          "source_url": "https://www.openstreetmap.org/node/13954514423"
+        },
+        {
+          "name": "Cafe Coffee Day",
+          "category": "cafe",
+          "distance_m": 393,
+          "source_url": "https://www.openstreetmap.org/node/1532852993"
+        },
+        {
+          "name": "Taco Bell",
+          "category": "food",
+          "distance_m": 532,
+          "source_url": "https://www.openstreetmap.org/node/13994598754"
+        }
+      ]
+    },
+    "Koregaon Park charging hub (sample)": {
+      "lat": 18.5362,
+      "lng": 73.894,
+      "places": [
+        {
+          "name": "QORA-Cocktail Bar &  Kitchen",
+          "category": "food",
+          "distance_m": 268,
+          "source_url": "https://www.openstreetmap.org/node/11733825627"
+        },
+        {
+          "name": "Osho Teerth Park",
+          "category": "park",
+          "distance_m": 273,
+          "source_url": "https://www.openstreetmap.org/way/28217451"
+        },
+        {
+          "name": "Prakash Super Market",
+          "category": "shopping",
+          "distance_m": 352,
+          "source_url": "https://www.openstreetmap.org/node/14292944044"
+        },
+        {
+          "name": "The Third Place",
+          "category": "food",
+          "distance_m": 352,
+          "source_url": "https://www.openstreetmap.org/node/14292907943"
+        },
+        {
+          "name": "Godrej's Natures Basket",
+          "category": "shopping",
+          "distance_m": 365,
+          "source_url": "https://www.openstreetmap.org/node/4354672913"
+        },
+        {
+          "name": "Shahu Modak Udyan",
+          "category": "park",
+          "distance_m": 376,
+          "source_url": "https://www.openstreetmap.org/way/292610072"
+        }
+      ]
+    },
+    "Wakad charging hub (sample)": {
+      "lat": 18.5975,
+      "lng": 73.77,
+      "places": [
+        {
+          "name": "गजब",
+          "category": "food",
+          "distance_m": 26,
+          "source_url": "https://www.openstreetmap.org/node/10277830602"
+        },
+        {
+          "name": "कन्नू की चा",
+          "category": "food",
+          "distance_m": 32,
+          "source_url": "https://www.openstreetmap.org/node/9875713617"
+        },
+        {
+          "name": "अदृश्य",
+          "category": "shopping",
+          "distance_m": 76,
+          "source_url": "https://www.openstreetmap.org/node/10245115749"
+        },
+        {
+          "name": "श्री स्वामी समर्थ अमृततुल्य",
+          "category": "cafe",
+          "distance_m": 133,
+          "source_url": "https://www.openstreetmap.org/node/9961484838"
+        },
+        {
+          "name": "Star Bazaar",
+          "category": "shopping",
+          "distance_m": 175,
+          "source_url": "https://www.openstreetmap.org/node/9864905317"
+        },
+        {
+          "name": "Read and brew",
+          "category": "cafe",
+          "distance_m": 205,
+          "source_url": "https://www.openstreetmap.org/node/10255150045"
+        }
+      ]
+    },
+    "Pimpri charging hub (sample)": {
+      "lat": 18.6279,
+      "lng": 73.8009,
+      "places": [
+        {
+          "name": "Central Mall",
+          "category": "shopping",
+          "distance_m": 510,
+          "source_url": "https://www.openstreetmap.org/way/359539512"
+        },
+        {
+          "name": "City One",
+          "category": "shopping",
+          "distance_m": 583,
+          "source_url": "https://www.openstreetmap.org/node/4592694089"
+        },
+        {
+          "name": "Barbeque Nation",
+          "category": "food",
+          "distance_m": 584,
+          "source_url": "https://www.openstreetmap.org/node/7083553558"
+        },
+        {
+          "name": "KFC",
+          "category": "food",
+          "distance_m": 599,
+          "source_url": "https://www.openstreetmap.org/node/7083553548"
+        },
+        {
+          "name": "Cheesey Land Cafe",
+          "category": "cafe",
+          "distance_m": 665,
+          "source_url": "https://www.openstreetmap.org/node/14093820023"
+        },
+        {
+          "name": "Kharalai Garden",
+          "category": "park",
+          "distance_m": 817,
+          "source_url": "https://www.openstreetmap.org/way/583492440"
+        }
+      ]
+    },
+    "Katraj charging hub (sample)": {
+      "lat": 18.4529,
+      "lng": 73.866,
+      "places": [
+        {
+          "name": "Rajas Society Playground",
+          "category": "park",
+          "distance_m": 115,
+          "source_url": "https://www.openstreetmap.org/way/511316197"
+        },
+        {
+          "name": "Ganga Osian Garden",
+          "category": "park",
+          "distance_m": 194,
+          "source_url": "https://www.openstreetmap.org/way/511315413"
+        },
+        {
+          "name": "Just eat and enjoy !!!",
+          "category": "food",
+          "distance_m": 880,
+          "source_url": "https://www.openstreetmap.org/node/12550938692"
+        },
+        {
+          "name": "Katraj Junction",
+          "category": "food",
+          "distance_m": 893,
+          "source_url": "https://www.openstreetmap.org/node/10807015710"
+        }
+      ]
+    },
+    "Swargate charging hub (sample)": {
+      "lat": 18.5018,
+      "lng": 73.8636,
+      "places": [
+        {
+          "name": "Shrimant Bhairavsingh Ghorpade Udyan",
+          "category": "park",
+          "distance_m": 141,
+          "source_url": "https://www.openstreetmap.org/way/218881240"
+        },
+        {
+          "name": "Kalmadi Udyan",
+          "category": "park",
+          "distance_m": 427,
+          "source_url": "https://www.openstreetmap.org/way/217318332"
+        },
+        {
+          "name": "Jai Shri Nanumal Bhojraj",
+          "category": "food",
+          "distance_m": 598,
+          "source_url": "https://www.openstreetmap.org/node/13392139830"
+        },
+        {
+          "name": "Laa Unico Restaurant",
+          "category": "food",
+          "distance_m": 738,
+          "source_url": "https://www.openstreetmap.org/node/10709245125"
+        },
+        {
+          "name": "Kumar Pacific Mall",
+          "category": "shopping",
+          "distance_m": 925,
+          "source_url": "https://www.openstreetmap.org/way/168423947"
+        }
+      ]
+    },
+    "Deccan Gymkhana charging hub (sample)": {
+      "lat": 18.5167,
+      "lng": 73.8415,
+      "places": [
+        {
+          "name": "Cafe Good Luck",
+          "category": "food",
+          "distance_m": 67,
+          "source_url": "https://www.openstreetmap.org/node/1534457948"
+        },
+        {
+          "name": "Barbeque Nation",
+          "category": "food",
+          "distance_m": 96,
+          "source_url": "https://www.openstreetmap.org/node/2273735906"
+        },
+        {
+          "name": "Le Plaisir",
+          "category": "cafe",
+          "distance_m": 393,
+          "source_url": "https://www.openstreetmap.org/node/3488367794"
+        },
+        {
+          "name": "Kathaa",
+          "category": "cafe",
+          "distance_m": 470,
+          "source_url": "https://www.openstreetmap.org/node/6250078437"
+        },
+        {
+          "name": "V. D. Vartak Udyan",
+          "category": "park",
+          "distance_m": 699,
+          "source_url": "https://www.openstreetmap.org/way/215535662"
+        },
+        {
+          "name": "Kamala Nehru Park",
+          "category": "park",
+          "distance_m": 706,
+          "source_url": "https://www.openstreetmap.org/way/1030015753"
+        }
+      ]
+    },
+    "Bavdhan charging hub (sample)": {
+      "lat": 18.5156,
+      "lng": 73.7815,
+      "places": [
+        {
+          "name": "Rahul Vadewale",
+          "category": "food",
+          "distance_m": 19,
+          "source_url": "https://www.openstreetmap.org/node/10248790571"
+        },
+        {
+          "name": "Oliva Veg Restaurant",
+          "category": "food",
+          "distance_m": 20,
+          "source_url": "https://www.openstreetmap.org/node/14183067273"
+        },
+        {
+          "name": "Third Wave Coffee Roasters",
+          "category": "cafe",
+          "distance_m": 110,
+          "source_url": "https://www.openstreetmap.org/node/14183392512"
+        },
+        {
+          "name": "Good Luck Cafe",
+          "category": "cafe",
+          "distance_m": 137,
+          "source_url": "https://www.openstreetmap.org/node/13478636318"
+        },
+        {
+          "name": "Rama Foods",
+          "category": "shopping",
+          "distance_m": 141,
+          "source_url": "https://www.openstreetmap.org/node/14183267041"
+        },
+        {
+          "name": "Hanuman Super Market",
+          "category": "shopping",
+          "distance_m": 147,
+          "source_url": "https://www.openstreetmap.org/node/14212154969"
+        }
+      ]
+    },
+    "Warje charging hub (sample)": {
+      "lat": 18.4808,
+      "lng": 73.8,
+      "places": [
+        {
+          "name": "Adresh Anushka Snacks Centre",
+          "category": "food",
+          "distance_m": 101,
+          "source_url": "https://www.openstreetmap.org/node/13533706108"
+        },
+        {
+          "name": "Shree Swami Samarth Mess and Snacks",
+          "category": "food",
+          "distance_m": 108,
+          "source_url": "https://www.openstreetmap.org/node/13589034075"
+        },
+        {
+          "name": "Late. Mahadubuwa Shelar Udyan",
+          "category": "park",
+          "distance_m": 916,
+          "source_url": "https://www.openstreetmap.org/way/1245484128"
+        }
+      ]
+    },
+    "Yerawada charging hub (sample)": {
+      "lat": 18.5529,
+      "lng": 73.8796,
+      "places": [
+        {
+          "name": "Indraprasth Garden",
+          "category": "park",
+          "distance_m": 257,
+          "source_url": "https://www.openstreetmap.org/way/291939305"
+        },
+        {
+          "name": "Shahid Huttatma Garden",
+          "category": "park",
+          "distance_m": 440,
+          "source_url": "https://www.openstreetmap.org/way/447665802"
+        },
+        {
+          "name": "choclate caffe",
+          "category": "cafe",
+          "distance_m": 484,
+          "source_url": "https://www.openstreetmap.org/node/12383891003"
+        },
+        {
+          "name": "chocolate caffe",
+          "category": "cafe",
+          "distance_m": 485,
+          "source_url": "https://www.openstreetmap.org/node/4879927647"
+        },
+        {
+          "name": "Reddy's Hotel",
+          "category": "food",
+          "distance_m": 983,
+          "source_url": "https://www.openstreetmap.org/way/1458954817"
+        }
+      ]
+    },
+    "Kondhwa charging hub (sample)": {
+      "lat": 18.4695,
+      "lng": 73.889,
+      "places": [
+        {
+          "name": "Heenaz Hotel",
+          "category": "food",
+          "distance_m": 25,
+          "source_url": "https://www.openstreetmap.org/way/352313849"
+        },
+        {
+          "name": "Aarvis Annapurna",
+          "category": "food",
+          "distance_m": 37,
+          "source_url": "https://www.openstreetmap.org/node/10576049628"
+        },
+        {
+          "name": "Cafe Grand",
+          "category": "cafe",
+          "distance_m": 61,
+          "source_url": "https://www.openstreetmap.org/node/10576238393"
+        },
+        {
+          "name": "Konark Indrayu Mall",
+          "category": "shopping",
+          "distance_m": 105,
+          "source_url": "https://www.openstreetmap.org/way/232445444"
+        },
+        {
+          "name": "omkar cafe",
+          "category": "cafe",
+          "distance_m": 238,
+          "source_url": "https://www.openstreetmap.org/node/9128852308"
+        },
+        {
+          "name": "Maulana Yunus Irshaad Park",
+          "category": "park",
+          "distance_m": 623,
+          "source_url": "https://www.openstreetmap.org/way/738897343"
+        }
+      ]
+    },
+    "Camp charging hub (sample)": {
+      "lat": 18.5158,
+      "lng": 73.879,
+      "places": [
+        {
+          "name": "Marz-O-Rin",
+          "category": "cafe",
+          "distance_m": 80,
+          "source_url": "https://www.openstreetmap.org/node/671455417"
+        },
+        {
+          "name": "Sahana",
+          "category": "food",
+          "distance_m": 91,
+          "source_url": "https://www.openstreetmap.org/node/11005408870"
+        },
+        {
+          "name": "Mayur Thali",
+          "category": "food",
+          "distance_m": 105,
+          "source_url": "https://www.openstreetmap.org/node/936411462"
+        },
+        {
+          "name": "Chai Cafe",
+          "category": "cafe",
+          "distance_m": 201,
+          "source_url": "https://www.openstreetmap.org/way/987626296"
+        },
+        {
+          "name": "J.J Garden",
+          "category": "park",
+          "distance_m": 235,
+          "source_url": "https://www.openstreetmap.org/way/180659329"
+        },
+        {
+          "name": "Dorabjee's Camp",
+          "category": "shopping",
+          "distance_m": 417,
+          "source_url": "https://www.openstreetmap.org/way/52755445"
+        }
+      ]
+    }
+  }
+}

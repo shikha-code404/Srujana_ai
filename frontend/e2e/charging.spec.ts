@@ -28,9 +28,17 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   ).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page.getByRole("heading", { name: "Check charging details" })).toBeHidden();
+  await expect(page).toHaveURL(/\/owner$/);
+  await expect(page.getByRole("button", { name: "Search origin: Shivajinagar" })).toBeVisible();
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 18.53, longitude: 73.84, accuracy: 10 });
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByRole("button", { name: /You are here/ })).toBeVisible();
   const stations = await page.request.get("/api/backend/api/v1/stations");
   const pune = (await stations.json()).find((s: { short_name: string }) => s.short_name === "Pune");
   await page.goto(`/owner/stations/${pune.id}`);
+  await page.getByText(/Around this station/).click();
+  await expect(page.getByRole("link", { name: "See nearby ratings on Google Maps" })).toBeVisible();
   await page.getByLabel("How much charging do you need?").selectOption("soc");
   await page.getByLabel("Current charge (%)", { exact: true }).fill("30");
   await page.getByLabel("Target charge (%)", { exact: true }).fill("60");
@@ -46,6 +54,7 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   expect(reservation.charging_plan.energy_kwh).toBe(5.19);
   await page.goto("/owner/profile");
   await page.getByLabel("Or select a model and variant").selectOption("tata-nexon-45");
+  await expect(page.getByLabel("Battery capacity (kWh)")).toHaveValue("45");
   await page.getByLabel("Year of manufacture").fill("2024");
   await page.getByLabel("Current range at 100% (km)").fill("300");
   await page.getByRole("checkbox", { name: /I have checked/ }).check();

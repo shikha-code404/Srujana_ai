@@ -8,6 +8,7 @@ from app.repositories import stations as stations_repo
 from app.repositories.stations import StationRow
 from app.schemas.station import ChargerOut, StationDetail, StationSummary
 from app.services.compatibility import active_vehicle, matches
+from app.services.mapped_amenities import mapped_amenities
 
 router = APIRouter()
 
@@ -25,6 +26,12 @@ def _parse_near(near: str) -> tuple[float, float]:
 
 def _summary(row: StationRow) -> dict:
     s = row.station
+    rating = amenities_rating(s.nearby_places)
+    if rating == "Not assessed":
+        mapped, _ = mapped_amenities(s.name, row.lat, row.lng)
+        count = len({place["category"] for place in mapped})
+        if count:
+            rating = "Good mapped coverage" if count >= 2 else "Limited mapped coverage"
     return {
         "id": s.id,
         "operator_id": s.operator_id,
@@ -38,7 +45,7 @@ def _summary(row: StationRow) -> dict:
         "distance_km": None if row.distance_m is None else round(row.distance_m / 1000, 3),
         "charger_count": row.charger_count,
         "free_charger_count": row.free_charger_count,
-        "amenities_rating": amenities_rating(s.nearby_places),
+        "amenities_rating": rating,
     }
 
 
@@ -127,4 +134,11 @@ def get_station(station_id: int, db: DbSession, user: OptionalUser) -> StationDe
         if vehicle
         else "Add your vehicle to check compatibility",
     )
-    return StationDetail(**summary, chargers=chargers, nearby_places=row.station.nearby_places)
+    mapped, checked_on = mapped_amenities(row.station.name, row.lat, row.lng)
+    return StationDetail(
+        **summary,
+        chargers=chargers,
+        nearby_places=row.station.nearby_places,
+        mapped_places=mapped,
+        mapped_places_checked_on=checked_on,
+    )

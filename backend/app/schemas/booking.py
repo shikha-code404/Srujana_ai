@@ -54,7 +54,7 @@ class BookingQuote(BaseModel):
     available: bool
     slot_start: datetime
     slot_end: datetime
-    deposit_amount: float
+    deposit_amount: float | None = None
     plan: ChargingPlan
 
 

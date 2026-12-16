@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Field from "@/components/Field";
 import BookingConfirmation from "@/components/owner/BookingCard";
 import { ErrorState, LoadingState } from "@/components/States";
@@ -12,22 +12,32 @@ import { useRules } from "@/hooks/useRules";
 import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap, type BookingResult, type Connector, type StationDetail } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
-import { formatRange, formatRupees } from "@/lib/format";
+import { formatRange, formatRupees, formatTime } from "@/lib/format";
 import { stationHref } from "@/lib/routes";
 import { slotStarts } from "@/lib/slots";
 
 type Request = components["schemas"]["ReservationCreate"];
+export type WindowAvailability = {
+  stationId: number;
+  time: string;
+  bays: components["schemas"]["BookingQuote"][];
+};
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 
 export default function BookingPanel({
   station,
   initialConnector,
   initialSlot,
+  initialQuery,
   onBooked,
+  onAvailability,
 }: {
   station: StationDetail;
   initialConnector: string | null;
   initialSlot: string | null;
+  initialQuery: string;
   onBooked: () => void;
+  onAvailability: (value: WindowAvailability | null) => void;
 }) {
   const { rules, now, error: rulesError, loading, reload } = useRules();
   const connectors = [
@@ -39,16 +49,24 @@ export default function BookingPanel({
   const [chosen, setChosen] = useState<number | null>(
     initialSlot ? Date.parse(initialSlot) || null : null,
   );
-  const [mode, setMode] = useState("duration");
-  const [duration, setDuration] = useState("30");
-  const [energy, setEnergy] = useState("10");
-  const [currentSoc, setCurrentSoc] = useState("30");
-  const [targetSoc, setTargetSoc] = useState("80");
+  const initial = new URLSearchParams(initialQuery);
+  const [mode, setMode] = useState(
+    initial.has("energy_kwh") ? "energy" : initial.has("target_soc") ? "soc" : "duration",
+  );
+  const [duration, setDuration] = useState(() => {
+    const minutes = Number(initial.get("duration_minutes"));
+    return DURATIONS.includes(minutes) ? String(minutes) : "30";
+  });
+  const [energy, setEnergy] = useState(initial.get("energy_kwh") ?? "10");
+  const [currentSoc, setCurrentSoc] = useState(initial.get("current_soc") ?? "30");
+  const [targetSoc, setTargetSoc] = useState(initial.get("target_soc") ?? "80");
   const [result, setResult] = useState<BookingResult | null>(null);
+  const [attempt, setAttempt] = useState<Request | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const slots = rules ? slotStarts(rules, now) : [];
-  const slot = chosen ?? slots[0];
+  const timeChanged = chosen !== null && !slots.includes(chosen);
+  const slot = timeChanged ? slots[0] : (chosen ?? slots[0]);
   const slotValid = slots.includes(slot);
   const target =
     mode === "duration"
@@ -75,15 +93,56 @@ export default function BookingPanel({
   const quotes = useAsync(request ? JSON.stringify(request) : null, () =>
     unwrap(api.POST("/api/v1/reservations/quote", { body: request! })),
   );
+  const previousChargers = useRef(station.chargers);
+  const reloadQuotes = quotes.reload;
+  useEffect(() => {
+    if (previousChargers.current !== station.chargers) {
+      previousChargers.current = station.chargers;
+      reloadQuotes();
+    }
+  }, [station.chargers, reloadQuotes]);
+  const availableBays = quotes.error ? undefined : quotes.data;
+  useEffect(() => {
+    onAvailability(
+      availableBays && !result?.reservation
+        ? {
+            stationId: station.id,
+            time: formatTime(new Date(slot).toISOString()),
+            bays: availableBays,
+          }
+        : null,
+    );
+  }, [availableBays, onAvailability, result?.reservation, slot, station.id]);
   const quote = quotes.data?.find((q) => q.available) ?? quotes.data?.[0];
+  const canBook = quote?.available === true && quote.deposit_amount != null;
+  const sameAttempt =
+    attempt && JSON.stringify({ ...attempt, charger_id: undefined }) === JSON.stringify(request);
+  const unmet = sameAttempt && result?.unmet ? result : null;
+  const blocked = request && !!quotes.data && !quotes.error && !canBook;
 
   async function book(body: Request) {
     setBusy(true);
     setError("");
     try {
       setResult(await unwrap(api.POST("/api/v1/reservations", { body })));
+      setAttempt(body);
       onBooked();
       quotes.reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function findAlternatives(body: Request) {
+    setBusy(true);
+    setError("");
+    try {
+      const found = await unwrap(api.POST("/api/v1/reservations/alternatives", { body }));
+      setAttempt(body);
+      setResult(found);
+      if (!found.unmet) quotes.reload();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -103,6 +162,16 @@ export default function BookingPanel({
         </Button>
       </div>
     );
+  const alternativeQuery = new URLSearchParams();
+  if (attempt) {
+    alternativeQuery.set("connector", attempt.connector);
+    alternativeQuery.set("slot", attempt.slot_start);
+    for (const field of ["energy_kwh", "current_soc", "target_soc", "duration_minutes"] as const) {
+      if (attempt[field] != null) alternativeQuery.set(field, String(attempt[field]));
+    }
+    const back = initial.get("back");
+    if (back) alternativeQuery.set("back", back);
+  }
 
   return (
     <section className="grid gap-4 rounded-xl border bg-card p-5">
@@ -117,7 +186,9 @@ export default function BookingPanel({
         className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (request && quote) void book({ ...request, charger_id: quote.charger_id });
+          if (request && quote && canBook && !busy && !quotes.error) {
+            void book({ ...request, charger_id: quote.charger_id });
+          }
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
@@ -158,6 +229,11 @@ export default function BookingPanel({
             </NativeSelect>
           </Field>
         </div>
+        {timeChanged && (
+          <p role="status" className="text-sm text-muted-foreground">
+            The requested start time is outside the booking window. Review the newly selected time.
+          </p>
+        )}
         <label>
           How much charging do you need?
           <NativeSelect
@@ -176,7 +252,7 @@ export default function BookingPanel({
           <label>
             Reserved duration
             <NativeSelect value={duration} onChange={(e) => setDuration(e.target.value)}>
-              {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => (
+              {DURATIONS.map((m) => (
                 <option key={m} value={m}>
                   {m} minutes
                 </option>
@@ -242,7 +318,7 @@ export default function BookingPanel({
           </p>
         )}
         {!targetValid && <p role="alert">Enter a valid energy or charge target.</p>}
-        {quote && (
+        {quote && canBook && !unmet && (
           <div
             aria-label="Charging quote"
             className="space-y-2 rounded-lg border bg-muted p-4 text-sm"
@@ -266,15 +342,11 @@ export default function BookingPanel({
               </strong>
             </p>
             <p>
-              Separate refundable test deposit <strong>{formatRupees(quote.deposit_amount)}</strong>{" "}
-              · no real money
+              Separate refundable test deposit{" "}
+              <strong>{formatRupees(quote.deposit_amount ?? rules.deposit_amount)}</strong> · no
+              real money
             </p>
             <p className="text-xs text-muted-foreground">{quote.plan.assumptions}</p>
-            {!quote.available && (
-              <p className="text-amber-900">
-                This window is full. Submit to record demand and check alternatives.
-              </p>
-            )}
           </div>
         )}
         {error && (
@@ -282,35 +354,49 @@ export default function BookingPanel({
             {error}
           </p>
         )}
-        <Button
-          type="submit"
-          loading={busy}
-          disabled={busy || !request || !quote || quotes.loading || !!quotes.error}
-        >
-          Confirm booking · {formatRupees(rules.deposit_amount)} (test)
-        </Button>
+        {canBook && !unmet && (
+          <Button type="submit" loading={busy} disabled={busy || !request || !!quotes.error}>
+            Confirm booking · {formatRupees(rules.deposit_amount)} (test)
+          </Button>
+        )}
+        {blocked && !unmet && (
+          <div className="grid gap-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <p className="font-semibold">
+              {quote ? "This charging window is full" : "No compatible bay for this request"}
+            </p>
+            <p className="text-sm">
+              Check nearby stations for your selected time and charging needs.
+            </p>
+            <Button
+              type="button"
+              loading={busy}
+              disabled={busy}
+              onClick={() => void findAlternatives(request)}
+            >
+              Find next best station
+            </Button>
+          </div>
+        )}
       </form>
-      {result?.unmet && (
+      {unmet && (
         <aside
           aria-live="polite"
           className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm"
         >
-          <p className="font-semibold">No slot here: logged as unmet demand</p>
-          {result.alternative ? (
+          <p className="font-semibold">This charging window is unavailable</p>
+          <p className="text-sm">No deposit was taken.</p>
+          {unmet.alternative ? (
             <>
               <p>
-                {result.alternative.station_name} has a compatible alternative{" "}
-                {result.alternative.distance_km} km away. Review its tariff and charging window
+                {unmet.alternative.station_name} has a compatible alternative{" "}
+                {unmet.alternative.distance_km} km away. Review its tariff and charging window
                 before booking.
               </p>
               <Link
                 className="inline-flex min-h-11 items-center font-semibold underline"
-                href={stationHref(
-                  result.alternative.station_id,
-                  new URLSearchParams({ connector, slot: new Date(slot).toISOString() }),
-                )}
+                href={stationHref(unmet.alternative.station_id, alternativeQuery)}
               >
-                Review {result.alternative.station_name}
+                Review {unmet.alternative.station_name}
               </Link>
             </>
           ) : (
