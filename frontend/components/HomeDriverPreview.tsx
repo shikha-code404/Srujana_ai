@@ -1,62 +1,126 @@
-"use client";
+﻿"use client";
 
-import { CheckCircle2, MapPin, Zap } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowUpRight, MapPin, RefreshCw } from "lucide-react";
 import { useAsync } from "@/hooks/useAsync";
 import { api, unwrap } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
+import { stationHref } from "@/lib/routes";
 
 export default function HomeDriverPreview() {
-  const { data } = useAsync("home-driver-preview", async () => {
-    const list = await unwrap(
-      api.GET("/api/v1/stations", { params: { query: { corridor: "pune-mumbai" } } }),
+  const [selected, setSelected] = useState<number>();
+  const stations = useAsync("home-corridor", () =>
+    unwrap(api.GET("/api/v1/stations", { params: { query: { corridor: "pune-mumbai" } } })),
+  );
+  const current =
+    stations.data?.find((s) => s.id === selected) ??
+    stations.data?.find((s) => s.short_name === "Lonavala") ??
+    stations.data?.[0];
+  const detail = useAsync(current ? String(current.id) : null, () =>
+    unwrap(
+      api.GET("/api/v1/stations/{station_id}", { params: { path: { station_id: current!.id } } }),
+    ),
+  );
+  if (!current)
+    return (
+      <div className="mt-6 flex min-h-24 items-center gap-4 text-muted-ink" role="status">
+        {stations.loading ? "Loading corridor stations…" : "Station information is unavailable."}
+        {!stations.loading && (
+          <button className="font-semibold text-burnt underline" onClick={stations.reload}>
+            Try again
+          </button>
+        )}
+      </div>
     );
-    const target = list.find((s) => s.name.toLowerCase().includes("lonavala")) ?? list[0];
-    if (!target) return null;
-    const detail = await unwrap(
-      api.GET("/api/v1/stations/{station_id}", { params: { path: { station_id: target.id } } }),
-    );
-    return detail;
-  });
 
-  const prices = data?.chargers.map((c) => c.price_per_kwh) ?? [];
-  const minTariff = prices.length ? Math.min(...prices) : null;
-  const maxPower = data?.chargers.length ? Math.max(...data.chargers.map((c) => c.power_kw)) : null;
-  const connectors = data?.chargers.length
-    ? [...new Set(data.chargers.map((c) => c.connector))].join(" · ")
-    : "CCS2";
-  const isLive = Boolean(data);
-
+  const chargers = detail.data?.chargers ?? [];
+  const available = chargers.filter((c) => c.status === "available").length;
+  const offline = chargers.length > 0 && chargers.every((c) => c.status === "offline");
   return (
-    <div className="rounded-xl border border-[#D8D0C0] bg-[#F4F0E7]/85 p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C6158]">
-          <MapPin className="size-3.5 text-[#A13E22]" aria-hidden />
-          <span>{isLive ? "Live corridor station" : "Illustrative preview"}</span>
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-[#A5CEB9] bg-[#E3EFE8] px-2.5 py-0.5 text-xs font-semibold text-[#134D32] tabular-nums">
-          <CheckCircle2 className="size-3" aria-hidden />
-          {data ? `${data.free_charger_count}/${data.charger_count} available` : "2/2 available"}
-        </span>
+    <>
+      <p className="mt-2 text-muted-ink">
+        Choose a pilot station to check its bays and tariffs. Distances are measured from Pune.
+      </p>
+      <select
+        aria-label="Corridor station"
+        className="my-5 min-h-12 w-full rounded-xl border border-warm-border bg-paper px-3 font-semibold lg:hidden"
+        value={current.id}
+        onChange={(event) => setSelected(Number(event.target.value))}
+      >
+        {stations.data?.map((station) => (
+          <option key={station.id} value={station.id}>
+            {station.short_name} · {station.corridor_km} km
+          </option>
+        ))}
+      </select>
+      <div
+        role="group"
+        aria-label="Corridor stations"
+        className="mt-7 hidden overflow-x-auto pb-4 lg:flex"
+      >
+        {stations.data?.map((station) => {
+          const active = station.id === current.id;
+          return (
+            <button
+              key={station.id}
+              aria-pressed={active}
+              onClick={() => setSelected(station.id)}
+              className="group relative flex min-w-24 flex-1 cursor-pointer flex-col items-center gap-1 py-2 text-sm text-muted-ink before:absolute before:inset-x-0 before:top-[19px] before:h-0.5 before:bg-warm-border first:before:left-1/2 last:before:right-1/2 focus-visible:outline-offset-[-2px] aria-pressed:text-burnt"
+            >
+              <span className="relative mb-2 grid size-6 place-items-center rounded-full bg-paper group-aria-pressed:bg-burnt">
+                <span className="size-3 rounded-full border-2 border-pine bg-paper group-hover:border-burnt group-aria-pressed:border-paper" />
+              </span>
+              <strong>{station.short_name}</strong>
+              <span className="text-xs tabular-nums">{station.corridor_km} km</span>
+            </button>
+          );
+        })}
       </div>
-
-      <div className="mt-2.5 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-heading text-[16px] font-bold text-[#252925]">
-            {data?.name ?? "Lonavala food plaza"}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-[#5C6158] tabular-nums">
-            {data?.corridor_km != null ? `km ${data.corridor_km} from Pune` : "km 65 from Pune"} ·{" "}
-            {connectors} · {maxPower ?? 60} kW
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-warm-border bg-limestone p-5 sm:p-7">
+        <div aria-live="polite">
+          <h3 className="flex items-center gap-2 text-xl font-semibold">
+            <MapPin size={20} className="shrink-0 text-burnt" aria-hidden />
+            {current.name}
+          </h3>
+          <p className="mt-1 text-sm text-muted-ink">{current.operator_name}</p>
         </div>
-        <div className="shrink-0 text-right tabular-nums">
-          <p className="inline-flex items-center gap-1 text-sm font-bold text-[#252925]">
-            <Zap className="size-3.5 text-[#1B6B46]" aria-hidden />
-            {minTariff !== null ? `${formatRupees(minTariff)}/kWh` : "₹22/kWh"}
-          </p>
-          <p className="text-[11px] text-[#5C6158]">30-min reserve</p>
+        <div className="text-sm" aria-live="polite">
+          {detail.loading ? (
+            "Checking bays…"
+          ) : detail.error || !chargers.length ? (
+            "Bay details unavailable"
+          ) : (
+            <>
+              <p className="font-semibold">
+                {offline
+                  ? "Chargers offline"
+                  : `${available} of ${chargers.length} bays available now`}
+              </p>
+              <p className="mt-1 text-muted-ink">
+                {[...new Set(chargers.map((c) => c.connector))].join(" · ")} · Up to{" "}
+                {Math.max(...chargers.map((c) => c.power_kw))} kW · From{" "}
+                {formatRupees(Math.min(...chargers.map((c) => c.price_per_kwh)))}/kWh
+              </p>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={detail.reload}
+            aria-label="Refresh bay details"
+            className="grid size-11 place-items-center rounded-full border border-warm-border hover:bg-paper"
+          >
+            <RefreshCw size={16} aria-hidden />
+          </button>
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 font-semibold text-burnt hover:underline"
+            href={stationHref(current.id)}
+          >
+            View station <ArrowUpRight size={17} aria-hidden />
+          </Link>
         </div>
       </div>
-    </div>
+    </>
   );
 }

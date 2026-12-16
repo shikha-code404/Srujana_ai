@@ -1,214 +1,232 @@
+﻿import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock, Compass, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChartNoAxesCombined,
+  MapPin,
+  Route,
+  CalendarClock,
+  Zap,
+  PlugZap,
+  MapPinned,
+  Gauge,
+} from "lucide-react";
 import BackendStatus from "@/components/BackendStatus";
 import HomeDriverPreview from "@/components/HomeDriverPreview";
 import MobileLaunch from "@/components/mobile/MobileLaunch";
 import { isMobileBuild } from "@/lib/target";
 
-const CORRIDOR_STOPS = [
-  { name: "Pune", km: "0 km", role: "Start" },
-  { name: "Talegaon", km: "34 km", role: "Hub" },
-  { name: "Lonavala", km: "65 km", role: "Midway" },
-  { name: "Khalapur", km: "90 km", role: "Rest stop" },
-  { name: "Panvel", km: "120 km", role: "Mumbai gate" },
+const roles = [
+  {
+    icon: PlugZap,
+    role: "Drivers",
+    heading: "Keep your time slot",
+    copy: "If Lonavala fills up, look for a compatible bay at Kamshet for the same time. Review the tariff and charging estimate before you book, then check in by QR.",
+    href: "/owner",
+    action: "Find a charger",
+  },
+  {
+    icon: CalendarClock,
+    role: "Operators",
+    heading: "Fit in a walk-in",
+    copy: "See upcoming reservations alongside actual charging sessions. Check how much time a walk-in has before the next driver arrives and track requests you couldn’t serve.",
+    href: "/operator",
+    action: "Open operator workspace",
+  },
+  {
+    icon: MapPinned,
+    role: "Planners",
+    heading: "See where demand spills over",
+    copy: "A full bay can hide how many drivers needed it. Compare missed requests with usage and wait times to find sites worth expanding.",
+    href: "/planner",
+    action: "Explore planning tools",
+  },
 ];
 
+const insights = [
+  {
+    icon: Route,
+    title: "Which stop can I reach?",
+    copy: "The trip planner compares road distance, detour, expected wait and price. It recommends up to three first stops while keeping a 15% battery reserve on each leg.",
+  },
+  {
+    icon: Gauge,
+    title: "Where would another bay help?",
+    copy: "Site scores combine nearby demand, charger use and waiting time with traffic and access estimates. Inspect the factors behind each ranking and the assumptions behind payback.",
+  },
+  {
+    icon: ChartNoAxesCombined,
+    title: "How might EV adoption change?",
+    copy: "A 24-month forecast uses seasonal patterns in monthly registrations for Pune and Pimpri-Chinchwad. Compare the forecast range with past trends and check predictions against 2025 results.",
+  },
+];
+
+const frame = "mx-auto w-full max-w-[1360px] px-5 sm:px-10 lg:px-16";
+const demoButton =
+  "inline-flex min-h-12 items-center justify-center gap-5 rounded-full bg-burnt px-6 font-semibold text-white transition hover:bg-burnt-hover";
+
 export default function Home() {
-  // The app starts on a launch screen that wakes the backend, then opens the driver area.
   if (isMobileBuild) return <MobileLaunch />;
   return (
-    <div className="min-h-dvh bg-[#F4F0E7] text-[#252925]">
-      <div className="mx-auto flex w-full max-w-6xl flex-col px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
-        {/* Compact Header with Single Wordmark & Single Sign-in Link */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D0C0] pb-3.5">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 rounded-lg focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
-          >
-            <span className="flex size-8 items-center justify-center rounded-lg bg-[#1E2C26] text-[#FAF7EE]">
-              <Zap className="size-4" aria-hidden />
-            </span>
-            <span className="font-heading text-lg font-bold tracking-tight text-[#252925]">
-              EVConnect
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-2.5">
-            <BackendStatus />
-            <Link
-              href="/login"
-              className="inline-flex min-h-9 items-center rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] px-3.5 text-sm font-semibold text-[#252925] transition hover:bg-[#EAE3D3] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:outline-none"
-            >
-              Sign in
-            </Link>
+    <div className="bg-paper text-pine">
+      <header className={frame + " flex h-18 items-center justify-between gap-4"}>
+        <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+          <span className="grid size-9 place-items-center rounded-xl bg-burnt text-white">
+            <Zap size={19} fill="currentColor" aria-hidden />
+          </span>
+          EVConnect
+        </Link>
+        <nav
+          aria-label="Explore EVConnect"
+          className="hidden items-center gap-9 text-sm font-semibold md:flex"
+        >
+          <a className="hover:text-burnt" href="#corridor">
+            Station explorer
+          </a>
+          <a className="hover:text-burnt" href="#network">
+            How it works
+          </a>
+          <a className="hover:text-burnt" href="#intelligence">
+            Smart planning
+          </a>
+        </nav>
+        <Link
+          href="/login"
+          className="flex min-h-10 items-center gap-3 rounded-full bg-pine px-5 text-sm font-semibold text-paper hover:bg-pine-hover"
+        >
+          Sign in <ArrowUpRight size={16} aria-hidden />
+        </Link>
+      </header>
+      <main>
+        <section className="relative isolate overflow-hidden bg-[#11251f] text-paper">
+          <div className="absolute inset-y-0 right-0 -z-20 hidden w-[80%] md:block">
+            <Image
+              src="/ghats-charging.webp"
+              alt=""
+              fill
+              preload
+              sizes="80vw"
+              className="object-cover object-[64%_center]"
+            />
           </div>
-        </header>
-
-        {/* Hero Headline + Pune–Mumbai Road Atlas Route Illustration */}
-        <section className="grid gap-6 py-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:py-8">
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#A13E22]">
-              Pune–Mumbai Expressway Pilot · NH 48
+          <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#11251f_20%,rgba(17,37,31,.90)_30%,rgba(17,37,31,.58)_42%,transparent_67%)] md:block" />
+          <div className={frame + " py-12 md:py-20 lg:py-24"}>
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-[.15em] text-[#f4cea1] uppercase">
+              <MapPin size={16} aria-hidden /> Pune–Mumbai pilot
             </p>
-            <h1 className="font-editorial text-4xl leading-[1.06] font-normal tracking-tight text-[#252925] sm:text-5xl lg:text-[56px]">
-              One charging network from Pune city to Panvel.
+            <h1 className="mt-6 max-md:text-[13vw] font-serif font-normal text-inherit text-[clamp(2.9rem,6.6vw,6.4rem)] leading-[.98] tracking-[-.035em]">
+              Your next charge,
+              <br />
+              <em className="text-[#ffdaab]">planned.</em>
             </h1>
-            <p className="max-w-xl text-[15px] leading-relaxed text-[#5C6158]">
-              Find compatible scooter and car chargers around Pune, reserve a bay, and see how
-              station operators and planners respond when demand exceeds capacity.
+            <p className="mt-6 max-w-md text-base leading-relaxed text-white/90 md:max-w-[43%] lg:text-lg">
+              Find a charger that fits your car or scooter, reserve a bay and get another option if
+              your first choice is full.
             </p>
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#A13E22] px-4 text-sm font-semibold text-white hover:bg-[#88331B]"
-            >
-              Try the demo <ArrowRight className="size-4" aria-hidden />
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Link href="/login" className={demoButton}>
+                Try the demo <ArrowRight size={18} aria-hidden />
+              </Link>
+              <Link
+                href="/owner/trip"
+                className="inline-flex min-h-11 items-center gap-2 font-semibold hover:underline"
+              >
+                <Route size={18} aria-hidden /> Plan a trip
+              </Link>
+            </div>
           </div>
-
-          {/* Editorial Corridor Route Illustration */}
-          <figure
-            aria-label="Pune to Mumbai corridor route"
-            className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5"
-          >
-            <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-[#5C6158]">
-              <span>Expressway wayfinding</span>
-              <span className="tabular-nums text-[#252925]">120 km corridor</span>
-            </div>
-
-            <div className="mt-4">
-              <div className="relative flex items-start justify-between gap-1">
-                <span
-                  aria-hidden
-                  className="absolute top-[7px] right-4 left-4 h-0.5 bg-[#D8D0C0]"
-                />
-                <span aria-hidden className="absolute top-[7px] left-4 h-0.5 w-1/2 bg-[#A13E22]" />
-                {CORRIDOR_STOPS.map((stop, idx) => (
-                  <div
-                    key={stop.name}
-                    className="relative z-10 flex flex-1 flex-col items-center text-center"
+          <Image
+            src="/ghats-charging.webp"
+            width={1672}
+            height={941}
+            alt=""
+            sizes="100vw"
+            className="-mt-8 w-full mask-t-from-70% md:hidden"
+          />
+        </section>
+        <section id="corridor" className={frame + " py-12 lg:py-16"}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-serif font-normal text-inherit text-4xl tracking-tight sm:text-5xl">
+              Along the expressway
+            </h2>
+            <BackendStatus />
+          </div>
+          <HomeDriverPreview />
+        </section>
+        <section id="network" className="bg-limestone">
+          <div className={frame + " py-16 lg:py-22"}>
+            <p className="text-xs font-bold tracking-[.16em] text-burnt uppercase">How it works</p>
+            <h2 className="mt-4 max-w-3xl font-serif font-normal text-inherit text-5xl leading-[1.05] tracking-tight sm:text-6xl">
+              What happens when <em>every bay is full?</em>
+            </h2>
+            <div className="mt-10 grid gap-9 md:grid-cols-3">
+              {roles.map(({ icon: Icon, role, heading, copy, href, action }) => (
+                <article key={role} className="flex flex-col border-t border-warm-border pt-6">
+                  <div className="flex items-center gap-3 font-semibold text-burnt">
+                    <Icon aria-hidden size={22} />
+                    For {role.toLowerCase()}
+                  </div>
+                  <h3 className="mt-5 text-xl font-semibold tracking-tight">{heading}</h3>
+                  <p className="mt-2 mb-6 leading-7 text-muted-ink">{copy}</p>
+                  <Link
+                    href={href}
+                    className="mt-auto flex items-center gap-2 font-semibold hover:text-burnt"
                   >
-                    <span
-                      aria-hidden
-                      className={`size-3.5 rounded-full border-2 ${
-                        idx <= 2 ? "border-[#A13E22] bg-[#FAF0E1]" : "border-[#1E2C26] bg-[#FFFCF6]"
-                      }`}
-                    />
-                    <span className="mt-2 text-xs font-bold text-[#252925] sm:text-[13px]">
-                      {stop.name}
-                    </span>
-                    <span className="text-[11px] text-[#5C6158] tabular-nums">{stop.km}</span>
-                  </div>
-                ))}
-              </div>
+                    {action} <ArrowUpRight size={17} aria-hidden />
+                  </Link>
+                </article>
+              ))}
             </div>
-          </figure>
+          </div>
         </section>
-
-        {/* Two Clear Product Entrances: Drivers (Light Map-Led) & Operators (Dark Pine) */}
-        <section aria-label="Product entrances" className="grid gap-5 pb-6 md:grid-cols-2 lg:gap-6">
-          {/* For Drivers — Light Map-Led Card */}
-          <article className="flex flex-col justify-between gap-5 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-5 sm:p-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full border border-[#A5CEB9] bg-[#E3EFE8] px-2.5 py-0.5 text-xs font-semibold text-[#134D32]">
-                  For drivers
-                </span>
-                <span className="text-xs font-medium text-[#5C6158]">Mobile &amp; map-first</span>
-              </div>
-
-              <div>
-                <h2 className="font-editorial text-3xl leading-tight font-normal text-[#252925]">
-                  Find and book a charger
-                </h2>
-                <p className="mt-1.5 text-[14px] text-[#5C6158]">
-                  Check real-time charger availability, filter by connector and kW, reserve a
-                  30-minute IST slot, and check in with QR.
-                </p>
-              </div>
-
-              <HomeDriverPreview />
+        <section id="intelligence" className="bg-pine text-paper">
+          <div
+            className={frame + " grid gap-10 py-16 lg:grid-cols-[.85fr_1.15fr] lg:gap-20 lg:py-24"}
+          >
+            <div>
+              <p className="text-xs font-bold tracking-[.16em] text-[#f4cea1] uppercase">
+                Smart planning
+              </p>
+              <h2 className="mt-5 font-serif font-normal text-inherit text-5xl leading-[1.04] tracking-tight sm:text-6xl">
+                From the next stop
+                <br />
+                <em className="text-[#ffdaab]">to the next two years.</em>
+              </h2>
+              <Link
+                href="/login"
+                className="mt-8 inline-flex items-center gap-3 border-b border-white/50 pb-1 font-semibold hover:text-[#ffdaab]"
+              >
+                Explore the demo accounts <ArrowRight size={17} aria-hidden />
+              </Link>
             </div>
-
-            <Link
-              href="/owner"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#A13E22] px-4 text-[14px] font-semibold text-white transition hover:bg-[#88331B] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:ring-offset-2 focus-visible:outline-none"
-            >
-              <span>Find a charger</span>
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </article>
-
-          {/* For Operators — Dark Pine Operations + Planning Card */}
-          <article className="flex flex-col justify-between gap-5 rounded-xl border border-[#32463D] bg-[#1E2C26] p-5 text-[#FAF7EE] sm:p-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full border border-[#496356] bg-[#2B3E35] px-2.5 py-0.5 text-xs font-semibold text-[#E3EFE8]">
-                  For operators
-                </span>
-                <span className="text-xs font-medium text-[#C2CDC7]">Illustrative preview</span>
-              </div>
-
-              <div>
-                <h2 className="font-editorial text-3xl leading-tight font-normal text-[#FAF7EE]">
-                  Run your charging stations
-                </h2>
-                <p className="mt-1.5 text-[14px] text-[#C2CDC7]">
-                  Track live bookings, walk-in queues, faults, and revenue — with built-in{" "}
-                  <span className="font-medium text-[#FAF7EE]">infrastructure planning</span> and
-                  demand insights for authorized teams.
-                </p>
-              </div>
-
-              {/* Compact Station Timeline & Walk-in Queue Preview */}
-              <div className="grid gap-2.5 rounded-xl border border-[#354B41] bg-[#16211C] p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#FAF7EE]">
-                    Lonavala food plaza · L1 &amp; L2
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF0E1] px-2 py-0.5 text-[11px] font-semibold text-[#8F3F08] tabular-nums">
-                    <Clock className="size-3" aria-hidden />1 walk-in waiting
-                  </span>
-                </div>
-
-                <div className="grid gap-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-7 font-semibold text-[#C2CDC7] tabular-nums">L1</span>
-                    <div className="relative h-5 flex-1 overflow-hidden rounded bg-[#24342D]">
-                      <span className="absolute inset-y-0.5 left-[12%] w-[36%] rounded-[3px] bg-[#E3EFE8] px-1.5 text-[10px] leading-4 font-semibold text-[#134D32]">
-                        Rahul · 11:30
-                      </span>
-                      <span className="absolute inset-y-0 left-[22%] w-0.5 bg-[#E57368]" />
-                    </div>
+            <div className="divide-y divide-white/20">
+              {insights.map(({ icon: Icon, title, copy }) => (
+                <article key={title} className="flex gap-4 py-6 first:pt-0 last:pb-0">
+                  <Icon className="mt-1 shrink-0 text-[#f4cea1]" size={23} aria-hidden />
+                  <div>
+                    <h3 className="text-xl font-semibold text-paper">{title}</h3>
+                    <p className="mt-2 leading-7 text-white/75">{copy}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-7 font-semibold text-[#C2CDC7] tabular-nums">L2</span>
-                    <div className="relative h-5 flex-1 overflow-hidden rounded bg-[#24342D]">
-                      <span className="absolute inset-y-0.5 left-[20%] w-[28%] rounded-[3px] bg-[#B85D14] px-1.5 text-[10px] leading-4 font-semibold text-white">
-                        Walk-in · 20 kWh
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 border-t border-[#2B3E35] pt-2 text-[11px] text-[#C2CDC7]">
-                  <Compass className="size-3.5 shrink-0 text-[#E6BE94]" aria-hidden />
-                  <span>
-                    Unmet refusals raise corridor site rankings in Infrastructure planning.
-                  </span>
-                </div>
-              </div>
+                </article>
+              ))}
             </div>
-
-            <Link
-              href="/operator"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#A13E22] px-4 text-[14px] font-semibold text-white transition hover:bg-[#88331B] focus-visible:ring-2 focus-visible:ring-[#A13E22] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1E2C26] focus-visible:outline-none"
-            >
-              <span>Open operator workspace</span>
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </article>
+          </div>
         </section>
-      </div>
+      </main>
+      <footer
+        className={
+          frame + " flex flex-wrap items-center justify-between gap-4 py-7 text-sm text-muted-ink"
+        }
+      >
+        <p>
+          EVConnect pilot · Stations, charging activity and tariffs are simulated. Deposits use test
+          payments.
+        </p>
+        <Link className="font-semibold text-burnt hover:underline" href="/register">
+          Create a driver account
+        </Link>
+      </footer>
     </div>
   );
 }
