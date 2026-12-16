@@ -3869,6 +3869,10 @@
             "type": "integer",
             "title": "Operator Id"
           },
+          "operator_name": {
+            "type": "string",
+            "title": "Operator Name"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -3984,6 +3988,7 @@
         "required": [
           "id",
           "operator_id",
+          "operator_name",
           "name",
           "short_name",
           "address",
@@ -4007,6 +4012,10 @@
           "operator_id": {
             "type": "integer",
             "title": "Operator Id"
+          },
+          "operator_name": {
+            "type": "string",
+            "title": "Operator Name"
           },
           "name": {
             "type": "string",
@@ -4091,6 +4100,7 @@
         "required": [
           "id",
           "operator_id",
+          "operator_name",
           "name",
           "short_name",
           "address",

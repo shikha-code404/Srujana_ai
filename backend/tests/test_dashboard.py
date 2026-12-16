@@ -13,7 +13,7 @@ def test_operator_sees_only_own_stations(client, seeded):
     listed = client.get("/api/v1/operator/stations", headers=_headers(client, "meera@demo")).json()
 
     assert [s["short_name"] for s in listed][:2] == ["Pune", "Hinjewadi"]
-    assert len(listed) == 6
+    assert len(listed) == 10
     other = station(seeded, "Kothrud").id
     url = f"/api/v1/operator/stations/{other}/dashboard"
     assert client.get(url, headers=_headers(client, "meera@demo")).status_code == 403
@@ -46,7 +46,7 @@ def test_dashboard_for_the_demo_story(client, seeded, clock):
     assert board["unmet"] == [{"connector": "CCS2", "reason": "all_full", "requests": 2}]
     assert board["unmet_by_hour"][15] == {"hour": 15, "requests": 2}
     assert board["hourly"][15]["scheduled_pct"] > 0
-    assert "Khalapur" not in str(board)
+    assert "Kamshet" not in str(board)
 
 
 def test_rules_endpoint(client, clock):

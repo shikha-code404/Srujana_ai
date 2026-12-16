@@ -139,12 +139,12 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(sneha.getByText(/Separate refundable test deposit/)).toHaveCount(0);
   await sneha.getByRole("button", { name: "Find next best station" }).click();
   await expect(sneha.getByText("No deposit was taken.", { exact: true })).toBeVisible();
-  await expect(sneha.getByRole("link", { name: /Review Khalapur rest stop/ })).toBeVisible();
+  await expect(sneha.getByRole("link", { name: /Review Kamshet Food Plaza/ })).toBeVisible();
   await shoot(sneha, "08-no-slot-alternative");
 
   const unmet = meera.getByRole("list", { name: "Unmet requests" });
   await expect(unmet.getByText("CCS2 · All compatible bays busy")).toBeVisible();
-  await expect(unmet).not.toContainText("Khalapur");
+  await expect(unmet).not.toContainText("Kamshet");
   const imranBooking = meera
     .getByRole("list", { name: "Bookings for L2" })
     .getByRole("listitem", { name: /Imran/ });
@@ -161,9 +161,9 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(ranked.first()).toContainText("2 unmet CCS2 requests");
   await shoot(arjun, "13-planner");
 
-  await sneha.getByRole("link", { name: /Review Khalapur rest stop/ }).click();
+  await sneha.getByRole("link", { name: /Review Kamshet Food Plaza/ }).click();
   await expect(
-    sneha.getByRole("heading", { name: "Khalapur rest stop", exact: true }),
+    sneha.getByRole("heading", { name: "Kamshet Food Plaza", exact: true }),
   ).toBeVisible();
   await sneha.getByRole("button", { name: /Confirm booking/ }).click();
   await expect(sneha.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();

@@ -256,7 +256,7 @@ def test_alternatives_for_full_window_never_create_a_payment(client, seeded, clo
     assert all(not q["available"] and q["deposit_amount"] is None for q in quotes)
     first = client.post(f"{url}/alternatives", headers=bearer, json=body).json()
     again = client.post(f"{url}/alternatives", headers=bearer, json=body).json()
-    assert first["alternative"]["station_name"] == "Khalapur rest stop"
+    assert first["alternative"]["station_name"] == "Kamshet Food Plaza"
     assert first["unmet_request_id"] == again["unmet_request_id"]
     assert first["reservation"] is None
     assert seeded.scalar(select(func.count()).select_from(Payment)) == 2

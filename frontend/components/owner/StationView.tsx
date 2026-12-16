@@ -70,6 +70,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
             <h2 className="text-xl font-bold tracking-tight text-[#252925] sm:text-2xl">
               {data.name}
             </h2>
+            <p className="text-sm text-muted-foreground">Operated by {data.operator_name}</p>
             <p className="inline-flex items-center gap-1.5 text-sm text-[#5C6158]">
               <MapPin className="size-4 shrink-0 text-[#A13E22]" aria-hidden />
               <span>{data.address}</span>

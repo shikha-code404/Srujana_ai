@@ -35,7 +35,13 @@ def test_token_round_trip_and_tampering():
 def test_sample_data_shape():
     assert [s["corridor_km"] for s in data.CORRIDOR_STATIONS] == [0, 18, 35, 65, 90, 120]
     assert 15 <= len(data.CITY_STATIONS) <= 20
-    stations = data.CORRIDOR_STATIONS + data.CITY_STATIONS
+    assert len(data.PILOT_CITY_STATIONS) == 12
+    stations = (
+        data.CORRIDOR_STATIONS
+        + data.CITY_STATIONS
+        + data.PILOT_CORRIDOR_STATIONS
+        + data.PILOT_CITY_STATIONS
+    )
     assert len({s["name"] for s in stations}) == len(stations)
     ocpp_ids = [(s["key"], c[0]) for s in stations for c in s["chargers"]]
     assert len(set(ocpp_ids)) == len(ocpp_ids)

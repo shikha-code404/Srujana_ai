@@ -30,7 +30,7 @@ def test_fault_cancels_and_refunds_without_a_spare(seeded, clock):
     assert payment_status(seeded, reservation) == "refunded"
     unmet = seeded.scalar(select(UnmetRequest))
     assert unmet.reason == UnmetReason.CHARGER_FAULTY
-    assert unmet.suggested_station_id == station(seeded, "Khalapur").id
+    assert unmet.suggested_station_id == station(seeded, "Kamshet").id
 
 
 def test_repair_returns_the_charger_to_service(seeded, clock):

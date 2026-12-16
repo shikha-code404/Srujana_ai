@@ -138,8 +138,8 @@ def main() -> None:
         outcome = call(who, "/reservations", slot(15, minute))
         expect(outcome["unmet"], f"{who.title()} cannot book 3:{minute} PM")
         expect(
-            outcome["alternative"]["station_name"] == "Khalapur rest stop",
-            f"{who.title()} is offered Khalapur",
+            outcome["alternative"]["station_name"] == "Kamshet Food Plaza",
+            f"{who.title()} is offered Kamshet",
         )
 
     board = call("meera", f"{station_endpoint}/dashboard")

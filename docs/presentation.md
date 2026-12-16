@@ -9,13 +9,13 @@ Open **Try the demo** on the homepage. Use separate browser profiles for the dri
 | Choose on sign-in | Account | What to show |
 | --- | --- | --- |
 | **Ride an Ather 450X** | `scooter@demo` | Pune map, brand matching and a busy Deccan Gymkhana booking |
-| **Drive a Tata Nexon.ev** | `car@demo` | Pune–Mumbai corridor, CCS2 charging quote, Khalapur alternative and QR pass |
-| **Run a station** | `meera@demo` | Lonavala schedule and unmet requests, then the Khalapur booking |
+| **Drive a Tata Nexon.ev** | `car@demo` | Pune–Mumbai corridor, CCS2 charging quote, Kamshet alternative and QR pass |
+| **Run a station** | `meera@demo` | Lonavala schedule and unmet requests, then the Kamshet booking |
 | **Plan new stations** | `arjun@demo` | Observed demand map, candidate details and MH12/MH14 forecast |
 
 1. **Scooter.** Start at the red Deccan Gymkhana pin or use the station shortcut. Select the staged 30-minute window and choose **Find next best station** when it shows as full. Open Kothrud to show that the VIDA-only bay uses LECCS too, but is incompatible with the Ather. Open **Around this station** to see mapped amenities and a link to current ratings. Two-wheeler trip planning uses a driver-checked permitted distance.
-2. **Car.** Open Lonavala at the staged time. Choose battery percentage and enter **30% to 65%**. The full window displays an alternative search without a deposit prompt. Follow the Khalapur suggestion and review the available bay's time, cost and separate test deposit. Confirm and open **My bookings** to show the QR pass.
-3. **Operator and planner.** Open Lonavala to show grouped unmet requests by connector and reason, the busiest requested hours and the difference between scheduled occupancy and actual charging. Switch to Khalapur to see its own booking. In the planner, open Lonavala on **Observed demand** and show the demand change. The exact rank depends on existing activity. Open the Pune forecast and point out the data provenance per vehicle class.
+2. **Car.** Open Lonavala at the staged time. Choose battery percentage and enter **30% to 65%**. The full window displays an alternative search without a deposit prompt. Follow the Kamshet suggestion and review the available bay's time, cost and separate test deposit. Confirm and open **My bookings** to show the QR pass.
+3. **Operator and planner.** Open Lonavala to show grouped unmet requests by connector and reason, the busiest requested hours and the difference between scheduled occupancy and actual charging. Switch to Kamshet to see its own booking. In the planner, open Lonavala on **Observed demand** and show the demand change. The exact rank depends on existing activity. Open the Pune forecast and point out the data provenance per vehicle class.
 4. **If asked about arrival.** A driver can check in starting 15 minutes before the slot. Use **Simulate QR scan** on the website after check-in opens. An Android driver can scan the code at the assigned bay. A connected simulator is required to show meter updates. A bay can stay occupied after charging ends.
 
 ## Prepare before presenting
@@ -36,7 +36,7 @@ Station locations, hardware, availability and prices in this walkthrough are sam
 
 The [nearby amenities snapshot](../backend/app/data/station_amenities.json) contains mapped places and straight-line distances from sample station coordinates. © OpenStreetMap contributors. The snapshot is available under the [Open Data Commons Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Current ratings open in Google Maps.
 
-For the fixed-time rehearsal, run `python -m app.demo.scenario` from `backend/` using a local database connection, or run `scripts/demo.ps1` against the local Compose stack. The command builds its own disposable `_demo` database and checks the 22-minute walk-in estimate, 10-minute measured wait, Khalapur alternative and ranking change. The browser test exercises the same feedback loop with Redis and connected simulated chargers.
+For the fixed-time rehearsal, run `python -m app.demo.scenario` from `backend/` using a local database connection, or run `scripts/demo.ps1` against the local Compose stack. The command builds its own disposable `_demo` database and checks the 22-minute walk-in estimate, 10-minute measured wait, Kamshet alternative and ranking change. The browser test exercises the same feedback loop with Redis and connected simulated chargers.
 
 ## Real-data backtest
 

@@ -12,8 +12,8 @@ DEMO_PASSWORD = "demo1234"
 
 PRICE_PER_KWH = {"DC": Decimal("22.00"), "AC": Decimal("14.00")}
 
-HIGHWAY_OPERATOR = "Sahyadri Highway Charging (sample)"
-CITY_OPERATOR = "Pune City ChargeGrid (sample)"
+HIGHWAY_OPERATOR = "Sahyadri Highway Charging"
+CITY_OPERATOR = "Pune City ChargeGrid"
 
 OPERATORS = [
     (HIGHWAY_OPERATOR, "ops@sahyadri.demo"),
@@ -36,6 +36,7 @@ OPERATOR_USERS = [(HIGHWAY_OPERATOR, "meera@demo")]
 DC60 = ("DC", 60, "CCS2")
 DC30 = ("DC", 30, "CCS2")
 AC22 = ("AC", 22, "Type 2")
+LECCS = ("DC", 3, "LECCS")
 
 
 def _chargers(prefix: str, *specs: tuple) -> list[tuple]:
@@ -151,7 +152,7 @@ _CITY = [
 CITY_STATIONS = [
     {
         "key": f"PNQ{n:02d}",
-        "name": f"{area} charging hub (sample)",
+        "name": f"{area} charging hub",
         "short_name": area,
         "address": f"{area}, Pune",
         "lat": lat,
@@ -162,3 +163,64 @@ CITY_STATIONS = [
     }
     for n, (area, lat, lng, specs) in enumerate(_CITY, start=1)
 ]
+
+# New stations have independent tariffs for comparable bays. Coordinates describe
+# approximate neighbourhoods and interchanges, with fictional charging facilities.
+PILOT_CITY_STATIONS = [
+    _corridor(
+        key,
+        name,
+        locality,
+        f"{locality}, Pune",
+        lat,
+        lng,
+        None,
+        ["parking"],
+        _chargers("C", LECCS, LECCS, AC22, DC30),
+    )
+    for key, name, locality, lat, lng in [
+        ("PC01", "Shivajinagar Market Parking", "Shivajinagar", 18.5269, 73.8498),
+        ("PC02", "Erandwane Retail Parking", "Erandwane", 18.5037, 73.8311),
+        ("PC03", "Karve Nagar Market Parking", "Karve Nagar", 18.4891, 73.8192),
+        ("PC04", "Balewadi Office Park", "Balewadi", 18.5784, 73.7752),
+        ("PC05", "Pashan Retail Hub", "Pashan", 18.5381, 73.7926),
+        ("PC06", "Ravet Transit Parking", "Ravet", 18.6510, 73.7445),
+        ("PC07", "Nigdi Market Parking", "Nigdi", 18.6550, 73.7756),
+        ("PC08", "Vishrantwadi Retail Plaza", "Vishrantwadi", 18.5752, 73.8794),
+        ("PC09", "Wagholi Market Parking", "Wagholi", 18.5772, 73.9801),
+        ("PC10", "Mundhwa Office Parking", "Mundhwa", 18.5383, 73.9316),
+        ("PC11", "Wanowrie Retail Courtyard", "Wanowrie", 18.4853, 73.9015),
+        ("PC12", "Dhayari Market Parking", "Dhayari", 18.4423, 73.8116),
+    ]
+]
+
+PILOT_CORRIDOR_STATIONS = [
+    _corridor(
+        key,
+        name,
+        locality,
+        f"{locality}, Pune–Mumbai corridor",
+        lat,
+        lng,
+        km,
+        ["parking", "restroom"],
+        _chargers("B", DC60, DC60, AC22),
+    )
+    for key, name, locality, lat, lng, km in [
+        ("PH01", "Urse Service Plaza", "Urse", 18.7094, 73.6575, 39),
+        ("PH02", "Kamshet Food Plaza", "Kamshet", 18.7620, 73.5440, 51),
+        ("PH03", "Khopoli Service Court", "Khopoli", 18.7922, 73.3345, 81),
+        ("PH04", "Kalamboli Transit Plaza", "Kalamboli", 19.0261, 73.1048, 128),
+    ]
+]
+
+DC_TARIFFS = {"PH01": 24, "PH02": 18, "PH03": 19, "PH04": 26}
+LECCS_BRANDS = ["Ather", "Hero VIDA"]
+
+
+def tariff(key: str, charger_type: str, connector: str) -> Decimal:
+    if connector == "LECCS":
+        return Decimal(12 if int(key[-2:]) % 2 else 16)
+    if charger_type == "DC" and key in DC_TARIFFS:
+        return Decimal(DC_TARIFFS[key])
+    return PRICE_PER_KWH[charger_type]

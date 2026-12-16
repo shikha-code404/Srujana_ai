@@ -34,18 +34,18 @@ def test_picks_highest_power_then_reports_unmet_with_alternative(seeded, clock):
     assert second.charger_id == charger(seeded, "K2", "Khalapur").id  # 30 kW
     assert third.reservation is None
     assert third.unmet.reason == UnmetReason.ALL_FULL
-    assert third.alternative.station.short_name == "Lonavala"
-    assert third.alternative.distance_km == 25
+    assert third.alternative.station.short_name == "Khopoli"
+    assert third.alternative.distance_km == 9
     assert third.unmet.suggested_station_id == third.alternative.station.id
 
 
-def test_alternative_to_a_full_lonavala_is_khalapur(seeded, clock):
+def test_alternative_to_a_full_lonavala_is_kamshet(seeded, clock):
     book(seeded, "Lonavala", at(15, 30))
     book(seeded, "Lonavala", at(15, 30), "imran@demo")
 
     outcome = book(seeded, "Lonavala", at(15, 30), "sneha@demo")
 
-    assert outcome.alternative.station.short_name == "Khalapur"
+    assert outcome.alternative.station.short_name == "Kamshet"
 
 
 def test_city_station_alternative_is_the_nearest(seeded, clock):

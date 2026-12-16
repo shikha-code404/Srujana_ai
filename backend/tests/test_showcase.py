@@ -42,4 +42,4 @@ def test_showcase_accounts_and_traffic_are_repeatable(seeded, clock):
             seeded, refusal.alternative.charger, start, start + timedelta(minutes=30)
         )
         if driver == car:
-            assert refusal.alternative.station.short_name == "Khalapur"
+            assert refusal.alternative.station.short_name == "Kamshet"

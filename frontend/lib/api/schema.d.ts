@@ -1403,6 +1403,8 @@ export interface components {
             id: number;
             /** Operator Id */
             operator_id: number;
+            /** Operator Name */
+            operator_name: string;
             /** Name */
             name: string;
             /** Short Name */
@@ -1450,6 +1452,8 @@ export interface components {
             id: number;
             /** Operator Id */
             operator_id: number;
+            /** Operator Name */
+            operator_name: string;
             /** Name */
             name: string;
             /** Short Name */

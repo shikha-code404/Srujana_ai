@@ -80,13 +80,16 @@ npm run e2e                # screenshots at 380 px and 1280 px land in frontend\
 CI runs the same test against the full stack with the runner's Chrome and attaches the screenshots to the run as `screenshots-and-traces`.
 
 ## Sample data
-**All seeded data is sample data.** Stations, operators, users, prices and coordinates are made up or approximate; none of it describes real chargers or people. It holds 6 corridor stations (Pune to Panvel, chargers copied from the PoC page), 18 Pune city stations and 2 operators.
+The fictional pilot has 40 stations across Pune and the Pune–Mumbai corridor. Twelve new Pune sites have LECCS bays configured for compatible Ather and Hero VIDA scooters. Corridor sites offer comparable CCS2 bays at different tariffs.
 
 ```powershell
 docker compose exec backend python -m app.seed   # safe to run repeatedly
+docker compose exec backend python -m app.seed --timetable
 ```
 
-The seed only inserts missing rows, so re-running it does not overwrite changes. It refuses to run when `ENV=prod`.
+Run `--timetable` on a demo database to load simulated bookings from December 1–19, 2026, in IST. Use `--start YYYY-MM-DD --end YYYY-MM-DD` for a different inclusive window. The new stations get completed sessions for past slots and reservations for future slots. Existing bookings and charger tariffs are preserved on reruns. The seed refuses to run in production.
+
+In Trip Planner, try Shivajinagar to Mumbai with a compatible CCS2 vehicle and a confirmed battery capacity and charge limit. Compare Kamshet’s ₹18/kWh bays with Lonavala’s ₹22/kWh bays when both are reachable. Changing departure time can change the expected wait when the timetable has future reservations.
 
 ### Demo logins (password `demo1234`)
 
@@ -149,7 +152,7 @@ Invoke-RestMethod http://localhost:8000/api/v1/auth/me -Headers @{ Authorization
 ### Demo scenario and simulator
 
 ```powershell
-.\scripts\demo.ps1                      # Rahul books, walk-in fits, Sneha and Imran are sent to Khalapur
+.\scripts\demo.ps1                      # Rahul books, walk-in fits, Sneha and Imran are offered Kamshet
 docker compose logs -f simulator
 $env:SIM_WALKIN_RATE="0.01"; $env:SIM_FAULT_RATE="0.001"; docker compose up -d simulator
 ```

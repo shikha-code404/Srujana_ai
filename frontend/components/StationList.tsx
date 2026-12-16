@@ -86,6 +86,7 @@ export default function StationList({
                   </span>
                 </div>
 
+                <p className="text-xs text-muted-foreground">Operated by {s.operator_name}</p>
                 <p
                   className="text-xs text-muted-foreground"
                   title="Operator-assessed nearby amenities within a short walk, separate from customer reviews."

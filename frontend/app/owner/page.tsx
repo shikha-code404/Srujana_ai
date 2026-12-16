@@ -93,6 +93,7 @@ function DriverStationPreview({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate text-[16px] font-bold text-[#252925]">{station.name}</h2>
+            <p className="text-xs text-muted-foreground">Operated by {station.operator_name}</p>
             <span
               className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${
                 hasFree
@@ -373,6 +374,9 @@ function OwnerDashboard() {
           )}
         </section>
       )}
+      <p className="text-xs text-muted-foreground">
+        Seeded stations, bookings, and tariffs are simulated.
+      </p>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Button
           type="button"

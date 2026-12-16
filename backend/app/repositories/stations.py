@@ -4,7 +4,7 @@ from geoalchemy2 import Geography
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Charger, Station
+from app.models import Charger, Operator, Station
 from app.models.enums import ChargerStatus, Connector
 
 
@@ -16,6 +16,7 @@ class StationRow:
     distance_m: float | None
     charger_count: int
     free_charger_count: int
+    operator_name: str
 
 
 def _geography(expr):
@@ -63,6 +64,7 @@ def list_stations(
         *_coords(),
         func.coalesce(counts.c.total, 0),
         func.coalesce(counts.c.free, 0),
+        Operator.name.label("operator_name"),
     ]
     point = distance = None
     if near is not None:
@@ -71,7 +73,12 @@ def list_stations(
         distance = func.ST_Distance(_geography(Station.location), point)
         columns.append(distance.label("distance_m"))
 
-    stmt: Select = select(*columns).where(Station.is_active).options(selectinload(Station.chargers))
+    stmt: Select = (
+        select(*columns)
+        .join(Operator, Operator.id == Station.operator_id)
+        .where(Station.is_active)
+        .options(selectinload(Station.chargers))
+    )
     if connector is None and min_power_kw is None:
         stmt = stmt.outerjoin(counts, counts.c.station_id == Station.id)
     else:
@@ -92,7 +99,8 @@ def list_stations(
             lng=row[2],
             charger_count=row[3],
             free_charger_count=row[4],
-            distance_m=row[5] if distance is not None else None,
+            distance_m=row.distance_m if distance is not None else None,
+            operator_name=row.operator_name,
         )
         for row in db.execute(stmt)
     ]
@@ -100,7 +108,8 @@ def list_stations(
 
 def get_station(db: Session, station_id: int) -> StationRow | None:
     stmt = (
-        select(Station, *_coords())
+        select(Station, *_coords(), Operator.name.label("operator_name"))
+        .join(Operator, Operator.id == Station.operator_id)
         .where(Station.id == station_id, Station.is_active)
         .options(selectinload(Station.chargers))
     )
@@ -109,4 +118,4 @@ def get_station(db: Session, station_id: int) -> StationRow | None:
         return None
     station = row[0]
     free = sum(c.status == ChargerStatus.AVAILABLE for c in station.chargers)
-    return StationRow(station, row[1], row[2], None, len(station.chargers), free)
+    return StationRow(station, row[1], row[2], None, len(station.chargers), free, row.operator_name)

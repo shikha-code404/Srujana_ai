@@ -35,7 +35,8 @@ def _summary(row: StationRow) -> dict:
     return {
         "id": s.id,
         "operator_id": s.operator_id,
-        "name": s.name,
+        "operator_name": row.operator_name.removesuffix(" (sample)"),
+        "name": s.name.removesuffix(" (sample)"),
         "short_name": s.short_name,
         "address": s.address,
         "lat": row.lat,

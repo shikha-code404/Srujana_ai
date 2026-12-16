@@ -1,10 +1,6 @@
-"""Inserts the sample data. Safe to run repeatedly.
+"""Load fictional pilot inventory and update known legacy display names."""
 
-Rows are matched on natural keys and only missing ones are inserted, so a re-run never
-duplicates data or resets things like live charger status.
-"""
-
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
@@ -16,10 +12,19 @@ from app.seed import data
 def seed(db: Session) -> dict[str, int]:
     """Adds missing rows and returns how many of each were created. Does not commit."""
     created = {"operators": 0, "users": 0, "stations": 0, "chargers": 0}
+    db.execute(text("SELECT pg_advisory_xact_lock(46420382)"))
 
     operators: dict[str, Operator] = {}
     for name, contact in data.OPERATORS:
         operator = db.scalar(select(Operator).where(Operator.name == name))
+        if operator is None:
+            operator = db.scalar(
+                select(Operator).where(
+                    Operator.name == f"{name} (sample)", Operator.contact_email == contact
+                )
+            )
+            if operator is not None:
+                operator.name = name
         if operator is None:
             operator = Operator(name=name, contact_email=contact)
             db.add(operator)
@@ -48,12 +53,21 @@ def seed(db: Session) -> dict[str, int]:
             db.add(OperatorUser(operator_id=key[0], user_id=key[1]))
 
     groups = [
-        (data.HIGHWAY_OPERATOR, data.CORRIDOR_STATIONS),
-        (data.CITY_OPERATOR, data.CITY_STATIONS),
+        (data.HIGHWAY_OPERATOR, data.CORRIDOR_STATIONS + data.PILOT_CORRIDOR_STATIONS),
+        (data.CITY_OPERATOR, data.CITY_STATIONS + data.PILOT_CITY_STATIONS),
     ]
     for operator_name, stations in groups:
         for spec in stations:
             station = db.scalar(select(Station).where(Station.name == spec["name"]))
+            if station is None and spec in data.CITY_STATIONS:
+                station = db.scalar(
+                    select(Station).where(
+                        Station.name == f"{spec['name']} (sample)",
+                        Station.operator_id == operators[operator_name].id,
+                    )
+                )
+                if station is not None:
+                    station.name = spec["name"]
             if station is None:
                 station = Station(
                     operator_id=operators[operator_name].id,
@@ -77,7 +91,8 @@ def seed(db: Session) -> dict[str, int]:
                     charger_type=ChargerType(charger_type),
                     power_kw=power_kw,
                     connector=Connector(connector),
-                    price_per_kwh=data.PRICE_PER_KWH[charger_type],
+                    price_per_kwh=data.tariff(spec["key"], charger_type, connector),
+                    supported_brands=data.LECCS_BRANDS.copy() if connector == "LECCS" else [],
                     ocpp_id=ocpp_id,
                     status=ChargerStatus.AVAILABLE,
                 )

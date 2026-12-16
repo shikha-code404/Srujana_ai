@@ -20,7 +20,7 @@ def test_booking_endpoints(client, seeded, clock):
     assert (first.status_code, first.json()["unmet"]) == (201, False)
     assert first.json()["reservation"]["deposit_status"] == "held"
     assert (third.status_code, third.json()["unmet"]) == (200, True)
-    assert third.json()["alternative"]["station_name"] == "Khalapur rest stop"
+    assert third.json()["alternative"]["station_name"] == "Kamshet Food Plaza"
 
     rahul = _headers(client, "rahul@demo")
     reservation_id = first.json()["reservation"]["id"]

@@ -27,6 +27,7 @@ class ChargerOut(BaseModel):
 class StationSummary(BaseModel):
     id: int
     operator_id: int
+    operator_name: str
     name: str
     short_name: str
     address: str
