@@ -191,8 +191,11 @@ export default function ChargingFields({
         </details>
       </div>
       <label className="flex items-start gap-2">
-        <input type="checkbox" required className="mt-0.5 size-4 shrink-0 accent-avail" />I have
-        checked the connectors and details for my vehicle.
+        <input type="checkbox" required className="mt-0.5 size-4 shrink-0 accent-avail" />
+        <span>
+          I have checked my vehicle’s details against the owner’s manual and confirm that all
+          information is accurate to the best of my knowledge.
+        </span>
       </label>
     </div>
   );

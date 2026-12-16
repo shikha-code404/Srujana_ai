@@ -27,7 +27,11 @@ async function createDriver(page: Page) {
 }
 
 async function finish(page: Page) {
-  await page.getByRole("checkbox", { name: /I have checked/ }).check();
+  const confirmation = page.getByRole("checkbox", { name: /owner’s manual/ });
+  await expect(confirmation).not.toBeChecked();
+  await page.getByRole("button", { name: "Finish setup" }).click();
+  await expect(confirmation).toBeFocused();
+  await confirmation.check();
   const saved = page.waitForResponse(
     (response) =>
       response.url().endsWith("/auth/vehicles") && response.request().method() === "POST",
