@@ -14,6 +14,10 @@
     var(--font-instrument-sans, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --font-serif: var(--font-instrument-serif, Georgia), Georgia, "Times New Roman", serif;
+  --color-hero: #11251f;
+  --color-gold: #f4cea1;
+  --color-apricot: #ffdaab;
+  --color-danger-border: #e5b2ae;
   --color-pine: #1e2c26;
   --color-pine-hover: #293c34;
   --color-burnt: #a13e22;

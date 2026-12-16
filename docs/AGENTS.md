@@ -4,6 +4,10 @@ EVConnect is a Pune and Pune–Mumbai corridor pilot. Its main workflow connects
 
 Read [implementation.md](implementation.md) for the current status, teammate assignments, and acceptance criteria. Use [PRD.md](PRD.md) for the original product requirements and [presentation.md](presentation.md) to rehearse the PoC.
 
+## Interface work
+
+Follow the [design system and review checklist](design-system.md). Record which routes, screen sizes, interaction states and build modes you checked. Distinguish browser checks with mocked responses from a complete workflow against the API. Update [presentation.md](presentation.md) when a presenter action changes.
+
 ## Repository layout
 
 - `backend/` contains the FastAPI API, SQLAlchemy models, booking and planner services, Alembic migrations, and pytest tests. Application forecasting and site scoring live in `backend/app/services/`.

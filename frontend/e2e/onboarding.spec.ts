@@ -2,14 +2,31 @@ import { expect, test, type Page } from "@playwright/test";
 
 const password = "onboarding-test-123";
 
-for (const [button, model, connector] of [
-  ["Ride an Ather 450X", "Ather 450X", "LECCS"],
-  ["Drive a Tata Nexon.ev", "Tata Nexon.ev", "CCS2"],
+for (const [account, model, connector] of [
+  ["scooter@demo", "Ather 450X", "LECCS"],
+  ["car@demo", "Tata Nexon.ev", "CCS2"],
 ]) {
   test(`the ${model} demo opens its existing profile without repeating setup`, async ({ page }) => {
     await page.goto("/login");
-    await page.getByRole("button", { name: button }).click();
-    await expect(page.getByRole("region", { name: "Demo starting point" })).toContainText(model);
+    const demo = page.getByRole("region", { name: "Demo accounts" });
+    await page.getByLabel("Username or email").waitFor();
+    const withDemo = await demo.isVisible();
+    if (withDemo) {
+      await demo.getByRole("button", { name: new RegExp(model) }).click();
+      await expect(page.getByLabel("Username or email")).toHaveValue(account);
+      await expect(page.locator("#password")).toHaveValue("demo1234");
+      await expect(page.locator("#password")).toHaveAttribute("type", "password");
+      await expect(page).toHaveURL(/\/login$/);
+    } else {
+      await page.getByLabel("Username or email").fill(account);
+      await page.getByLabel("Password", { exact: true }).fill("demo1234");
+    }
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/owner(\?|$)/);
+    if (withDemo) {
+      await expect(page.getByRole("region", { name: "Demo starting point" })).toContainText(model);
+    }
+    await expect(page.getByRole("heading", { name: "What do you drive?" })).toHaveCount(0);
     const response = await page.request.get("/api/backend/api/v1/auth/vehicles");
     expect((await response.json())[0].connectors).toContain(connector);
   });

@@ -7,11 +7,11 @@ export function LoadingState({ label = "Loading…" }: { label?: string }) {
     <div
       role="status"
       aria-label={label}
-      className="space-y-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4"
+      className="space-y-3 rounded-xl border border-warm-border bg-paper p-4"
     >
-      <Skeleton className="h-5 w-44 bg-[#EAE3D3]" />
-      <Skeleton className="h-14 w-full bg-[#EAE3D3]" />
-      <Skeleton className="h-14 w-full bg-[#EAE3D3]" />
+      <Skeleton className="h-5 w-44 bg-sand" />
+      <Skeleton className="h-14 w-full bg-sand" />
+      <Skeleton className="h-14 w-full bg-sand" />
       <span className="sr-only">{label}</span>
     </div>
   );
@@ -24,12 +24,12 @@ export function MapWorkspaceSkeleton({ label = "Loading map workspace…" }: { l
       aria-label={label}
       className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]"
     >
-      <Skeleton className="h-[58dvh] min-h-[380px] rounded-xl bg-[#EAE3D3] lg:h-[calc(100dvh-13rem)]" />
-      <div className="hidden space-y-2 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3 lg:block">
-        <Skeleton className="h-6 w-36 bg-[#EAE3D3]" />
-        <Skeleton className="h-16 w-full bg-[#EAE3D3]" />
-        <Skeleton className="h-16 w-full bg-[#EAE3D3]" />
-        <Skeleton className="h-16 w-full bg-[#EAE3D3]" />
+      <Skeleton className="h-[58dvh] min-h-[380px] rounded-xl bg-sand lg:h-[calc(100dvh-13rem)]" />
+      <div className="hidden space-y-2 rounded-xl border border-warm-border bg-paper p-3 lg:block">
+        <Skeleton className="h-6 w-36 bg-sand" />
+        <Skeleton className="h-16 w-full bg-sand" />
+        <Skeleton className="h-16 w-full bg-sand" />
+        <Skeleton className="h-16 w-full bg-sand" />
       </div>
       <span className="sr-only">{label}</span>
     </div>
@@ -40,9 +40,9 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5B2AE] bg-[#FCECEB] p-4 text-[14px]"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-soft p-4 text-[14px]"
     >
-      <div className="flex items-start gap-2.5 text-[#A62B21]">
+      <div className="flex items-start gap-2.5 text-danger">
         <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p className="font-medium">{message}</p>
       </div>
@@ -63,8 +63,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[#D8D0C0] bg-[#FFFCF6] p-6 text-center text-[14px] text-[#5C6158]">
-      <Inbox className="size-5 text-[#5C6158]/70" aria-hidden />
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-warm-border bg-paper p-6 text-center text-[14px] text-muted-ink">
+      <Inbox className="size-5 text-muted-ink/70" aria-hidden />
       <div>{children}</div>
       {action}
     </div>

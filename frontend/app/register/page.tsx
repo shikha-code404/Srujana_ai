@@ -59,7 +59,7 @@ export default function RegisterPage() {
     <SetupFrame
       step={1}
       title="Create your driver account"
-      description="Next, add your EV to find compatible chargers."
+      description="Add your EV next so we can match you with compatible chargers."
     >
       <form method="post" onSubmit={submit} className="grid gap-5">
         <Field id="identifier" label="Username or email">
@@ -72,7 +72,7 @@ export default function RegisterPage() {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="rider_42 or you@example.com"
+            placeholder="Choose a username or use your email"
           />
         </Field>
         <Field id="name" label="Name">
@@ -99,7 +99,7 @@ export default function RegisterPage() {
               aria-describedby="password-hint"
             />
             <button
-              className="absolute top-0 right-0 grid size-10 place-items-center text-muted-ink"
+              className="absolute top-0 right-0 grid size-12 place-items-center text-muted-ink"
               type="button"
               onClick={() => setVisible(!visible)}
               aria-label={visible ? "Hide password" : "Show password"}

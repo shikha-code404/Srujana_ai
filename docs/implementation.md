@@ -1,5 +1,22 @@
 # EVConnect implementation and teammate handoff
 
+## Homepage and account experience · 17 December 2026
+
+The [design system](design-system.md) documents the visual baseline and review procedure for future screens. The public website and account flow establish the pattern. The signed-in workspace work below remains separate.
+
+| Area | Current behavior | Implementation |
+| --- | --- | --- |
+| Web homepage | **Get started** opens registration. **Sign in** opens login. The station explorer, role descriptions and planning section introduce the pilot. | [Home](../frontend/app/page.tsx) and [BrandLink](../frontend/components/BrandLink.tsx) |
+| Login | Users enter credentials or select a sample profile on the pilot. Selection resets errors, masks the password and waits for **Log in**. An authorized return path takes priority over the sample map preset. | [LoginForm](../frontend/app/login/page.tsx) and [AccessLayout](../frontend/components/AccessLayout.tsx) |
+| Driver onboarding | Account, vehicle and charging details share a progress indicator. Existing profiles keep the normal dashboard flow. | [SetupFrame](../frontend/components/owner/SetupFrame.tsx) and [VehicleForm](../frontend/components/owner/VehicleForm.tsx) |
+
+### Build and release notes
+
+- The [pilot Blueprint](../render.yaml) sets `NEXT_PUBLIC_DEMO_LOGIN=true` on the web service. Check that setting on independently managed services before building. Next.js embeds the flag at build time. Rebuild after changing it.
+- Local development shows sample profiles by default. Set the flag to `false` to hide them. Production builds default to hidden. A mobile build with the flag enabled offers only the two driver profiles.
+- Sample credentials in a pilot bundle are public. For a real launch, omit the flag and use a database without active sample accounts. Hiding the panel leaves existing credentials valid.
+- Run [account checks](design-system.md#browser-checks) in both modes. Use [the walkthrough](presentation.md) for staged data and the full sign-in flow.
+
 ## Android driver app on 7 December 2026
 
 - `NEXT_PUBLIC_BUILD_TARGET=mobile` builds the frontend as a static export that Capacitor 9 bundles into `frontend/android` (app id `com.evconnect.app`). The web build is unchanged: its server-only files are now named `*.web.ts(x)` and only the web build compiles them. Build and phone testing steps are in [MOBILE.md](MOBILE.md).
@@ -113,7 +130,8 @@ The PoC should let a reviewer see a driver booking arrive on the operator’s ti
 
 **Owner: teammate.** Once the map passes the end-to-end checkpoint, use the working planner view as the foundation for the broader redesign.
 
-- [ ] **Shared visual design.** Update navigation, typography, spacing, colour, status labels and loading, error and empty states. Make the driver view quick to use on a phone, the operator view easy to scan during live activity, and the planner map the primary workspace.
+- [x] **Public and account design.** Shared brand link, theme colors, account layout, pilot selector and responsive browser checks.
+- [ ] **Workspace design.** Apply the design system to navigation, typography, spacing, status labels and loading, error and empty states. Make the driver view quick to use on a phone, the operator view easy to scan during live activity, and the planner map the primary workspace.
 - [ ] **Responsive map details.** Refine the pin preview and detail flow with a side panel on desktop and a bottom sheet or dedicated screen on mobile. Keep map position, selection and filters when users return from details.
 - [ ] **Driver and operator views.** Bring the same pin-to-preview-to-details flow to driver search, with distance and availability in the preview and booking through the existing station page. Redesign the operator around the live station timeline, actionable walk-in queue and unmet-demand summary. Keep booking, QR check-in, fault handling and role permissions intact.
 - [ ] **Interaction checks.** Verify station and candidate selection on desktop and mobile, including details, back navigation and filter state. Provide a keyboard-accessible list for the same places and use labels or symbols alongside colour. Check empty and unavailable layers and rerun the Phase 1 live-update checkpoint.

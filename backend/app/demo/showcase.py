@@ -2,7 +2,7 @@
 
 import argparse
 import secrets
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select, text
@@ -103,7 +103,9 @@ def seed_inventory(db: Session) -> None:
     db.flush()
 
 
-def prepare_traffic(db: Session) -> tuple[object, list[str]]:
+def prepare_traffic(
+    db: Session, *, car_only: bool = False, slot_start: datetime | None = None
+) -> tuple[object, list[str]]:
     """Reserve the next presentation window with normal database overlap protection."""
     db.execute(text("SELECT pg_advisory_xact_lock(46420381)"))
     traffic = db.scalar(select(User).where(User.email == TRAFFIC_EMAIL))
@@ -125,24 +127,32 @@ def prepare_traffic(db: Session) -> tuple[object, list[str]]:
     start += timedelta(minutes=(-start.minute) % rules.slot_alignment_minutes)
     if start - now < timedelta(minutes=rules.min_lead_minutes + 1):
         start += timedelta(minutes=rules.slot_alignment_minutes)
+    if slot_start is not None:
+        if slot_start.tzinfo is None or slot_start.utcoffset() is None:
+            raise ValueError("The presentation slot needs an explicit timezone")
+        start = slot_start.astimezone(UTC)
+        if (
+            start <= now
+            or start.second
+            or start.microsecond
+            or start.minute % rules.slot_alignment_minutes
+        ):
+            raise ValueError("Choose a future presentation slot aligned to a quarter hour")
     end = start + timedelta(minutes=90)
     lonavala = next(spec for spec in CORRIDOR_STATIONS if spec["short_name"] == "Lonavala")
     expected = [f"SAMPLE-{lonavala['key']}-{code}" for code in ("L1", "L2")]
-    bays = db.execute(
-        select(Charger.id, Station.short_name)
-        .join(Station)
-        .where(
-            Charger.ocpp_id.in_(expected)
-            | (
-                (Station.short_name == "Deccan Gymkhana")
-                & (Charger.code == "SHOW-2W-A")
-                & Charger.ocpp_id.startswith("SHOWCASE-")
-            )
+    target_bays = Charger.ocpp_id.in_(expected)
+    if not car_only:
+        target_bays |= (
+            (Station.short_name == "Deccan Gymkhana")
+            & (Charger.code == "SHOW-2W-A")
+            & Charger.ocpp_id.startswith("SHOWCASE-")
         )
-        .order_by(Charger.id)
+    bays = db.execute(
+        select(Charger.id, Station.short_name).join(Station).where(target_bays).order_by(Charger.id)
     ).all()
-    if len(bays) != 3:
-        raise ValueError("Expected both sample Lonavala bays and the Deccan showcase bay")
+    if len(bays) != (2 if car_only else 3):
+        raise ValueError("Expected sample showcase bays were not found")
     notes = []
     for bay_id, area in bays:
         bay = availability.lock_charger(db, bay_id)
@@ -186,18 +196,23 @@ def prepare_traffic(db: Session) -> tuple[object, list[str]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--traffic", action="store_true", help="Stage the next busy booking window")
+    traffic_mode = parser.add_mutually_exclusive_group()
+    traffic_mode.add_argument("--traffic", action="store_true", help="Stage both demo stations")
+    traffic_mode.add_argument("--car-only", action="store_true", help="Stage only Lonavala")
+    parser.add_argument("--start", type=datetime.fromisoformat, help="Busy slot with timezone")
     args = parser.parse_args()
+    if args.start and not (args.traffic or args.car_only):
+        parser.error("--start requires --traffic or --car-only")
     settings = get_settings()
     if settings.ENV.lower() not in {"dev", "pilot"}:
         raise SystemExit("Showcase fixtures require a development or pilot database")
     with SessionLocal() as db:
         seed_inventory(db)
-        if args.traffic:
-            start, notes = prepare_traffic(db)
+        if args.traffic or args.car_only:
+            start, notes = prepare_traffic(db, car_only=args.car_only, slot_start=args.start)
         events.commit(db)
     print("Showcase scooter and car accounts and Pune sample inventory ready.")
-    if args.traffic:
+    if args.traffic or args.car_only:
         print(f"First busy slot at {clock.local(start):%d %b %H:%M} IST")
         for note in notes:
             print(note)

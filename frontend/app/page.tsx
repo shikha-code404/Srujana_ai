@@ -1,4 +1,5 @@
-﻿import Image from "next/image";
+﻿import BrandLink from "@/components/BrandLink";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -7,7 +8,6 @@ import {
   MapPin,
   Route,
   CalendarClock,
-  Zap,
   PlugZap,
   MapPinned,
   Gauge,
@@ -63,7 +63,7 @@ const insights = [
 ];
 
 const frame = "mx-auto w-full max-w-[1360px] px-5 sm:px-10 lg:px-16";
-const demoButton =
+const startButton =
   "inline-flex min-h-12 items-center justify-center gap-5 rounded-full bg-burnt px-6 font-semibold text-white transition hover:bg-burnt-hover";
 
 export default function Home() {
@@ -71,12 +71,7 @@ export default function Home() {
   return (
     <div className="bg-paper text-pine">
       <header className={frame + " flex h-18 items-center justify-between gap-4"}>
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-          <span className="grid size-9 place-items-center rounded-xl bg-burnt text-white">
-            <Zap size={19} fill="currentColor" aria-hidden />
-          </span>
-          EVConnect
-        </Link>
+        <BrandLink />
         <nav
           aria-label="Explore EVConnect"
           className="hidden items-center gap-9 text-sm font-semibold md:flex"
@@ -99,7 +94,7 @@ export default function Home() {
         </Link>
       </header>
       <main>
-        <section className="relative isolate overflow-hidden bg-[#11251f] text-paper">
+        <section className="relative isolate overflow-hidden bg-hero text-paper">
           <div className="absolute inset-y-0 right-0 -z-20 hidden w-[80%] md:block">
             <Image
               src="/ghats-charging.webp"
@@ -112,21 +107,21 @@ export default function Home() {
           </div>
           <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#11251f_20%,rgba(17,37,31,.90)_30%,rgba(17,37,31,.58)_42%,transparent_67%)] md:block" />
           <div className={frame + " py-12 md:py-20 lg:py-24"}>
-            <p className="flex items-center gap-2 text-xs font-semibold tracking-[.15em] text-[#f4cea1] uppercase">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-[.15em] text-gold uppercase">
               <MapPin size={16} aria-hidden /> Pune–Mumbai pilot
             </p>
             <h1 className="mt-6 max-md:text-[13vw] font-serif font-normal text-inherit text-[clamp(2.9rem,6.6vw,6.4rem)] leading-[.98] tracking-[-.035em]">
               Your next charge,
               <br />
-              <em className="text-[#ffdaab]">planned.</em>
+              <em className="text-apricot">planned.</em>
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-white/90 md:max-w-[43%] lg:text-lg">
               Find a charger that fits your car or scooter, reserve a bay and get another option if
               your first choice is full.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <Link href="/login" className={demoButton}>
-                Try the demo <ArrowRight size={18} aria-hidden />
+              <Link href="/register" className={startButton}>
+                Get started <ArrowRight size={18} aria-hidden />
               </Link>
               <Link
                 href="/owner/trip"
@@ -185,25 +180,25 @@ export default function Home() {
             className={frame + " grid gap-10 py-16 lg:grid-cols-[.85fr_1.15fr] lg:gap-20 lg:py-24"}
           >
             <div>
-              <p className="text-xs font-bold tracking-[.16em] text-[#f4cea1] uppercase">
+              <p className="text-xs font-bold tracking-[.16em] text-gold uppercase">
                 Smart planning
               </p>
               <h2 className="mt-5 font-serif font-normal text-inherit text-5xl leading-[1.04] tracking-tight sm:text-6xl">
                 From the next stop
                 <br />
-                <em className="text-[#ffdaab]">to the next two years.</em>
+                <em className="text-apricot">to the next two years.</em>
               </h2>
               <Link
                 href="/login"
-                className="mt-8 inline-flex items-center gap-3 border-b border-white/50 pb-1 font-semibold hover:text-[#ffdaab]"
+                className="mt-8 inline-flex items-center gap-3 border-b border-white/50 pb-1 font-semibold hover:text-apricot"
               >
-                Explore the demo accounts <ArrowRight size={17} aria-hidden />
+                Sign in to your workspace <ArrowRight size={17} aria-hidden />
               </Link>
             </div>
             <div className="divide-y divide-white/20">
               {insights.map(({ icon: Icon, title, copy }) => (
                 <article key={title} className="flex gap-4 py-6 first:pt-0 last:pb-0">
-                  <Icon className="mt-1 shrink-0 text-[#f4cea1]" size={23} aria-hidden />
+                  <Icon className="mt-1 shrink-0 text-gold" size={23} aria-hidden />
                   <div>
                     <h3 className="text-xl font-semibold text-paper">{title}</h3>
                     <p className="mt-2 leading-7 text-white/75">{copy}</p>

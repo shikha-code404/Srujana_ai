@@ -4,14 +4,14 @@ EVConnect helps drivers find a compatible bay and lets operators and planners se
 
 ## Five-minute organizer walkthrough
 
-Open **Try the demo** on the homepage. Use separate browser profiles for the driver, operator and planner so each can stay signed in. For manual sign-in, the pilot password is `demo1234` for the four accounts below.
+Open **Sign in** on the homepage. In **Try a role**, look for the **Demo only** badge, select a profile, then click **Log in**. Selecting a profile only fills the two fields. Use separate browser profiles for the driver, operator and planner so each can stay signed in. For manual sign-in, the pilot password is `demo1234` for the four accounts below.
 
 | Choose on sign-in | Account | What to show |
 | --- | --- | --- |
-| **Ride an Ather 450X** | `scooter@demo` | Pune map, brand matching and a busy Deccan Gymkhana booking |
-| **Drive a Tata Nexon.ev** | `car@demo` | Pune–Mumbai corridor, CCS2 charging quote, Kamshet alternative and QR pass |
-| **Run a station** | `meera@demo` | Lonavala schedule and unmet requests, then the Kamshet booking |
-| **Plan new stations** | `arjun@demo` | Observed demand map, candidate details and MH12/MH14 forecast |
+| **Scooter rider** | `scooter@demo` | Pune map, brand matching and a busy Deccan Gymkhana booking |
+| **Car driver** | `car@demo` | Pune–Mumbai corridor, CCS2 charging quote, Kamshet alternative and QR pass |
+| **Operator** | `meera@demo` | Lonavala schedule and unmet requests, then the Kamshet booking |
+| **Planner** | `arjun@demo` | Observed demand map, candidate details and MH12/MH14 forecast |
 
 1. **Scooter.** Start at the red Deccan Gymkhana pin or use the station shortcut. Select the staged 30-minute window and choose **Find next best station** when it shows as full. Open Kothrud to show that the VIDA-only bay uses LECCS too, but is incompatible with the Ather. Open **Around this station** to see mapped amenities and a link to current ratings. Two-wheeler trip planning uses a driver-checked permitted distance.
 2. **Car.** Open Lonavala at the staged time. Choose battery percentage and enter **30% to 65%**. The full window displays an alternative search without a deposit prompt. Follow the Kamshet suggestion and review the available bay's time, cost and separate test deposit. Confirm and open **My bookings** to show the QR pass.

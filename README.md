@@ -8,7 +8,7 @@ EV charging platform, Pune pilot (PoC). Three modules share one backend:
 
 Chargers are simulated over OCPP in the PoC. The owner, operator and planner apps use the same booking and charger data. The planner forecasts and site inputs use sample data until the pilot data is loaded.
 
-See the [implementation handoff](docs/implementation.md) for finished work, the UI and map redesign, and remaining PoC functionality. [Repository instructions for contributors and coding agents](docs/AGENTS.md).
+See the [implementation handoff](docs/implementation.md) for finished work, the UI and map redesign, and remaining PoC functionality. [Repository instructions for contributors and coding agents](docs/AGENTS.md) · [Design system and review checklist](docs/design-system.md).
 
 ## Prerequisites
 
