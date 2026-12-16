@@ -1485,6 +1485,15 @@ export interface components {
         };
         /** StopOut */
         StopOut: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
             /** Station Id */
             station_id: number;
             /** Name */
@@ -1532,6 +1541,13 @@ export interface components {
         };
         /** TripInput */
         TripInput: {
+            /** Depart At */
+            depart_at?: string | null;
+            /**
+             * Route Index
+             * @default 0
+             */
+            route_index: number;
             /** Origin Lat */
             origin_lat: number;
             /** Origin Lng */
@@ -1557,6 +1573,15 @@ export interface components {
         };
         /** TripOut */
         TripOut: {
+            /**
+             * Depart At
+             * Format: date-time
+             */
+            depart_at: string;
+            /** Route Distances Km */
+            route_distances_km: number[];
+            /** Recommendations */
+            recommendations: components["schemas"]["StopOut"][];
             /** Road Distance Km */
             road_distance_km: number;
             /** Travel Minutes */

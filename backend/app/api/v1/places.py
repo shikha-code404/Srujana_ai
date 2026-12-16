@@ -10,12 +10,13 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.api.deps import CurrentUser
 from app.core.config import get_settings
+from app.services.route_planning import supported_point
 from app.services.traffic import store as tomtom_quota
 
 router = APIRouter()
 log = logging.getLogger(__name__)
 
-SOUTH, WEST, NORTH, EAST = 18.25, 73.02, 19.10, 74.12
+SOUTH, WEST, NORTH, EAST = 18.25, 72.69, 19.26, 74.14
 RESULT_LIMIT = 6
 
 
@@ -42,6 +43,8 @@ def parse_results(payload: dict) -> list[PlaceMatch]:
         try:
             lat, lng = float(result["position"]["lat"]), float(result["position"]["lon"])
             if not (SOUTH <= lat <= NORTH and WEST <= lng <= EAST):
+                continue
+            if not supported_point((lat, lng), "intercity"):
                 continue
             address = result["address"]["freeformAddress"].strip()
             name = (result.get("poi", {}).get("name") or address).strip()

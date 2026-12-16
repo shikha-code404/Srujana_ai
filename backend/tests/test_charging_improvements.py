@@ -306,7 +306,7 @@ def test_route_search_finds_two_stops_and_accounts_for_every_leg():
     ]
 
 
-def test_corridor_prefilter_covers_far_end_and_ignores_off_route(seeded):
+def test_corridor_prefilter_excludes_both_endpoints_and_keeps_stops_en_route(seeded):
     # Geometry spans the full Pune-Panvel route, so far stations survive selection.
     rows = [
         (station(seeded, name), lat, lng)
@@ -317,7 +317,7 @@ def test_corridor_prefilter_covers_far_end_and_ignores_off_route(seeded):
         ]
     ]
     result = corridor_candidates(rows, [[73.85, 18.52], [73.40, 18.75], [73.12, 18.98]], None)
-    assert [s.short_name for s, _, _ in result] == ["Pune", "Lonavala", "Panvel"]
+    assert [s.short_name for s, _, _ in result] == ["Lonavala"]
 
 
 def test_ocpp_available_cannot_release_an_active_transaction(seeded, clock, monkeypatch):

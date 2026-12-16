@@ -9,6 +9,38 @@ from app.services.charging import estimate
 from app.services.compatibility import matches
 
 
+def km_between(a, b):
+    """Local approximation for the Pune pilot, in (latitude, longitude) order."""
+    return 111.32 * hypot(a[0] - b[0], (a[1] - b[1]) * cos(radians(a[0])))
+
+
+def supported_point(point, mode):
+    pune = (18.5308, 73.8475)
+    if km_between(point, pune) <= 30:
+        return True
+    if mode != "intercity":
+        return False
+    # Pilot coverage follows the corridor, including the approach into Mumbai.
+    spine = [
+        pune,
+        (18.60, 73.75),
+        (18.735, 73.675),
+        (18.7546, 73.4062),
+        (18.826, 73.28),
+        (18.9894, 73.1175),
+        (19.06, 73.0),
+        (19.076, 72.878),
+    ]
+    scale = cos(radians(point[0]))
+    for a, b in zip(spine, spine[1:], strict=False):
+        x, y = b[0] - a[0], (b[1] - a[1]) * scale
+        t = ((point[0] - a[0]) * x + (point[1] - a[1]) * scale * y) / (x * x + y * y)
+        t = max(0, min(1, t))
+        if km_between(point, (a[0] + t * x, a[1] + t * (b[1] - a[1]))) <= 20:
+            return True
+    return False
+
+
 def corridor_candidates(rows, geometry, vehicle):
     """Spatial prefilter only; feasibility and detours use the road matrix afterwards."""
     scale = cos(radians(geometry[0][1]))
@@ -32,7 +64,8 @@ def corridor_candidates(rows, geometry, vehicle):
             distance = hypot(x - a[0] - t * (b[0] - a[0]), y - a[1] - t * (b[1] - a[1]))
             if distance < nearest[0]:
                 nearest = distance, start + t * length
-        if nearest[0] <= 12:
+        margin = min(2, max(0.5, cumulative * 0.03))
+        if nearest[0] <= 12 and margin <= nearest[1] <= cumulative - margin:
             ranked.append((nearest[1], nearest[0], station, lat, lng))
     ranked.sort(key=lambda item: (item[0], item[1]))
     if len(ranked) > 24:
@@ -78,7 +111,7 @@ def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now,
                 matrix[index][destination],
                 matrix[0][index],
             )
-            if leg is None or onward is None or via_origin is None:
+            if leg is None or onward is None or via_origin is None or min(via_origin, onward) < 0.5:
                 continue
             detour = max(0, via_origin + onward - direct_km)
             if detour > max(15, direct_km * 0.25):
@@ -160,19 +193,22 @@ def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now,
                             [*stops, stop],
                         ),
                     )
+
+    def preference(stop):
+        wait = stop["predicted_wait_minutes"]
+        return (
+            wait is None,
+            (wait or 0) + stop["detour_km"] / speed * 60,
+            stop["price_per_kwh"],
+            -stop["distance_from_previous_km"],
+        )
+
+    ranked = sorted(alternatives.values(), key=preference)[:3]
     if best:
         _, minutes, soc, distance, itinerary = best
         return dict(
-            stops=itinerary
-            if itinerary
-            else sorted(
-                alternatives.values(),
-                key=lambda s: (
-                    s["predicted_wait_minutes"] is None,
-                    s["detour_km"],
-                    s["price_per_kwh"],
-                ),
-            )[:5],
+            stops=itinerary or ranked,
+            recommendations=ranked,
             journey_feasible=True,
             total_journey_minutes=round(minutes),
             destination_soc=round(soc, 1),
@@ -185,10 +221,8 @@ def choose_journey(body, vehicle, candidates, matrix, schedules, direct_km, now,
             else "Destination is reachable without charging. Listed stops are optional.",
         )
     return dict(
-        stops=sorted(
-            alternatives.values(),
-            key=lambda s: (s["predicted_wait_minutes"] is None, s["detour_km"], s["price_per_kwh"]),
-        )[:5],
+        stops=ranked,
+        recommendations=ranked,
         journey_feasible=False,
         total_journey_minutes=None,
         destination_soc=None,

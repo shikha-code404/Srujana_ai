@@ -4,6 +4,18 @@ from pydantic import SecretStr
 from app.api.v1 import places
 
 
+def test_mumbai_search_excludes_places_outside_corridor():
+    results = places.parse_results(
+        {
+            "results": [
+                {"position": {"lat": lat, "lon": lon}, "address": {"freeformAddress": name}}
+                for name, lat, lon in [("Mumbai", 19.076, 72.878), ("Outside", 19.25, 73.84)]
+            ]
+        }
+    )
+    assert [result.name for result in results] == ["Mumbai"]
+
+
 def driver_headers(client):
     login = client.post("/api/v1/auth/login", json={"email": "rahul@demo", "password": "demo1234"})
     return {"Authorization": f"Bearer {login.json()['access_token']}"}

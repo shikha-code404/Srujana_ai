@@ -48,7 +48,7 @@ Signing in again resumes unfinished vehicle setup. The vehicle is saved when you
 | `/owner` | find stations near a typed Pune place (default Shivajinagar) or along Pune → Mumbai, with connector and minimum power filters in the list or map |
 | `/owner/stations/{id}` | live chargers; book a slot, get a QR code, or see the suggested alternative |
 | `/owner/bookings` | status, cancel, "Simulate QR scan" (check-in opens 15 minutes before the slot) |
-| `/owner/trip` | furthest expressway station reachable with 15% battery in reserve, at 60 km/h from Pune |
+| `/owner/trip` | Plan a departure in IST, compare available road routes and see up to three ranked first stops with arrival times and a 15% battery reserve. Coverage extends 30 km from central Pune and 20 km along either side of the approximate Pune–Mumbai corridor. |
 | `/operator` | KPIs, live charger timeline, charger onboarding, walk-in queue and measured waits, fault and repair, unmet requests, expansion alert, hourly charts |
 | `/planner` | map with demand and site-opportunity layers, station and candidate pins with summaries and full details, charger filters, registration forecasts, and site rankings that update with unmet demand |
 

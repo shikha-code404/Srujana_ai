@@ -4106,6 +4106,19 @@
       },
       "StopOut": {
         "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrival At"
+          },
           "station_id": {
             "type": "integer",
             "title": "Station Id"
@@ -4236,6 +4249,9 @@
         },
         "type": "object",
         "required": [
+          "lat",
+          "lng",
+          "arrival_at",
           "station_id",
           "name",
           "charger_id",
@@ -4273,6 +4289,25 @@
       },
       "TripInput": {
         "properties": {
+          "depart_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depart At"
+          },
+          "route_index": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Route Index",
+            "default": 0
+          },
           "origin_lat": {
             "type": "number",
             "maximum": 90.0,
@@ -4352,6 +4387,25 @@
       },
       "TripOut": {
         "properties": {
+          "depart_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Depart At"
+          },
+          "route_distances_km": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Route Distances Km"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/StopOut"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
           "road_distance_km": {
             "type": "number",
             "title": "Road Distance Km"
@@ -4470,6 +4524,9 @@
         },
         "type": "object",
         "required": [
+          "depart_at",
+          "route_distances_km",
+          "recommendations",
           "road_distance_km",
           "travel_minutes",
           "reachable_km",

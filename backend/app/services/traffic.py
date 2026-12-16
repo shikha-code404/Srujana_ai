@@ -8,7 +8,7 @@ import logging
 import threading
 import time
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 import httpx
 
@@ -125,7 +125,7 @@ def live_eta(origin, destination, depart_at: datetime, purpose: str = "trip") ->
         log.info("tomtom route purpose=%s cache=hit", purpose)
         return LiveEta(**cached)
     try:
-        calls = store.count_call(depart_at.date().isoformat())
+        calls = store.count_call(datetime.now(UTC).date().isoformat())
     except Exception:
         calls = 0
     if calls > settings.TOMTOM_DAILY_SOFT_LIMIT:
