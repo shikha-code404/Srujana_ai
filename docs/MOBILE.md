@@ -33,7 +33,7 @@ With the phone connected over USB, `npm run android:run` builds, installs and st
 
 `build:mobile` uses `https://evconnect-api.onrender.com` and its `wss://` origin unless `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_WS_URL` are set. The backend's `CORS_ORIGINS` must include `https://localhost` (Android) and `capacitor://localhost` (iOS); the Render API already does.
 
-Icons and the splash screen come from `frontend/assets/logo.png` (drawn from `logo.svg`). After changing it, run `npm run mobile:assets`.
+The native launcher icons and splash screen use the compact green plug in `frontend/assets/logo.png`. After changing it, run `npm run mobile:assets`. The in-app connection screen and header use the full wordmark from `frontend/public/evconnect-wordmark.webp`.
 
 ### Live reload while developing
 

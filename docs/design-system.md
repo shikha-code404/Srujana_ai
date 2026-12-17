@@ -25,6 +25,8 @@ Use the account photography only on the access screens. Inside a workspace, give
 
 ## Shared visual language
 
+Use the [EVConnect wordmark](../frontend/public/evconnect-wordmark.webp) through [BrandLink](../frontend/components/BrandLink.tsx) in headers. The artwork includes the name. Keep the full mark on a light surface and retain the link’s accessible name and keyboard focus. The Android startup screen uses the same wordmark. Use the green plug by itself for the browser tab and native launcher, where the full name would be too small to read.
+
 Use named Tailwind utilities from the theme. When introducing a color, check its meaning in the other roles and add the token once. Keep image position and overlay gradients local to the image.
 
 | Intent | Theme names | Application |

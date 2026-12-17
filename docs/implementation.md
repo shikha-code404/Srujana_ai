@@ -1,5 +1,17 @@
 # EVConnect implementation and teammate handoff
 
+## EVConnect wordmark · 17 December 2026
+
+The full EVConnect wordmark uses the supplied green charging plug and car silhouette. The public homepage, account flow, signed-in headers and Android connection screen use the same artwork. The browser tab and native Android launcher use the compact plug.
+
+Chrome verified the production web build on the homepage, sign-in, registration, driver, operator and planner screens at 320, 390, 768, 1024 and 1366 px. Workspace checks used mocked API responses and confirmed keyboard navigation from the brand link. All three access tests passed. The mobile static export loaded the connection and sign-in wordmarks at 320, 390 and 844 px with a mocked health check. Capacitor regenerated the Android launcher icons and splash assets. No APK or physical device was used for this review.
+
+## Hosted operator live board · 17 December 2026
+
+The hosted station list returned HTTP 500 because the FastAPI runtime role lacked access to `operator_station_assignments`. The hosted database now grants that role read-only access through a role-specific row-level security policy. FastAPI still checks the signed-in operator’s station assignment. The demo operator could sign in and load the station list and dashboard through the deployed Next.js proxy.
+
+[Alembic revision 0018](../backend/alembic/versions/0018_operator_assignment_runtime_access.py) records the fix for future deployments. The permission change was applied directly to the hosted database so the running Render release can continue to start with revision `0017`. The next backend release that includes `0018` will record it through the normal startup migration.
+
 ## EV owner workspace · 17 December 2026
 
 The owner shell uses the homepage wordmark, paper header and serif titles. Find chargers pairs the map with station cards and refreshes station data every 30 seconds while visible. Station details quote a selected window. My bookings sorts upcoming passes by start time and shows the check-in window from the API clock. Trip planner pairs the route inputs with an endpoint key, map and arrival summary.

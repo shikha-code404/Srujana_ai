@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Zap } from "lucide-react";
+import { BrandWordmark } from "@/components/BrandLink";
 import { Button } from "@/components/ui/button";
 import { readToken } from "@/lib/session";
 import { go } from "@/lib/navigate";
@@ -54,10 +54,9 @@ export default function MobileLaunch() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#1E2C26] px-6 text-center text-[#FAF7EE]">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-[#A13E22]">
-        <Zap className="size-7" aria-hidden />
-      </span>
-      <h1 className="font-heading text-2xl font-bold">EVConnect</h1>
+      <h1 className="rounded-2xl bg-paper px-5 py-4">
+        <BrandWordmark alt="EVConnect" className="h-auto w-48" />
+      </h1>
       {phase === "checking" && <p className="text-sm text-[#C2CDC7]">Connecting…</p>}
       {phase === "waking" && (
         <div role="status" className="max-w-xs space-y-1">
