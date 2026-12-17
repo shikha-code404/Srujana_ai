@@ -176,18 +176,28 @@ test("bookings update the operator, and unmet demand changes the planner ranking
 
   await rahul.goto("/owner/trip");
   await rahul.getByLabel("Battery now (%)").fill("500");
-  await rahul.getByRole("button", { name: "Plan my stop" }).click();
+  await rahul.getByRole("button", { name: "Plan trip" }).click();
   expect(
     await rahul
       .getByLabel("Battery now (%)")
       .evaluate((input: HTMLInputElement) => input.validity.rangeOverflow),
   ).toBe(true);
   await rahul.getByLabel("Battery now (%)").fill("45");
-  await rahul.getByText("Use a checked road distance", { exact: true }).click();
+  await rahul.route(
+    "**/api/backend/api/v1/trips",
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { detail: "Road routing unavailable. Enter a checked road distance to continue." },
+      }),
+    { times: 1 },
+  );
+  await rahul.getByRole("button", { name: "Plan trip" }).click();
+  await expect(rahul.getByLabel("Permitted road distance (km)")).toBeVisible();
   await rahul.getByLabel("Permitted road distance (km)").fill("20");
-  await rahul.getByRole("button", { name: "Plan my stop" }).click();
+  await rahul.getByRole("button", { name: "Plan trip" }).click();
   await expect(
-    rahul.getByText("Destination is reachable with 15% reserve.", { exact: true }),
+    rahul.getByRole("heading", { name: /Destination reachable with .* battery on arrival/ }),
   ).toBeVisible();
   await shoot(rahul, "10-trip-planner");
   await openLonavala(rahul);

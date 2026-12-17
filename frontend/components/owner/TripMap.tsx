@@ -9,11 +9,13 @@ import type { Point } from "./TripPlace";
 import { formatTime } from "@/lib/format";
 
 type Stop = components["schemas"]["StopOut"];
+type DestinationCharger = components["schemas"]["DestinationChargerOut"];
 type Props = {
   start?: Point;
   end?: Point;
   route: number[][];
   stops: Stop[];
+  destinationChargers: DestinationCharger[];
   pin: string;
   pick: (point: Point) => void;
   active: number | null;
@@ -28,7 +30,17 @@ function pinIcon(text: string, color: string) {
     html: `<span style="display:grid;place-items:center;height:32px;border-radius:50%;box-shadow:0 2px 6px #0005;border:3px solid white;background:${color};color:white;font-weight:700;font-size:14px">${text}</span>`,
   });
 }
-function Layers({ start, end, route, stops, pin, pick, active, select }: Props) {
+function Layers({
+  start,
+  end,
+  route,
+  stops,
+  destinationChargers,
+  pin,
+  pick,
+  active,
+  select,
+}: Props) {
   const map = useMapEvents({
     click(e) {
       if (pin) {
@@ -40,7 +52,7 @@ function Layers({ start, end, route, stops, pin, pick, active, select }: Props) 
   const coords = route.map(([lng, lat]): [number, number] => [lat, lng]);
   const bounds = JSON.stringify([
     ...coords,
-    ...[start, end, ...stops].filter((p): p is Point => !!p).map(pair),
+    ...[start, end, ...stops, ...destinationChargers].filter((p): p is Point => !!p).map(pair),
   ]);
   useEffect(() => {
     const points = JSON.parse(bounds) as [number, number][];
@@ -79,6 +91,25 @@ function Layers({ start, end, route, stops, pin, pick, active, select }: Props) 
             offset={[0, -16]}
           >
             {stop.name} · {formatTime(stop.arrival_at)}
+          </Tooltip>
+        </Marker>
+      ))}
+      {destinationChargers.map((charger, i) => (
+        <Marker
+          key={charger.station_id}
+          title={charger.name}
+          position={pair(charger)}
+          icon={pinIcon(`C${i + 1}`, active === charger.station_id ? "#1b6b46" : "#216b5b")}
+          zIndexOffset={active === charger.station_id ? 500 : -100}
+          eventHandlers={{ click: () => select(charger.station_id) }}
+        >
+          <Tooltip
+            key={String(active)}
+            permanent={active === charger.station_id}
+            direction="top"
+            offset={[0, -16]}
+          >
+            {charger.name} · {charger.distance_km} km from destination
           </Tooltip>
         </Marker>
       ))}

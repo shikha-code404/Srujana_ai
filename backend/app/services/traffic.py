@@ -1,7 +1,4 @@
-"""Live-traffic travel times from TomTom Orbis Routing v2, protected by a cache and a daily quota.
-
-Any failure returns None so the planner falls back to the driver's average speed.
-"""
+"""Traffic-aware routes from TomTom Orbis Routing v2, with a cache and daily quota."""
 
 import json
 import logging
@@ -9,6 +6,7 @@ import threading
 import time
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from math import isfinite
 
 import httpx
 
@@ -25,12 +23,9 @@ BUCKET_SECONDS = 300
 class LiveEta:
     distance_km: float
     travel_minutes: float
-    no_traffic_minutes: float
-    delay_minutes: float
-
-    @property
-    def speed_kmh(self) -> float:
-        return self.distance_km / (self.travel_minutes / 60)
+    no_traffic_minutes: float | None
+    delay_minutes: float | None
+    geometry: list[list[float]]
 
 
 class _Store:
@@ -90,47 +85,59 @@ class _Store:
 store = _Store()
 
 
-def cache_key(origin, destination, depart_at: datetime) -> str:
-    bucket = int(depart_at.timestamp()) // BUCKET_SECONDS
-    points = [f"{round(v, 3):.3f}" for v in (*origin, *destination)]
-    return ":".join([*points, str(bucket)])
+def cache_key(origin, destination, depart_at: datetime | None) -> str:
+    bucket = int((depart_at or datetime.now(UTC)).timestamp()) // BUCKET_SECONDS
+    # Route geometry needs a tighter match than a scalar ETA near parallel streets.
+    points = [f"{v:.5f}" for v in (*origin, *destination)]
+    return ":".join(["routes", *points, "scheduled" if depart_at else "now", str(bucket)])
 
 
-def parse(payload: dict) -> LiveEta:
-    summary = payload["routes"][0]["summary"]
+def parse(route: dict) -> LiveEta:
+    summary = route["summary"]
     meters = float(summary["lengthInMeters"])
     seconds = float(summary["travelTimeInSeconds"])
-    delay = max(0.0, float(summary.get("trafficDelayInSeconds", 0)))
-    if meters <= 0 or seconds <= 0:
-        raise ValueError("Empty route")
+    geometry = [
+        [float(point["longitude"]), float(point["latitude"])]
+        for leg in route["legs"]
+        for point in leg["points"]
+    ]
+    raw_delay = summary.get("trafficDelayInSeconds")
+    delay = float(raw_delay) if raw_delay is not None else None
+    if not (isfinite(meters) and meters > 0 and isfinite(seconds) and seconds > 0):
+        raise ValueError("Invalid route summary")
+    if len(geometry) < 2 or any(not (-180 <= x <= 180 and -90 <= y <= 90) for x, y in geometry):
+        raise ValueError("Invalid route geometry")
+    if delay is not None and not (0 <= delay <= seconds):
+        delay = None
     return LiveEta(
         distance_km=meters / 1000,
         travel_minutes=seconds / 60,
-        no_traffic_minutes=max(0.0, seconds - delay) / 60,
-        delay_minutes=delay / 60,
+        no_traffic_minutes=(seconds - delay) / 60 if delay is not None else None,
+        delay_minutes=delay / 60 if delay is not None else None,
+        geometry=geometry,
     )
 
 
-def live_eta(origin, destination, depart_at: datetime, purpose: str = "trip") -> LiveEta | None:
-    """Travel time with live traffic, or None when TomTom is unavailable or not configured."""
+def live_routes(origin, destination, depart_at: datetime | None) -> list[LiveEta]:
+    """Return up to three routes with their own geometry and traffic timings."""
     settings = get_settings()
     if settings.TOMTOM_API_KEY is None or not settings.TOMTOM_API_KEY.get_secret_value():
-        return None
+        return []
     key = cache_key(origin, destination, depart_at)
     try:
         cached = store.get(key)
     except Exception:
         cached = None
     if cached is not None:
-        log.info("tomtom route purpose=%s cache=hit", purpose)
-        return LiveEta(**cached)
+        log.info("tomtom route purpose=trip cache=hit")
+        return [LiveEta(**route) for route in cached["routes"]]
     try:
         calls = store.count_call(datetime.now(UTC).date().isoformat())
     except Exception:
         calls = 0
     if calls > settings.TOMTOM_DAILY_SOFT_LIMIT:
-        log.warning("tomtom route purpose=%s cache=miss skipped=daily_soft_limit", purpose)
-        return None
+        log.warning("tomtom route purpose=trip cache=miss skipped=daily_soft_limit")
+        return []
     points = ":".join(f"{lat},{lng}" for lat, lng in (origin, destination))
     try:
         response = httpx.get(
@@ -139,23 +146,30 @@ def live_eta(origin, destination, depart_at: datetime, purpose: str = "trip") ->
                 "key": settings.TOMTOM_API_KEY.get_secret_value(),
                 "apiVersion": 2,
                 "traffic": "live",
-                "departAt": depart_at.isoformat(timespec="seconds"),
+                "departAt": depart_at.isoformat(timespec="seconds") if depart_at else "now",
+                "maxAlternatives": 2,
+                "routeRepresentation": "polyline",
             },
             timeout=8,
         )
         response.raise_for_status()
-        eta = parse(response.json())
+        routes = []
+        for route in response.json()["routes"][:3]:
+            try:
+                routes.append(parse(route))
+            except (ValueError, KeyError, TypeError):
+                log.warning("tomtom route purpose=trip ignored=incomplete_route")
+        if not routes:
+            raise ValueError("No usable routes")
     except httpx.HTTPStatusError as error:
-        log.warning(
-            "tomtom route purpose=%s cache=miss status=%s", purpose, error.response.status_code
-        )
-        return None
+        log.warning("tomtom route purpose=trip cache=miss status=%s", error.response.status_code)
+        return []
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
-        log.warning("tomtom route purpose=%s cache=miss error=%s", purpose, type(error).__name__)
-        return None
-    log.info("tomtom route purpose=%s cache=miss status=200", purpose)
+        log.warning("tomtom route purpose=trip cache=miss error=%s", type(error).__name__)
+        return []
+    log.info("tomtom route purpose=trip cache=miss status=200")
     try:
-        store.put(key, asdict(eta))
+        store.put(key, {"routes": [asdict(route) for route in routes]})
     except Exception:
         pass
-    return eta
+    return routes

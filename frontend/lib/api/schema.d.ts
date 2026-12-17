@@ -946,6 +946,35 @@ export interface components {
             /** Requests */
             requests: number;
         };
+        /** DestinationChargerOut */
+        DestinationChargerOut: {
+            /** Station Id */
+            station_id: number;
+            /** Charger Id */
+            charger_id: number;
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distance Km */
+            distance_km: number;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
+            /** Connector */
+            connector: string;
+            /** Power Kw */
+            power_kw: number;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "expected_free" | "wait_expected" | "unconfirmed" | "out_of_service";
+        };
         /** ExpansionOut */
         ExpansionOut: {
             /** Suggested */
@@ -1274,6 +1303,17 @@ export interface components {
          * @enum {string}
          */
         Role: "driver" | "operator" | "planner" | "admin";
+        /** RouteOptionOut */
+        RouteOptionOut: {
+            /** Distance Km */
+            distance_km: number;
+            /** Travel Minutes */
+            travel_minutes: number;
+            /** Traffic Delay Minutes */
+            traffic_delay_minutes?: number | null;
+            /** Enough Range */
+            enough_range: boolean;
+        };
         /** RulesOut */
         RulesOut: {
             /**
@@ -1588,11 +1628,8 @@ export interface components {
         TripInput: {
             /** Depart At */
             depart_at?: string | null;
-            /**
-             * Route Index
-             * @default 0
-             */
-            route_index: number;
+            /** Route Index */
+            route_index?: number | null;
             /** Origin Lat */
             origin_lat: number;
             /** Origin Lng */
@@ -1612,7 +1649,7 @@ export interface components {
             /** Full Range Km */
             full_range_km: number;
             /** Average Speed Kmh */
-            average_speed_kmh: number;
+            average_speed_kmh?: number | null;
             /** Permitted Road Distance Km */
             permitted_road_distance_km?: number | null;
         };
@@ -1661,14 +1698,24 @@ export interface components {
             route?: number[][];
             /**
              * Eta Source
-             * @default Driver average speed
              * @enum {string}
              */
-            eta_source: "TomTom live traffic" | "Driver average speed";
+            eta_source: "TomTom live traffic" | "Road-network estimate" | "Typical speed estimate" | "Driver average speed";
             /** Traffic Delay Minutes */
             traffic_delay_minutes?: number | null;
             /** No Traffic Minutes */
             no_traffic_minutes?: number | null;
+            /** Route Options */
+            route_options: components["schemas"]["RouteOptionOut"][];
+            /** Selected Route Index */
+            selected_route_index: number;
+            /**
+             * Route Recommendation
+             * @enum {string}
+             */
+            route_recommendation: "least_delay" | "shortest_time" | "charging" | "unconfirmed";
+            /** Destination Chargers */
+            destination_chargers?: components["schemas"]["DestinationChargerOut"][] | null;
         };
         /**
          * UnmetReason

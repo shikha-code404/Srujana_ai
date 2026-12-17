@@ -193,7 +193,9 @@ def test_routed_pune_stop_includes_matching_price_and_estimates(client, monkeypa
     from app.api.v1 import trips
 
     monkeypatch.setattr(
-        trips, "road_route", lambda points: (10.0, [[73.8475, 18.5308], [73.73, 18.59]])
+        trips,
+        "road_options",
+        lambda *a, **kw: [trips.RoadRoute(10, [[73.8475, 18.5308], [73.73, 18.59]], 15)],
     )
 
     def matrix(points):

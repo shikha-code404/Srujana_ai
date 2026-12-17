@@ -46,6 +46,8 @@ Use named Tailwind utilities from the theme. When introducing a color, check its
 
 Owner workspaces reuse BrandLink, the paper header, a pine selected navigation pill and a serif task heading with a short burnt italic accent. On phones the primary tabs stay at the bottom. Use a pine header for active passes and a quieter chronological list for previous visits. Use the shared footer for the booking simulation disclosure. Distinguish current bay status from availability for a selected time.
 
+Trip Planner puts estimated arrival battery and the 15% reserve decision above the route map. Pair the highlighted route with a text label and show each option’s distance, time and traffic delay when known. Mark destination chargers separately from required stops. The list and pins use the same station names, and each charger card links to its available slots.
+
 Use an action and its object where the consequence matters. Prefer **Reserve bay** or **Review charging details** over **Submit**. Show IST, rupees and the correct unit alongside each value. Keep kW and kWh distinct.
 
 | Situation | Expected behavior |

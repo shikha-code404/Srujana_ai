@@ -2598,6 +2598,71 @@
         ],
         "title": "DemandHour"
       },
+      "DestinationChargerOut": {
+        "properties": {
+          "station_id": {
+            "type": "integer",
+            "title": "Station Id"
+          },
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrival At"
+          },
+          "connector": {
+            "type": "string",
+            "title": "Connector"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "expected_free",
+              "wait_expected",
+              "unconfirmed",
+              "out_of_service"
+            ],
+            "title": "Availability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "charger_id",
+          "name",
+          "lat",
+          "lng",
+          "distance_km",
+          "arrival_at",
+          "connector",
+          "power_kw",
+          "availability"
+        ],
+        "title": "DestinationChargerOut"
+      },
       "ExpansionOut": {
         "properties": {
           "suggested": {
@@ -3521,6 +3586,40 @@
         ],
         "title": "Role"
       },
+      "RouteOptionOut": {
+        "properties": {
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "travel_minutes": {
+            "type": "integer",
+            "title": "Travel Minutes"
+          },
+          "traffic_delay_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traffic Delay Minutes"
+          },
+          "enough_range": {
+            "type": "boolean",
+            "title": "Enough Range"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_km",
+          "travel_minutes",
+          "enough_range"
+        ],
+        "title": "RouteOptionOut"
+      },
       "RulesOut": {
         "properties": {
           "now": {
@@ -4422,11 +4521,17 @@
             "title": "Depart At"
           },
           "route_index": {
-            "type": "integer",
-            "maximum": 2.0,
-            "minimum": 0.0,
-            "title": "Route Index",
-            "default": 0
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Index"
           },
           "origin_lat": {
             "type": "number",
@@ -4474,9 +4579,16 @@
             "title": "Full Range Km"
           },
           "average_speed_kmh": {
-            "type": "number",
-            "maximum": 80.0,
-            "minimum": 10.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 80.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Average Speed Kmh"
           },
           "permitted_road_distance_km": {
@@ -4500,8 +4612,7 @@
           "destination_lat",
           "destination_lng",
           "battery_percent",
-          "full_range_km",
-          "average_speed_kmh"
+          "full_range_km"
         ],
         "title": "TripInput"
       },
@@ -4614,10 +4725,11 @@
             "type": "string",
             "enum": [
               "TomTom live traffic",
+              "Road-network estimate",
+              "Typical speed estimate",
               "Driver average speed"
             ],
-            "title": "Eta Source",
-            "default": "Driver average speed"
+            "title": "Eta Source"
           },
           "traffic_delay_minutes": {
             "anyOf": [
@@ -4640,6 +4752,41 @@
               }
             ],
             "title": "No Traffic Minutes"
+          },
+          "route_options": {
+            "items": {
+              "$ref": "#/components/schemas/RouteOptionOut"
+            },
+            "type": "array",
+            "title": "Route Options"
+          },
+          "selected_route_index": {
+            "type": "integer",
+            "title": "Selected Route Index"
+          },
+          "route_recommendation": {
+            "type": "string",
+            "enum": [
+              "least_delay",
+              "shortest_time",
+              "charging",
+              "unconfirmed"
+            ],
+            "title": "Route Recommendation"
+          },
+          "destination_chargers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DestinationChargerOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Chargers"
           }
         },
         "type": "object",
@@ -4653,7 +4800,11 @@
           "enough_range",
           "distance_source",
           "stops",
-          "assumptions"
+          "assumptions",
+          "eta_source",
+          "route_options",
+          "selected_route_index",
+          "route_recommendation"
         ],
         "title": "TripOut"
       },

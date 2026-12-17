@@ -26,6 +26,8 @@ Open **Sign in** on the homepage. In **Try a role**, look for the **Demo only** 
 3. **Operator and planner.** Open Lonavala to show grouped unmet requests by connector and reason, the busiest requested hours and the difference between scheduled occupancy and actual charging. Switch to Kamshet to see its own booking. In the planner, open Lonavala on **Observed demand** and show the demand change. The exact rank depends on existing activity. Open the Pune forecast and point out the data provenance per vehicle class.
 4. **If asked about arrival.** A driver can check in starting 15 minutes before the slot. Use **Simulate QR scan** on the website after check-in opens. An Android driver can scan the code at the assigned bay. A connected simulator is required to show meter updates. A bay can stay occupied after charging ends.
 
+For a car trip demo, open **Trip planner** and use the default Shivajinagar to Hinjewadi trip. Enter the current charge and range, then choose **Plan trip**. Point out the arrival battery estimate, the highlighted route and its traffic source, and the two closest compatible pilot charging options when available. The cards show the recorded bay status when an opening cannot be estimated.
+
 ## Prepare before presenting
 
 For a one-time rehearsal outside exhibition hours, run `.\.venv\Scripts\python.exe -m app.demo.showcase --traffic` from `backend/` on the pilot database shortly before the walkthrough. The command prints the first staged start time in IST. Use that time for both drivers. It adds fixture accounts and eight labelled scooter bays once, and stages synthetic bookings for Deccan and Lonavala. The sample bookings expire under the standard grace rules.

@@ -1,5 +1,13 @@
 # EVConnect implementation and teammate handoff
 
+## Trip planning with traffic and destination chargers · 17 December 2026
+
+Car trips get route distance, geometry, driving time and delay from the same TomTom route response. The planner prefers a route that keeps the 15% reserve, then compares traffic delay and driving time. If charging is required, it checks the available routes for an itinerary with compatible stops and an open schedule. OSRM supplies road-network estimates when TomTom is unavailable and measures driving distance to charging stops. The interface labels those estimates and distinguishes direct-route traffic from estimated detour timing.
+
+The first result shows estimated arrival battery. For a direct trip, the planner lists up to two compatible pilot stations within 10 km by road that can be reached while preserving the reserve. It ranks bays with an estimated 15-minute opening first, then orders by road distance. Other nearby options carry an explicit service or availability status. The cards link to the station and its slots. The routing service supplies distance and drive time for car trips. Checked distance is available when automatic routing fails and remains required for two-wheelers, which use permitted routes supplied by the driver.
+
+A read-only check of the deployed API confirmed that the existing car trip already uses TomTom on its primary route. A local run of the updated backend against OSRM and the pilot inventory ranked Hinjewadi IT Park and Wakad by road distance and showed both as out of service. Chrome checked the production build at 360, 1024 and 1366 px with fixtures for route selection, destination chargers, a required charging stop and the checked-distance fallback. Twenty focused backend tests passed. The disposable PostGIS database was unavailable for the full database-backed suite.
+
 ## EVConnect wordmark · 17 December 2026
 
 The full EVConnect wordmark uses the supplied green charging plug and car silhouette. The public homepage, account flow, signed-in headers and Android connection screen use the same artwork. The browser tab and native Android launcher use the compact plug.
@@ -61,14 +69,10 @@ The [design system](design-system.md) documents the visual baseline and review p
 
 Not done: push reminders (waiting for reliable backend uptime and scheduling, as decided), iOS, release signing.
 
-## Live traffic in the trip planner on 6 December 2026
+## Initial live traffic integration on 6 December 2026
 
-- `app/services/traffic.py` calls TomTom Orbis Routing v2 `calculateRoute` once per routed trip with `traffic=live` and `departAt` from business time. Orbis v2 has no `computeTravelTimeFor`, so no-traffic time is live travel time minus `trafficDelayInSeconds`. The key stays in the backend environment.
-- The effective speed (TomTom distance / live time) replaces the driver's average speed for travel minutes, stop arrivals and the complete journey. OSRM still supplies geometry and the road-distance matrix. Checked manual distances, including every 2W trip, keep the driver's speed.
-- `TripOut` adds `eta_source`, `traffic_delay_minutes` and `no_traffic_minutes`. The trip page shows "+X min traffic", the ETA source and TomTom attribution, and the speed field becomes optional once live traffic has answered.
-- Quota protection: a five-minute cache keyed by rounded points and a five-minute departure bucket (Redis when configured), and a daily soft limit (`TOMTOM_DAILY_SOFT_LIMIT`, default 2000). A 429, timeout, error, missing key or soft limit falls back to the driver's speed. Logs record purpose and cache hit or miss only.
-- `tests/test_traffic.py` mocks all HTTP: parsing, cache hit, 429, timeout, malformed response, soft limit, missing key, effective speed in the journey and the API fallback. Tests always run with an empty key.
-- Not yet done: re-checking the ETA for upcoming bookings every 10 minutes (spec section 5), and a live TomTom run of Shivajinagar → Hinjewadi and Panvel, which needs the key in `backend/.env`.
+- The first integration used TomTom traffic to adjust driving time for the primary OSRM car route. Alternative routes and checked distances used a speed estimate. The 17 December change uses TomTom geometry and times together.
+- TomTom Orbis Routing v2 uses a five-minute route cache and a daily soft limit (`TOMTOM_DAILY_SOFT_LIMIT`, default 2000). A missing key, provider error or exhausted quota triggers an OSRM estimate. The API key stays in the backend environment. Scheduled booking ETA refreshes remain future work.
 
 ## Vehicle catalogue expansion checked on 6 December 2026
 

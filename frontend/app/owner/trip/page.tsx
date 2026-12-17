@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import TripPlace, { place, type Point } from "@/components/owner/TripPlace";
-import { api, unwrap } from "@/lib/api";
+import { api, ApiError, unwrap } from "@/lib/api";
 import { useAsync } from "@/hooks/useAsync";
 import { stationHref } from "@/lib/routes";
 import { formatDay, formatTime, formatRupees } from "@/lib/format";
@@ -30,6 +30,12 @@ const routes = [
 const duration = (n: number) =>
   n < 60 ? n + " min" : Math.floor(n / 60) + " h " + (n % 60) + " min";
 const arrival = (plan: Plan, minutes: number) => Date.parse(plan.depart_at) + minutes * 60000;
+const chargerAvailability = {
+  expected_free: "Expected free",
+  wait_expected: "Wait expected",
+  unconfirmed: "Availability unconfirmed",
+  out_of_service: "Out of service",
+};
 
 export default function TripPlanner() {
   const vehicles = useAsync("trip-vehicle", () => unwrap(api.GET("/api/v1/auth/vehicles")));
@@ -42,12 +48,15 @@ export default function TripPlanner() {
   const [later, setLater] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [routingFailed, setRoutingFailed] = useState(false);
   const [result, setResult] = useState<{ plan: Plan; request: Request } | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [alternatives, setAlternatives] = useState(false);
   const plan = result?.plan;
   const required = plan?.journey_feasible && !plan.enough_range;
-  const stops = plan ? (alternatives ? plan.recommendations : plan.stops) : [];
+  const stops =
+    plan && !plan.enough_range ? (alternatives ? plan.recommendations : plan.stops) : [];
+  const nearby = plan?.destination_chargers ?? [];
   const eta =
     plan?.total_journey_minutes != null ? arrival(plan, plan.total_journey_minutes) : null;
   function reset() {
@@ -64,9 +73,13 @@ export default function TripPlanner() {
     try {
       const data = await unwrap(api.POST("/api/v1/trips", { body: request }));
       setResult({ plan: data, request });
+      if (!request.permitted_road_distance_km) setRoutingFailed(false);
       setAlternatives(false);
       setActive(null);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 503 && !request.permitted_road_distance_km) {
+        setRoutingFailed(true);
+      }
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -93,10 +106,8 @@ export default function TripPlanner() {
       destination_lng: end.point.lng,
       battery_percent: Number(f.get("battery")),
       full_range_km: Number(f.get("range")),
-      average_speed_kmh: Number(f.get("speed")),
       permitted_road_distance_km: f.get("distance") ? Number(f.get("distance")) : null,
       depart_at: departure?.toISOString() ?? null,
-      route_index: 0,
     });
   }
   return (
@@ -224,57 +235,48 @@ export default function TripPlanner() {
               />
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="min-w-0">
-              Full range (km)
-              <Input
-                name="range"
-                type="number"
-                required
-                min={1}
-                max={1500}
-                step="any"
-                defaultValue={vehicle?.full_range_km ?? 250}
-              />
-            </label>
-            <label className="min-w-0">
-              Avg. speed (km/h)
-              <Input
-                key={mode}
-                name="speed"
-                type="number"
-                required
-                min={10}
-                max={80}
-                defaultValue={mode === "pune" ? 35 : 60}
-              />
-            </label>
-          </div>
-          <details key={mode} open={light}>
-            <summary className="cursor-pointer font-medium">Use a checked road distance</summary>
-            <p className="my-2 text-xs text-muted-ink">
-              Required for two-wheelers. Use a permitted route. A manual distance gives a time and
-              range estimate only.
-            </p>
-            <label>
-              Permitted road distance (km)
-              <Input
-                name="distance"
-                type="number"
-                min={0.1}
-                max={500}
-                step="any"
-                required={light}
-              />
-            </label>
-          </details>
+          <label className="flex items-center justify-between gap-3 font-semibold">
+            Full range (km)
+            <Input
+              className="w-24"
+              name="range"
+              type="number"
+              required
+              min={1}
+              max={1500}
+              step="any"
+              defaultValue={vehicle?.full_range_km ?? 250}
+            />
+          </label>
+          {(light || routingFailed) && (
+            <details key={mode} open>
+              <summary className="cursor-pointer font-medium">Use a checked road distance</summary>
+              <p className="my-2 text-xs text-muted-ink">
+                {light
+                  ? "Use a permitted road route for your vehicle. Automatic routing is for cars."
+                  : "Automatic routing is unavailable. Leave this blank to try again."}{" "}
+                A checked distance gives a time and range estimate only.
+              </p>
+              <label>
+                Permitted road distance (km)
+                <Input
+                  name="distance"
+                  type="number"
+                  min={0.1}
+                  max={500}
+                  step="any"
+                  required={light}
+                />
+              </label>
+            </details>
+          )}
           <p className="text-xs text-muted-ink">
-            Selected points go to OSRM for road routing. TomTom provides address search and traffic
-            estimates when available.
+            TomTom uses your selected places for routing and traffic. OSRM supplies road distances
+            for charging stops and a route estimate when live traffic is unavailable.
           </p>
           <Button className="min-h-12 w-full rounded-full" type="submit" loading={busy}>
             <Route />
-            Plan my stop
+            Plan trip
           </Button>
         </fieldset>
         {error && (
@@ -284,6 +286,117 @@ export default function TripPlanner() {
         )}
       </form>
       <div className="grid min-w-0 gap-4">
+        {plan && (
+          <section aria-live="polite" className="rounded-3xl bg-pine p-5 text-paper sm:p-6">
+            <h2 className="font-serif text-3xl font-normal leading-tight text-inherit">
+              {plan.enough_range && plan.destination_soc != null
+                ? `Destination reachable with ${plan.destination_soc}% battery on arrival`
+                : plan.journey_feasible && plan.destination_soc != null
+                  ? `Arrive with ${plan.destination_soc}% battery after charging`
+                  : "A complete route is unconfirmed"}
+            </h2>
+            <p className="mt-2 text-sm text-[#C2CDC7]">
+              {plan.enough_range
+                ? "You can keep your 15% reserve without a charging stop."
+                : plan.planning_message}
+            </p>
+            <div className="mt-4 flex flex-wrap justify-between gap-4 border-t border-white/20 pt-4">
+              <div>
+                <p className="text-xs uppercase tracking-wider text-gold">
+                  Leave · {formatDay(plan.depart_at)}
+                </p>
+                <strong className="font-serif text-3xl font-normal tabular-nums">
+                  {formatTime(plan.depart_at)}
+                </strong>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-gold">
+                  {plan.planned_road_distance_km ?? plan.road_distance_km} km ·{" "}
+                  {eta ? "Total" : "Driving only"}
+                </p>
+                <strong className="font-serif text-3xl font-normal tabular-nums">
+                  {duration(plan.total_journey_minutes ?? plan.travel_minutes)}
+                </strong>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-gold">
+                  Arrival · {eta ? formatDay(eta) : "IST"}
+                </p>
+                <strong className="font-serif text-3xl font-normal tabular-nums">
+                  {eta ? formatTime(eta) : "Unconfirmed"}
+                </strong>
+              </div>
+            </div>
+            <p className="mt-3 text-sm text-[#C2CDC7]">
+              {plan.eta_source === "TomTom live traffic"
+                ? `${required ? "Direct route uses TomTom traffic" : "TomTom traffic estimate"}${plan.traffic_delay_minutes != null ? ` · ${plan.traffic_delay_minutes} min delay` : ""}`
+                : `${plan.eta_source} · live traffic unavailable`}
+            </p>
+            <details className="mt-2 text-xs text-[#C2CDC7]">
+              <summary className="cursor-pointer">How we estimated this trip</summary>
+              <p className="mt-2">
+                {plan.distance_source} · {plan.assumptions}
+              </p>
+            </details>
+          </section>
+        )}
+        {plan?.enough_range && (
+          <section aria-label="Chargers near destination" className="grid gap-3">
+            <h2 className="text-lg font-semibold">Chargers near destination</h2>
+            {nearby.length ? (
+              <>
+                <p className="text-sm text-muted-ink">
+                  {vehicle
+                    ? "Nearby compatible pilot chargers."
+                    : "Nearby pilot chargers for cars. Add your vehicle to check compatibility."}{" "}
+                  Bays expected to be free at arrival appear first.
+                </p>
+                <ol className="grid gap-3 sm:grid-cols-2">
+                  {nearby.map((charger, index) => (
+                    <li
+                      key={charger.station_id}
+                      className={`min-w-0 rounded-2xl border bg-paper p-4 ${active === charger.station_id ? "border-avail ring-1 ring-avail" : "border-warm-border"}`}
+                    >
+                      <p className="text-xs font-semibold text-teal-ink">
+                        {index === 0 && charger.availability === "expected_free"
+                          ? "Closest available"
+                          : chargerAvailability[charger.availability]}{" "}
+                        · {charger.distance_km} km by road
+                      </p>
+                      <button
+                        type="button"
+                        className="mt-1 min-h-8 text-left font-semibold hover:underline"
+                        onClick={() => setActive(charger.station_id)}
+                      >
+                        {charger.name}
+                      </button>
+                      <p className="text-sm text-muted-ink">
+                        {charger.connector} · {charger.power_kw} kW
+                      </p>
+                      <Link
+                        href={stationHref(charger.station_id)}
+                        className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-burnt hover:underline"
+                      >
+                        {charger.availability === "out_of_service"
+                          ? "View station"
+                          : "Check available slots"}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="rounded-xl border border-warm-border bg-paper p-4 text-sm text-muted-ink">
+                {plan.destination_chargers == null
+                  ? "Availability near the destination could not be checked for this estimate."
+                  : "No matching pilot charger was found within 10 km that you can reach while keeping your 15% reserve."}{" "}
+                <Link href="/owner" className="font-semibold text-burnt underline">
+                  Find chargers
+                </Link>
+              </p>
+            )}
+          </section>
+        )}
         <section className="overflow-hidden rounded-3xl border border-warm-border bg-paper">
           <div className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
             <h2 className="font-semibold">
@@ -319,6 +432,7 @@ export default function TripPlanner() {
             select={setActive}
             route={plan?.route ?? []}
             stops={stops}
+            destinationChargers={nearby}
           />
           <div className="p-4 text-sm text-muted-ink">
             {!plan ? (
@@ -340,24 +454,55 @@ export default function TripPlanner() {
                   Select A or B to move a pin.
                 </p>
               </div>
-            ) : !plan.route?.length ? (
-              <p>Manual estimate · No road geometry or charging stops available.</p>
+            ) : result?.request.permitted_road_distance_km ? (
+              <p>Checked-distance estimate · Road geometry unavailable.</p>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                {plan.route_distances_km.map((km, i) => (
-                  <Button
-                    key={i}
-                    size="sm"
-                    disabled={busy}
-                    variant={i === result?.request.route_index ? "secondary" : "outline"}
-                    aria-pressed={i === result?.request.route_index}
-                    onClick={() => {
-                      if (result) void run({ ...result.request, route_index: i });
-                    }}
-                  >
-                    {i ? "Route " + (i + 1) : "Suggested route"} · {km} km
-                  </Button>
-                ))}
+              <div className="grid gap-2">
+                <p className="flex items-center gap-2 font-semibold text-pine">
+                  {plan.route?.length ? (
+                    <span aria-hidden className="h-1 w-6 rounded-full bg-teal-ink" />
+                  ) : null}
+                  {required
+                    ? "Route via charging stops"
+                    : result?.request.route_index != null
+                      ? "Selected route"
+                      : plan.route_recommendation === "least_delay"
+                        ? "Recommended route · least traffic delay within range"
+                        : plan.enough_range
+                          ? "Recommended route within range"
+                          : "Route preview · charging itinerary unconfirmed"}
+                </p>
+                {!plan.route?.length && <p>Road geometry is temporarily unavailable.</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  {plan.route_options.map((route, i) => (
+                    <Button
+                      key={i}
+                      size="sm"
+                      disabled={busy}
+                      variant={i === plan.selected_route_index ? "secondary" : "outline"}
+                      aria-pressed={i === plan.selected_route_index}
+                      onClick={() => {
+                        if (result) void run({ ...result.request, route_index: i });
+                      }}
+                      className="h-auto min-h-9 whitespace-normal text-left"
+                    >
+                      Route {i + 1} · {route.distance_km} km · {duration(route.travel_minutes)}
+                      {route.traffic_delay_minutes != null &&
+                        ` · ${route.traffic_delay_minutes} min delay`}
+                      {!route.enough_range && " · needs charging"}
+                    </Button>
+                  ))}
+                  {result?.request.route_index != null && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => void run({ ...result.request, route_index: null })}
+                    >
+                      Recommend a route
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -367,135 +512,88 @@ export default function TripPlanner() {
             Checking road distances, traffic and charger schedules…
           </p>
         )}
-        {plan && result && (
-          <>
-            <section aria-live="polite" className="rounded-3xl bg-pine p-6 text-paper">
-              <div className="flex flex-wrap justify-between gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-gold">
-                    Leave · {formatDay(plan.depart_at)}
-                  </p>
-                  <strong className="font-serif text-3xl font-normal tabular-nums">
-                    {formatTime(plan.depart_at)}
-                  </strong>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-gold">
-                    {plan.planned_road_distance_km ?? plan.road_distance_km} km ·{" "}
-                    {eta ? "Total" : "Driving only"}
-                  </p>
-                  <strong className="font-serif text-3xl font-normal tabular-nums">
-                    {duration(plan.total_journey_minutes ?? plan.travel_minutes)}
-                  </strong>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-gold">
-                    Arrival · {eta ? formatDay(eta) : "IST"}
-                  </p>
-                  <strong className="font-serif text-3xl font-normal tabular-nums">
-                    {eta ? formatTime(eta) : "Unconfirmed"}
-                  </strong>
-                </div>
-              </div>
-              <p className="mt-4 border-t border-white/20 pt-3 text-sm">{plan.planning_message}</p>
-              <p className="mt-2 text-xs text-[#C2CDC7]">
-                {plan.reachable_km} km with reserve{" "}
-                {plan.destination_soc != null && " · " + plan.destination_soc + "% on arrival"} ·{" "}
-                {plan.eta_source === "TomTom live traffic"
-                  ? "TomTom traffic estimate · " + plan.traffic_delay_minutes + " min delay"
-                  : "Estimated at " + result.request.average_speed_kmh + " km/h · no traffic data"}
+        {plan && !plan.enough_range && !result?.request.permitted_road_distance_km && (
+          <section className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg">
+                {required && !alternatives
+                  ? "Charging stops in travel order"
+                  : "Top charging options"}
+              </h2>
+              {required && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setAlternatives(!alternatives);
+                    setActive(null);
+                  }}
+                >
+                  {alternatives ? "Show itinerary" : "Compare first stops"}
+                </Button>
+              )}
+            </div>
+            {(!required || alternatives) && (
+              <p className="text-sm text-muted-ink">
+                Up to three reachable first stops ranked by expected wait, detour and price. Each is
+                a separate option.
               </p>
-              <details className="mt-2 text-xs text-[#C2CDC7]">
-                <summary className="cursor-pointer">How we estimated this trip</summary>
-                <p className="mt-2">
-                  {plan.distance_source} · {plan.assumptions}
-                </p>
-              </details>
-            </section>
-            {!!plan.route?.length && (
-              <section className="grid gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg">
-                    {required && !alternatives
-                      ? "Charging stops in travel order"
-                      : "Top charging options"}
-                  </h2>
-                  {required && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setAlternatives(!alternatives);
-                        setActive(null);
-                      }}
-                    >
-                      {alternatives ? "Show itinerary" : "Compare first stops"}
-                    </Button>
-                  )}
-                </div>
-                {(!required || alternatives) && (
-                  <p className="text-sm text-muted-ink">
-                    Up to three reachable first stops ranked by expected wait, detour and price.
-                    Each is a separate option.
-                  </p>
-                )}
-                {!stops.length && (
-                  <p className="rounded-lg border p-4 text-sm">
-                    No compatible stops found along this route within your remaining range.{" "}
-                    <Link href="/owner" className="underline">
-                      Find nearby chargers
-                    </Link>
-                  </p>
-                )}
-                {stops.map((s, i) => {
-                  const time = new Date(s.arrival_at);
-                  return (
-                    <article
-                      key={s.station_id}
-                      className={`rounded-2xl border bg-paper p-5 ${active === s.station_id ? "border-avail ring-1 ring-avail" : ""}`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <button
-                          className="flex items-center gap-2 text-left font-semibold hover:underline"
-                          onClick={() => setActive(s.station_id)}
-                        >
-                          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-burnt text-sm text-white">
-                            {i + 1}
-                          </span>
-                          {s.name}
-                        </button>
-                        <span className="font-semibold text-teal-ink">
-                          {formatDay(time)} · {formatTime(time)} IST
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm">
-                        {s.arrival_soc}% at arrival · {s.detour_km} km detour ·{" "}
-                        {formatRupees(s.price_per_kwh)}/kWh
-                      </p>
-                      <p className="mt-1 text-sm text-muted-ink">
-                        {s.predicted_wait_minutes == null
-                          ? "Wait unknown"
-                          : s.predicted_wait_minutes
-                            ? "Expected wait " + duration(s.predicted_wait_minutes)
-                            : "No wait expected"}{" "}
-                        ·{" "}
-                        {s.reserved_minutes
-                          ? duration(s.reserved_minutes) + " at stop to " + s.departure_soc + "%"
-                          : "Charging time needs confirmed vehicle limits"}{" "}
-                        {s.estimated_cost != null && " · " + formatRupees(s.estimated_cost)}
-                      </p>
-                      <Link
-                        href={stationHref(s.station_id)}
-                        className="mt-4 inline-flex min-h-11 items-center rounded-full bg-burnt px-5 text-sm font-semibold text-white hover:bg-burnt-hover"
-                      >
-                        Check available slots
-                      </Link>
-                    </article>
-                  );
-                })}
-              </section>
             )}
-          </>
+            {!stops.length && (
+              <p className="rounded-lg border p-4 text-sm">
+                No compatible stops found along this route within your remaining range.{" "}
+                <Link href="/owner" className="underline">
+                  Find nearby chargers
+                </Link>
+              </p>
+            )}
+            {stops.map((s, i) => {
+              const time = new Date(s.arrival_at);
+              return (
+                <article
+                  key={s.station_id}
+                  className={`rounded-2xl border bg-paper p-5 ${active === s.station_id ? "border-avail ring-1 ring-avail" : ""}`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <button
+                      className="flex items-center gap-2 text-left font-semibold hover:underline"
+                      onClick={() => setActive(s.station_id)}
+                    >
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-burnt text-sm text-white">
+                        {i + 1}
+                      </span>
+                      {s.name}
+                    </button>
+                    <span className="font-semibold text-teal-ink">
+                      {formatDay(time)} · {formatTime(time)} IST
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm">
+                    {s.arrival_soc}% at arrival · {s.detour_km} km detour ·{" "}
+                    {formatRupees(s.price_per_kwh)}/kWh
+                  </p>
+                  <p className="mt-1 text-sm text-muted-ink">
+                    {s.predicted_wait_minutes == null
+                      ? "Wait unknown"
+                      : s.predicted_wait_minutes
+                        ? "Expected wait " + duration(s.predicted_wait_minutes)
+                        : "No wait expected"}{" "}
+                    ·{" "}
+                    {s.reserved_minutes
+                      ? duration(s.reserved_minutes) + " at stop to " + s.departure_soc + "%"
+                      : "Charging time needs confirmed vehicle limits"}{" "}
+                    {s.estimated_cost != null && " · " + formatRupees(s.estimated_cost)}
+                  </p>
+                  <Link
+                    href={stationHref(s.station_id)}
+                    className="mt-4 inline-flex min-h-11 items-center rounded-full bg-burnt px-5 text-sm font-semibold text-white hover:bg-burnt-hover"
+                  >
+                    Check available slots
+                  </Link>
+                </article>
+              );
+            })}
+          </section>
         )}
       </div>
     </div>
