@@ -45,6 +45,9 @@ def test_refused_booking_raises_demand_in_the_stations_cell(planner, seeded, clo
         book(seeded, "Lonavala", at(15, 30), email=email)
     seeded.flush()
 
+    # Repeating a refused request for the same slot is still one unmet trip.
+    book(seeded, "Lonavala", at(15, 30), email="sneha@demo")
+    seeded.flush()
     after = _site(planner, "Lonavala")
     assert after["unmet_7d"] == 1
     assert after["score"] > before["score"]

@@ -91,7 +91,7 @@ export default function TripMap(props: Props) {
       center={[18.68, 73.58]}
       zoom={9}
       scrollWheelZoom={false}
-      className={`isolate z-0 h-72 w-full sm:h-96 ${props.pin ? "!cursor-crosshair" : ""}`}
+      className={`isolate z-0 h-72 w-full sm:h-96 lg:h-[clamp(360px,52dvh,580px)] ${props.pin ? "!cursor-crosshair" : ""}`}
     >
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

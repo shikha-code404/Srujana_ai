@@ -64,7 +64,7 @@ export default function ChargerSetup({
   }
 
   return (
-    <details className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+    <details className="rounded-3xl border border-warm-border bg-paper p-4 sm:p-5">
       <summary className="inline-flex min-h-10 cursor-pointer items-center gap-2 font-semibold text-[#252925]">
         <PlusCircle className="size-4 text-[#A13E22]" aria-hidden />
         <span>Add a charger</span>

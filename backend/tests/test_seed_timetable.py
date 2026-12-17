@@ -16,6 +16,7 @@ def test_timetable_covers_december_and_concentrates_demand_at_peaks():
     ]
     assert min(start.date() for start, _ in slots) == DEFAULT_START
     assert max(end.date() for _, end in slots) == DEFAULT_END
+    assert all(end.hour <= 12 for _, end in slots if end.date() == DEFAULT_END)
     assert sum(start.hour == 9 for start, _ in slots) > 2 * sum(
         start.hour == 14 for start, _ in slots
     )
@@ -37,6 +38,7 @@ def test_timetable_reruns_and_affects_estimated_wait(seeded, monkeypatch):
 
     assert counts["timetable_bookings"] > counts["timetable_sessions"] > 0
     assert wait_minutes(seeded, bay, arrival, 30) > 0
+    assert counts["timetable_unmet"] > 0
     assert (
         seeded.scalar(select(func.count()).select_from(ChargingSession))
         == counts["timetable_sessions"]
@@ -44,6 +46,7 @@ def test_timetable_reruns_and_affects_estimated_wait(seeded, monkeypatch):
     assert seed_timetable(seeded, DEFAULT_START, DEFAULT_END) == {
         "timetable_bookings": 0,
         "timetable_sessions": 0,
+        "timetable_unmet": 0,
     }
     assert (
         seeded.scalar(

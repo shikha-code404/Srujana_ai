@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EmptyState } from "@/components/States";
 import type { Dashboard } from "@/lib/api";
@@ -9,7 +10,6 @@ type Row = { label: string; utilisation: number; revenue: number; scheduled: num
 const AXIS = { fontSize: 11, fill: "#5C6158" };
 const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
-// Two measures on different scales get two charts, never a second y-axis.
 function Chart({
   title,
   rows,
@@ -36,7 +36,7 @@ function Chart({
             barCategoryGap={2}
           >
             <CartesianGrid vertical={false} stroke="#D8D0C0" />
-            <XAxis dataKey="label" tick={AXIS} tickLine={false} interval={5} />
+            <XAxis dataKey="label" tick={AXIS} tickLine={false} minTickGap={12} />
             <YAxis
               tick={AXIS}
               tickLine={false}
@@ -65,6 +65,8 @@ function Chart({
 }
 
 export default function HourlyCharts({ data }: { data: Dashboard }) {
+  const [field, setField] = useState<"scheduled" | "utilisation" | "revenue">("scheduled");
+  const hour = Math.floor((Date.parse(data.now) - Date.parse(data.day_start)) / 3600000);
   const rows: Row[] = data.hourly.map((h) => ({
     label: hourLabel(h.hour),
     utilisation: h.utilisation_pct,
@@ -73,9 +75,9 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
   }));
   const active = rows.filter((r) => r.utilisation > 0 || r.revenue > 0 || r.scheduled > 0);
   return (
-    <section className="grid content-start gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+    <section className="grid content-start gap-3 rounded-3xl border border-warm-border bg-paper p-4 sm:p-5">
       <div className="border-b border-[#D8D0C0] pb-3">
-        <h2 className="text-lg font-bold text-[#252925]">Today by hour</h2>
+        <h2 className="font-serif text-3xl font-normal text-pine">Today by hour</h2>
         <p className="text-xs text-[#5C6158]">
           Scheduled capacity, actual charging and revenue (IST)
         </p>
@@ -84,31 +86,33 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
         <EmptyState>No charging sessions or bookings today.</EmptyState>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Chart
-              title="Scheduled occupancy (%)"
-              rows={rows}
-              field="scheduled"
-              color="#8F3F08"
-              format={(v) => `${v}%`}
-              max={100}
-            />
-            <Chart
-              title="Utilisation (%)"
-              rows={rows}
-              field="utilisation"
-              color="#1E2C26"
-              format={(v) => `${v}%`}
-              max={100}
-            />
-            <Chart
-              title="Revenue (₹)"
-              rows={rows}
-              field="revenue"
-              color="#A13E22"
-              format={formatRupees}
-            />
+          <div role="group" aria-label="Hourly metric" className="flex flex-wrap gap-1">
+            {(["scheduled", "utilisation", "revenue"] as const).map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={key === field}
+                onClick={() => setField(key)}
+                className="rounded-full px-3 py-2 text-sm font-semibold capitalize hover:bg-limestone aria-pressed:bg-pine aria-pressed:text-paper"
+              >
+                {key}
+              </button>
+            ))}
           </div>
+          <Chart
+            title={
+              field === "scheduled"
+                ? "Booked or in use · full day (%)"
+                : field === "utilisation"
+                  ? "Charging time so far (%)"
+                  : "Revenue so far (₹)"
+            }
+            rows={field === "scheduled" ? rows : rows.slice(0, hour + 1)}
+            field={field}
+            color={field === "utilisation" ? "#1E2C26" : "#A13E22"}
+            format={field === "revenue" ? formatRupees : (v) => v + "%"}
+            max={field === "revenue" ? undefined : 100}
+          />
           <details className="text-sm">
             <summary className="min-h-9 cursor-pointer font-medium text-[#A13E22]">
               Show as table
@@ -126,9 +130,13 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
                 {active.map((r) => (
                   <tr key={r.label} className="border-b border-[#D8D0C0] last:border-b-0">
                     <td className="py-1.5 text-[#252925]">{r.label}</td>
-                    <td className="text-[#252925]">{r.utilisation}%</td>
+                    <td className="text-[#252925]">
+                      {r.label > hourLabel(hour) ? "—" : r.utilisation + "%"}
+                    </td>
                     <td className="text-[#252925]">{r.scheduled}%</td>
-                    <td className="text-[#252925]">{formatRupees(r.revenue)}</td>
+                    <td className="text-[#252925]">
+                      {r.label > hourLabel(hour) ? "—" : formatRupees(r.revenue)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

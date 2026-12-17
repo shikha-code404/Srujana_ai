@@ -33,7 +33,7 @@ function siteRows(site: Site): [string, React.ReactNode][] {
       "Unmet CCS2 requests",
       demandObserved(site) ? `${site.unmet_7d} in 7 days` : "Unavailable: no station nearby",
     ],
-    ["Nearby fast chargers", site.nearby_fast_chargers],
+    ["Nearby fast chargers (CCS2)", site.nearby_fast_chargers],
   ];
 }
 
@@ -53,19 +53,7 @@ export default function Preview({
   onDetails: () => void;
   onClear: () => void;
 }) {
-  if (!station && !site) {
-    return (
-      <section
-        aria-label="Selected location"
-        className="hidden rounded-xl border border-dashed border-[#D8D0C0] bg-[#FFFCF6] p-4 lg:block"
-      >
-        <p className="text-sm text-[#5C6158]">
-          Select a station pin, H3 cell, or site row below to inspect its summary and open full
-          details.
-        </p>
-      </section>
-    );
-  }
+  if (!station && !site) return null;
 
   return (
     <section

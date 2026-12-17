@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -93,6 +93,7 @@ class BoardSession(BaseModel):
 
 
 class BoardCharger(BaseModel):
+    next_reservation_at: datetime | None
     id: int
     code: str
     charger_type: ChargerType
@@ -144,7 +145,27 @@ class ExpansionOut(BaseModel):
     reason: str | None
 
 
+class StationDay(BaseModel):
+    day: date
+    completed_sessions: int
+    energy_kwh: float
+    revenue: float
+    unmet_requests: int
+
+
+class StationOutlook(BaseModel):
+    day: date
+    comparison_days: int
+    peak_hour: int
+    expected_utilisation_pct: float
+    average_daily_revenue: float
+
+
 class DashboardOut(BaseModel):
+    history: list[StationDay]
+    outlook: StationOutlook | None
+    walkin_buffer_minutes: int
+    walkin_time_factor: float
     station_id: int
     station_name: str
     now: datetime

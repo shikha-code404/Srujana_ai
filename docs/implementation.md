@@ -1,5 +1,13 @@
 # EVConnect implementation and teammate handoff
 
+## EV owner workspace · 17 December 2026
+
+The owner shell uses the homepage wordmark, paper header and serif titles. Find chargers pairs the map with station cards and refreshes station data every 30 seconds while visible. Station details quote a selected window. My bookings sorts upcoming passes by start time and shows the check-in window from the API clock. Trip planner pairs the route inputs with an endpoint key, map and arrival summary.
+
+For a scheduled walkthrough see [Saturday exhibition](presentation.md#saturday-exhibition). The opt-in scheduler uses a single local date and the two named showcase accounts. Simulated passes use no payment provider. The standard booking and check-in flows still enforce availability, vehicle compatibility and QR validation.
+
+Web review used a production build with demo profiles enabled, a local PostGIS database and the OCPP simulator. At 390, 1024 and 1366 px, the owner map, list, station, bookings and trip pages fit the viewport. Checks covered a full station, alternative selection, booking confirmation, pass display, cancellation and a manual trip estimate. Backend tests cover repeated staging from opening through 16:59 and the 17:00 cutoff.
+
 ## Homepage and account experience · 17 December 2026
 
 The [design system](design-system.md) documents the visual baseline and review procedure for future screens. The public website and account flow establish the pattern. The signed-in workspace work below remains separate.
@@ -160,3 +168,19 @@ The PoC should let a reviewer see a driver booking arrive on the operator’s ti
 | Operator dashboard | [Operator page](../frontend/app/operator/page.tsx), [operator components](../frontend/components/operator) |
 | Demand and site scores | [Planner service](../backend/app/services/planner.py), [analytics routes](../backend/app/api/v1/analytics.py), [live update hook](../frontend/hooks/useLiveStation.ts) |
 | Verification | [Playwright story](../frontend/e2e/demo.spec.ts), [CI workflow](../.github/workflows/ci.yml), [agent checks](AGENTS.md#checks-before-handoff) |
+
+### Operator and planner dashboards
+
+The operator overview prioritises physical bay clearance, equipment problems and waiting walk-ins. A walk-in estimate uses dashboard time, connector, bay state, session state, the next reservation and the API's duration multiplier and buffer. Starting still requires the server check. Scheduled occupancy includes future bookings. Utilisation and revenue stop at the current IST hour.
+
+The planner ranks CCS2 opportunities. Each refused driver, station and requested start counts once in the trailing seven days. The operator also groups by connector. Only CCS2 capacity and usage inform utilisation, and only measured walk-in waits earn waiting points. Booked start delay is a separate diagnostic. Registration growth needs twelve historical and twelve forecast months. Station filters affect matching inventory on the map and list, while details preserve the full inventory. Demo totals include synthetic records and any interactive bookings.
+
+### Walk-in scheduling
+
+The dashboard exposes each bay’s next active reservation start independently of the timeline window. The operator UI enables the oldest fitting request per connector. An arrival holds no capacity. Starts recheck the bay under the same row lock used for reservations. A rejected start stays queued. The five-minute turnaround counts towards walk-in admission, subsequent advance bookings and trip estimates. An overdue open session blocks further allocation until closure and confirmed clearance. Booking simulation is disclosed in the role footer. No-deposit passes still show their payment terms.
+
+### December timetable and station outlook
+
+The default timetable covers December 6 through December 19 at noon IST. Completed slots have varied charging duration and power, with revenue calculated from delivered kWh and the charger tariff. Future slots contribute to planned occupancy. Historical refusals are added only for slots where all seeded bays for the connector were booked. The timetable is optional and repeatable.
+
+Operators have one explicit station assignment. Meera opens Lonavala and the Pune operator opens Shivajinagar. Existing logins with one unambiguous station are backfilled. Other multi-station network logins require an explicit assignment before they can access a station. The station’s 14-day history and next-day baseline use station-scoped data. The model averages comparable prior weekdays or weekend days with completed sessions. It needs at least two comparison days.

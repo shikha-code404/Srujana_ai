@@ -97,3 +97,14 @@ export function rankRationale(site: Site, rank: number): string {
   }
   return `Ranks #${rank} (${site.score}/100) primarily on ${top.join(" and ")}, with ${observedText}.`;
 }
+
+export function siteAction(site: Site) {
+  if (!demandObserved(site)) return "Survey local demand before sizing the site";
+  if (site.unmet_7d > 0)
+    return site.nearby_fast_chargers
+      ? "Check rejected slots against peak usage"
+      : "Investigate unmet demand for fast charging";
+  if (!site.nearby_fast_chargers) return "Check access to fast charging";
+  if (site.mean_walk_in_wait_minutes) return "Review walk-in delays before adding capacity";
+  return "Monitor usage before expanding";
+}

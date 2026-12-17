@@ -12,9 +12,14 @@ def _headers(client, email):
 def test_operator_sees_only_own_stations(client, seeded):
     listed = client.get("/api/v1/operator/stations", headers=_headers(client, "meera@demo")).json()
 
-    assert [s["short_name"] for s in listed][:2] == ["Pune", "Hinjewadi"]
-    assert len(listed) == 10
-    other = station(seeded, "Kothrud").id
+    assert [s["short_name"] for s in listed] == ["Lonavala"]
+    pune = _headers(client, "pune-operator@demo")
+    assert [
+        s["short_name"] for s in client.get("/api/v1/operator/stations", headers=pune).json()
+    ] == ["Pune"]
+    other = station(seeded, "Pune").id  # Same charging network, different station.
+    own_url = f"/api/v1/operator/stations/{listed[0]['id']}/dashboard"
+    assert client.get(own_url, headers=pune).status_code == 403
     url = f"/api/v1/operator/stations/{other}/dashboard"
     assert client.get(url, headers=_headers(client, "meera@demo")).status_code == 403
     assert client.get(url, headers=_headers(client, "rahul@demo")).status_code == 403

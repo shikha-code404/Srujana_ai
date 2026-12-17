@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, Compass, Route, UserRound } from "lucide-react";
 import AppShell, { type ShellNavItem } from "@/components/AppShell";
@@ -9,16 +10,27 @@ import { isStationPath } from "@/lib/routes";
 import { isMobileBuild } from "@/lib/target";
 
 function pageMeta(pathname: string): { title: string; subtitle: string } {
+  if (pathname.startsWith("/owner/profile"))
+    return { title: "My vehicle", subtitle: "Range, battery and charger compatibility" };
   if (isStationPath(pathname)) {
-    return { title: "Station details", subtitle: "Live charger status & slot reservation" };
+    return { title: "Station details", subtitle: "Compare bays and reserve a time in IST." };
   }
   if (pathname.startsWith("/owner/bookings")) {
-    return { title: "My bookings", subtitle: "Upcoming QR passes & past activity (IST)" };
+    return {
+      title: "My bookings",
+      subtitle: "Charging passes and recent activity · All times in IST",
+    };
   }
   if (pathname.startsWith("/owner/trip")) {
-    return { title: "Trip planner", subtitle: "Pune journeys & intercity charging stops" };
+    return {
+      title: "Trip planner",
+      subtitle: "Plan around your battery, with a 15% arrival reserve.",
+    };
   }
-  return { title: "Find chargers", subtitle: "Pune & Pune–Mumbai expressway" };
+  return {
+    title: "Find chargers",
+    subtitle: "Pune and the Mumbai corridor",
+  };
 }
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
@@ -77,6 +89,17 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         pageTitle={meta.title}
         pageSubtitle={meta.subtitle}
         roleTag="EV owner"
+        contextActions={
+          path.startsWith("/owner/bookings") ? (
+            <Link
+              href="/owner"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-burnt px-5 text-sm font-semibold text-white hover:bg-burnt-hover"
+            >
+              <Compass size={16} />
+              Find a charger
+            </Link>
+          ) : null
+        }
         nav={nav}
       >
         <ChargingReminder />

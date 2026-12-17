@@ -33,7 +33,10 @@ async def _forward(
 ) -> None:
     async for event in events:
         if station_id is None or event.get("station_id") == station_id:
-            await websocket.send_json(event)
+            # Browser clients only use this as a refresh signal. Station data is role-checked.
+            await websocket.send_json(
+                {"type": event["type"], "station_id": event.get("station_id")}
+            )
 
 
 async def _until_closed(websocket: WebSocket) -> None:

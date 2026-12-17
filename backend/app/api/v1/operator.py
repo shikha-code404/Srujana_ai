@@ -130,6 +130,8 @@ def record_arrival(
     station_id: int, body: WalkInCreate, db: DbSession, user: OperatorUser
 ) -> WalkInArrivalOut:
     station = _own_station(db, user, station_id)
+    if not any(c.connector == body.connector for c in station.chargers):
+        raise HTTPException(422, "This station has no charger for that connector")
     arrival = WalkInArrival(station_id=station.id, arrived_at=clock.now(), **body.model_dump())
     db.add(arrival)
     events.queue_event(db, "walk_in_arrival", station.id)

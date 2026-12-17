@@ -63,3 +63,29 @@ def test_simulator_charger_list_needs_the_token(client):
     assert client.get("/api/v1/ocpp/chargers").status_code == 401
     listed = client.get("/api/v1/ocpp/chargers", headers={"X-Sim-Token": "test-only-sim-token"})
     assert len(listed.json()) >= 40
+
+
+def test_queue_rechecks_advance_bookings_and_keeps_waiting_driver(client, seeded, clock):
+    station_id = station(seeded, "Lonavala").id
+    headers = _headers(client, "meera@demo")
+    url = f"/api/v1/operator/stations/{station_id}"
+    queue = url + "/walk-in-arrivals"
+    request = {"connector": "CCS2", "energy_kwh": 20}
+    arrival = client.post(queue, json=request, headers=headers).json()
+    start = f"{queue}/{arrival['id']}/start"
+    first = _book(client, "rahul@demo", station_id).json()["reservation"]
+    _book(client, "imran@demo", station_id)
+    clock.set(15, 4)
+    blocked = client.post(start, headers=headers).json()
+    assert not blocked["accepted"] and len(blocked["rejected"]) == 2
+    board = client.get(url + "/dashboard", headers=headers).json()
+    assert [a["id"] for a in board["walk_in_arrivals"]] == [arrival["id"]]
+    assert all(c["next_reservation_at"] for c in board["chargers"])
+    assert not any(c["sessions"] for c in board["chargers"])
+    client.post(
+        f"/api/v1/reservations/{first['id']}/cancel", headers=_headers(client, "rahul@demo")
+    )
+    accepted = client.post(start, headers=headers).json()
+    assert accepted["accepted"] and accepted["charger_id"] == first["charger_id"]
+    assert client.post(start, headers=headers).json()["session_id"] == accepted["session_id"]
+    assert not client.get(url + "/dashboard", headers=headers).json()["walk_in_arrivals"]

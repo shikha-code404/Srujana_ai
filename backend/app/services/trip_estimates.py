@@ -5,8 +5,8 @@ from math import ceil
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core import clock
 from app.models import Charger, ChargingSession, Reservation
+from app.services.availability import protected_until
 
 
 @dataclass
@@ -45,10 +45,11 @@ def load_schedules(db: Session, chargers: list[Charger]) -> dict[int, Schedule]:
         known = charger.status not in ("faulty", "offline", "occupied")
         intervals = []
         if session:
-            if session.expected_end_at is None or session.expected_end_at < clock.now():
+            until = protected_until(session)
+            if until is None:
                 known = False
             else:
-                intervals.append((session.started_at, session.expected_end_at))
+                intervals.append((session.started_at, until))
         elif charger.bay_occupied_since or charger.status == "charging":
             known = False
         result[charger.id] = Schedule(intervals, known)

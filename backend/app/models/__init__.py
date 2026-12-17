@@ -4,7 +4,7 @@ from app.models.booking import ChargingSession, Payment, Reservation, UnmetReque
 from app.models.station import Charger, Station
 from app.models.status_event import ChargerStatusEvent
 from app.models.telemetry import MeterSample
-from app.models.user import DriverVehicle, Operator, OperatorUser, User
+from app.models.user import DriverVehicle, Operator, OperatorStationAssignment, OperatorUser, User
 
 __all__ = [
     "Cell",
@@ -18,6 +18,7 @@ __all__ = [
     "LlmUsage",
     "MeterSample",
     "Operator",
+    "OperatorStationAssignment",
     "OperatorUser",
     "Payment",
     "Reservation",

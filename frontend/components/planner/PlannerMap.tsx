@@ -160,32 +160,33 @@ export default function PlannerMap(props: Props) {
         <Follow lat={target?.lat} lng={target?.lng} />
         <ResizeController />
         <FitController fitSignal={fitSignal} />
-        {sites
-          .filter((site) => site.boundary.length > 0)
-          .map((site) => {
-            const fill = cellFill(layer, site);
-            const active = isSelected("cell", site.h3_index);
-            return (
-              <Polygon
-                key={site.h3_index}
-                className={`cell-${site.label.toLowerCase().replace(/\W+/g, "-")}`}
-                positions={site.boundary.map(([lat, lng]): [number, number] => [lat, lng])}
-                pathOptions={{
-                  color: active ? "#A13E22" : "#5C6158",
-                  weight: active ? 4 : 1.5,
-                  // A dashed, empty cell means there is nothing to measure.
-                  dashArray: layer !== "off" && fill === null ? "4 4" : "",
-                  fillColor: fill ?? "#FFFCF6",
-                  fillOpacity: fill ? 0.85 : 0,
-                }}
-                eventHandlers={handlers(() => onSelect({ kind: "cell", id: site.h3_index }))}
-              >
-                <Tooltip>
-                  {site.label} · {layerValue(layer, site)}
-                </Tooltip>
-              </Polygon>
-            );
-          })}
+        {layer !== "off" &&
+          sites
+            .filter((site) => site.boundary.length > 0)
+            .map((site) => {
+              const fill = cellFill(layer, site);
+              const active = isSelected("cell", site.h3_index);
+              return (
+                <Polygon
+                  key={site.h3_index}
+                  className={`cell-${site.label.toLowerCase().replace(/\W+/g, "-")}`}
+                  positions={site.boundary.map(([lat, lng]): [number, number] => [lat, lng])}
+                  pathOptions={{
+                    color: active ? "#A13E22" : "#5C6158",
+                    weight: active ? 4 : 1.5,
+                    // A dashed, empty cell means there is nothing to measure.
+                    dashArray: fill === null ? "4 4" : "",
+                    fillColor: fill ?? "#FFFCF6",
+                    fillOpacity: fill ? 0.85 : 0,
+                  }}
+                  eventHandlers={handlers(() => onSelect({ kind: "cell", id: site.h3_index }))}
+                >
+                  <Tooltip>
+                    {site.label} · {layerValue(layer, site)}
+                  </Tooltip>
+                </Polygon>
+              );
+            })}
         {showCandidates &&
           sites.map((site, index) => {
             const active = isSelected("cell", site.h3_index);

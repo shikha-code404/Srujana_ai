@@ -9,16 +9,30 @@ const REASON = {
 
 export default function UnmetList({ data }: { data: Dashboard }) {
   const total = data.kpis.unmet_7d;
+  const leading = [...data.unmet].sort((a, b) => b.requests - a.requests)[0];
   const busiest = [...data.unmet_by_hour]
     .filter((hour) => hour.requests > 0)
     .sort((a, b) => b.requests - a.requests)
     .slice(0, 3);
   return (
-    <section className="grid content-start gap-4 rounded-xl border bg-card p-5">
+    <section className="grid content-start gap-4 rounded-3xl border border-warm-border bg-paper p-5">
       <div className="border-b pb-3">
-        <h2 className="text-lg font-bold">Unmet requests</h2>
+        <h2 className="font-serif text-3xl font-normal text-pine">Unmet requests</h2>
         <p className="text-sm text-muted-foreground">{total} unique requests in the last 7 days</p>
       </div>
+      {leading && (
+        <p className="rounded-2xl bg-limestone p-3 text-sm text-pine">
+          <strong>
+            {leading.connector} · {leading.requests} of {total}
+          </strong>
+          <br />
+          {leading.reason === "charger_faulty"
+            ? "Review outages before adding chargers."
+            : leading.reason === "none_compatible"
+              ? "Check connector compatibility before increasing capacity."
+              : "Compare the busiest requested hours with scheduled occupancy."}
+        </p>
+      )}
       {data.expansion.suggested && (
         <div className="rounded-lg border bg-muted p-3">
           <p className="font-semibold">Review capacity and connector mix</p>

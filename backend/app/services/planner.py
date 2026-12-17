@@ -59,12 +59,14 @@ _STATION_CELLS = text(f"WITH {_NEAREST_CELL} SELECT station_id, h3_index FROM ne
 _SITE_SIGNALS = text(f"""
     WITH {_NEAREST_CELL}, capacity AS (
         SELECT n.h3_index, count(*) AS dc_count,
-               count(*) FILTER (WHERE ch.power_kw >= 50) AS fast_count
+               count(*) FILTER (WHERE ch.connector = 'CCS2') AS ccs_count,
+               count(*) FILTER (WHERE ch.connector = 'CCS2' AND ch.power_kw >= 50) AS fast_count
         FROM nearest_cell n JOIN chargers ch ON ch.station_id = n.station_id
         WHERE ch.charger_type = 'DC'
         GROUP BY n.h3_index
     ), unmet AS (
-        SELECT n.h3_index, count(*) AS requests
+        SELECT n.h3_index,
+               count(DISTINCT (u.station_id, u.user_id, lower(u.requested_slot))) AS requests
         FROM nearest_cell n JOIN unmet_requests u ON u.station_id = n.station_id
         WHERE u.created_at >= :since AND u.created_at <= :now AND u.connector = 'CCS2'
         GROUP BY n.h3_index
@@ -77,7 +79,7 @@ _SITE_SIGNALS = text(f"""
         FROM nearest_cell n JOIN chargers ch ON ch.station_id = n.station_id
         JOIN sessions s ON s.charger_id = ch.id
         LEFT JOIN reservations r ON r.id = s.reservation_id
-        WHERE ch.charger_type = 'DC' AND s.started_at < :now
+        WHERE ch.connector = 'CCS2' AND s.started_at < :now
               AND coalesce(s.ended_at, :now) > :since
         GROUP BY n.h3_index
     ), walk_in_waits AS (
@@ -90,7 +92,9 @@ _SITE_SIGNALS = text(f"""
     )
     SELECT c.h3_index, c.label, c.district, ST_Y(c.centroid) AS lat, ST_X(c.centroid) AS lng,
            c.traffic_index, c.access_index, coalesce(capacity.fast_count, 0) AS fast_count,
-           coalesce(capacity.dc_count, 0) AS dc_count, coalesce(unmet.requests, 0) AS requests,
+           coalesce(capacity.dc_count, 0) AS dc_count,
+           coalesce(capacity.ccs_count, 0) AS ccs_count,
+           coalesce(unmet.requests, 0) AS requests,
            coalesce(usage.used_seconds, 0) AS used_seconds, usage.start_delay,
            walk_in_waits.minutes AS walk_in_wait,
            coalesce(walk_in_waits.measured, 0) AS measured_walk_ins
@@ -194,8 +198,8 @@ def score_parts(
             sample_input=True,
         ),
         part("unmet", "Unmet CCS2 requests", unmet, lambda v: min(20, v * 9), 20),
-        part("utilisation", "DC utilisation", utilisation, lambda v: 10 * v, 10),
-        part("waiting", "Waiting time", wait_minutes, lambda v: min(5, max(0, v) / 3), 5),
+        part("utilisation", "CCS2 utilisation", utilisation, lambda v: 10 * v, 10),
+        part("waiting", "Walk-in wait", wait_minutes, lambda v: min(5, max(0, v) / 3), 5),
     ]
 
 
@@ -238,7 +242,11 @@ def _payback_years(kwh_per_day: int) -> float:
 def recommendations(db: Session) -> list[SiteRecommendation]:
     growth = {}
     for series in registration_series(db):
-        if series.vehicle_class == VehicleClass.FOUR_W and series.forecast:
+        if (
+            series.vehicle_class == VehicleClass.FOUR_W
+            and len(series.history) >= 12
+            and len(series.forecast) >= 12
+        ):
             current = sum(point.count for point in series.history[-12:])
             if current:
                 forecast_growth = sum(p.predicted for p in series.forecast[:12]) / current - 1
@@ -261,8 +269,8 @@ def recommendations(db: Session) -> list[SiteRecommendation]:
         # A cell with no station near it has no way to record demand or use.
         observed = bool(stations.get(index))
         utilisation = (
-            min(1, float(row["used_seconds"]) / (LOOKBACK.total_seconds() * row["dc_count"]))
-            if row["dc_count"]
+            min(1, float(row["used_seconds"]) / (LOOKBACK.total_seconds() * row["ccs_count"]))
+            if row["ccs_count"]
             else None
         )
         delay = float(row["start_delay"]) if row["start_delay"] is not None else None
@@ -274,7 +282,7 @@ def recommendations(db: Session) -> list[SiteRecommendation]:
             row["access_index"],
             unmet=row["requests"] if observed else None,
             utilisation=utilisation,
-            wait_minutes=walk_in_wait if walk_in_wait is not None else delay,
+            wait_minutes=walk_in_wait,
         )
         results.append(
             SiteRecommendation(

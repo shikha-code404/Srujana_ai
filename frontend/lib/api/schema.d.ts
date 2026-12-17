@@ -648,6 +648,8 @@ export interface components {
         };
         /** BoardCharger */
         BoardCharger: {
+            /** Next Reservation At */
+            next_reservation_at: string | null;
             /** Id */
             id: number;
             /** Code */
@@ -898,6 +900,13 @@ export interface components {
         Connector: "CCS2" | "Type 2" | "CHAdeMO" | "LECCS" | "Type 6" | "Proprietary";
         /** DashboardOut */
         DashboardOut: {
+            /** History */
+            history: components["schemas"]["StationDay"][];
+            outlook: components["schemas"]["StationOutlook"] | null;
+            /** Walkin Buffer Minutes */
+            walkin_buffer_minutes: number;
+            /** Walkin Time Factor */
+            walkin_time_factor: number;
             /** Station Id */
             station_id: number;
             /** Station Name */
@@ -1397,6 +1406,22 @@ export interface components {
             power_kw: number;
             status: components["schemas"]["ChargerStatus"];
         };
+        /** StationDay */
+        StationDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Completed Sessions */
+            completed_sessions: number;
+            /** Energy Kwh */
+            energy_kwh: number;
+            /** Revenue */
+            revenue: number;
+            /** Unmet Requests */
+            unmet_requests: number;
+        };
         /** StationDetail */
         StationDetail: {
             /** Id */
@@ -1445,6 +1470,22 @@ export interface components {
             mapped_places?: components["schemas"]["MappedPlace"][];
             /** Mapped Places Checked On */
             mapped_places_checked_on?: string | null;
+        };
+        /** StationOutlook */
+        StationOutlook: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Comparison Days */
+            comparison_days: number;
+            /** Peak Hour */
+            peak_hour: number;
+            /** Expected Utilisation Pct */
+            expected_utilisation_pct: number;
+            /** Average Daily Revenue */
+            average_daily_revenue: number;
         };
         /** StationSummary */
         StationSummary: {

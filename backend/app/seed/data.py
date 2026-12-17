@@ -26,11 +26,13 @@ USERS = [
     ("Sneha", "sneha@demo", "driver"),
     ("Imran", "imran@demo", "driver"),
     ("Meera", "meera@demo", "operator"),
+    ("Pune station operator", "pune-operator@demo", "operator"),
     ("Arjun", "arjun@demo", "planner"),
     ("Admin", "admin@demo", "admin"),
 ]
 
-# Meera manages the operator that runs the Lonavala station.
+# Business affiliation is separate from station access.
+OPERATOR_STATIONS = [("meera@demo", "Lonavala"), ("pune-operator@demo", "Pune")]
 OPERATOR_USERS = [(HIGHWAY_OPERATOR, "meera@demo")]
 
 DC60 = ("DC", 60, "CCS2")

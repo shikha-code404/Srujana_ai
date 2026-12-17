@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from functools import lru_cache
 from typing import Annotated
 
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     JWT_SECRET: SecretStr = Field(min_length=32)
     JWT_EXPIRE_MINUTES: int = 60
     SCHEDULER_ENABLED: bool = True
+    EXHIBITION_DATE: date | None = None
     # Lets the simulator list chargers in dev or the private pilot.
     SIM_TOKEN: SecretStr | None = None
     # Razorpay TEST keys; the mock provider is used unless both are set.

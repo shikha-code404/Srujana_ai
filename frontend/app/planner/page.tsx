@@ -12,6 +12,7 @@ import {
 } from "@/components/Controls";
 import Details from "@/components/planner/Details";
 import MapLegend from "@/components/planner/MapLegend";
+import DecisionBand from "@/components/DecisionBand";
 import Outlook from "@/components/planner/Outlook";
 import Preview from "@/components/planner/Preview";
 import { EmptyState, ErrorState, FilteredEmptyState, LoadingState } from "@/components/States";
@@ -21,7 +22,13 @@ import { useAsync } from "@/hooks/useAsync";
 import { useInterval } from "@/hooks/useInterval";
 import { useLiveStation } from "@/hooks/useLiveStation";
 import { api, unwrap, type ForecastSeries } from "@/lib/api";
-import { demandObserved, seriesPeriodLabel, type CellLayer, type Selection } from "@/lib/planner";
+import {
+  siteAction,
+  demandObserved,
+  seriesPeriodLabel,
+  type CellLayer,
+  type Selection,
+} from "@/lib/planner";
 
 const ForecastChart = dynamic(() => import("@/components/planner/ForecastChart"), { ssr: false });
 const PlannerMap = dynamic(() => import("@/components/planner/PlannerMap"), {
@@ -109,13 +116,20 @@ export default function PlannerPage() {
     registrations.data?.find((item) => seriesKey(item) === chosenSeries) ??
     puneCars ??
     registrations.data?.[0];
-  const visibleStations = (stations.data ?? []).filter((item) =>
-    item.chargers.some(
-      (charger) => (!connector || charger.connector === connector) && charger.power_kw >= minPower,
-    ),
-  );
-
-  // The summary and details always describe the whole station, whatever the filters say.
+  const leader = sites.data?.[0];
+  const measured = sites.data?.filter(demandObserved) ?? [];
+  const connectors = [
+    ...new Set(stations.data?.flatMap((s) => s.chargers.map((c) => c.connector)) ?? []),
+  ].sort();
+  const visibleStations = (stations.data ?? [])
+    .map((item) => ({
+      ...item,
+      chargers: item.chargers.filter(
+        (c) => (!connector || c.connector === connector) && c.power_kw >= minPower,
+      ),
+    }))
+    .filter((item) => item.chargers.length);
+  // Full details retain the station inventory even when pins are filtered.
   const station =
     selection?.kind === "station" ? stations.data?.find((s) => s.id === selection.id) : undefined;
   const siteIndex =
@@ -127,14 +141,14 @@ export default function PlannerPage() {
   const pinHidden = station
     ? !showStations || !visibleStations.some((s) => s.id === station.id)
     : site
-      ? !showCandidates
+      ? layer === "off" || !showCandidates
       : false;
 
   const activeFilterCount =
     (connector ? 1 : 0) +
     (minPower > 0 ? 1 : 0) +
     (!showStations ? 1 : 0) +
-    (!showCandidates ? 1 : 0);
+    (layer !== "off" && !showCandidates ? 1 : 0);
 
   function resetFilters() {
     setConnector("");
@@ -147,10 +161,16 @@ export default function PlannerPage() {
     selection?.kind === kind && selection.id === id;
 
   function selectFromList(next: Selection) {
+    if (next.kind === "cell") {
+      if (layer === "off") setLayer("opportunity");
+      setShowCandidates(true);
+    } else setShowStations(true);
     setSelection(next);
     setMobileView("map");
     setActiveNav("map");
-    mapSection.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    requestAnimationFrame(() =>
+      mapSection.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
   }
 
   const nav: ShellNavItem[] = [
@@ -176,7 +196,9 @@ export default function PlannerPage() {
         setActiveNav("sites");
         setPaneTab("sites");
         setMobileView("list");
-        paneSection.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        requestAnimationFrame(() =>
+          paneSection.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        );
       },
     },
     {
@@ -195,8 +217,8 @@ export default function PlannerPage() {
   return (
     <AppShell
       layout="operator"
-      pageTitle="Planner portal"
-      pageSubtitle="Corridor charging demand, site rankings & MH12/MH14 outlook"
+      pageTitle="Network planning"
+      pageSubtitle="Compare CCS2 demand over seven days with the regional registration forecast."
       roleTag="Operations & Planning"
       nav={nav}
       contextActions={
@@ -208,15 +230,34 @@ export default function PlannerPage() {
       }
     >
       <div className="grid gap-6">
-        {/* Map + Synchronized 360px Inspection Pane */}
+        {leader && (
+          <DecisionBand
+            label="Highest ranked site"
+            title={leader.label + " · " + leader.score + "/100"}
+            description={siteAction(leader) + "."}
+            metrics={[
+              ["Sites with data", measured.length + " / " + sites.data?.length],
+              [
+                "Unmet CCS2 · 7 days",
+                measured.length ? measured.reduce((n, s) => n + s.unmet_7d, 0) : "—",
+              ],
+            ]}
+            action="Inspect score"
+            onClick={() => {
+              setSelection({ kind: "cell", id: leader.h3_index });
+              setDetailsOpen(true);
+            }}
+          />
+        )}
+
         <section
           ref={mapSection}
           aria-labelledby="map-title"
-          className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]"
+          className="grid scroll-mt-24 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]"
         >
           {/* Left: Map Canvas + Toolbar + Separate Demand & Opportunity Legends */}
           <div className="min-w-0 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D8D0C0] bg-[#FFFCF6] p-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="map-title" className="sr-only">
                   Demand and coverage map
@@ -225,7 +266,14 @@ export default function PlannerPage() {
                   label="Cell layer"
                   value={layer}
                   options={LAYERS}
-                  onChange={setLayer}
+                  onChange={(value) => {
+                    setLayer(value);
+                    if (value === "off") {
+                      setShowStations(true);
+                      setPaneTab("stations");
+                      if (selection?.kind === "cell") setSelection(null);
+                    } else setPaneTab("sites");
+                  }}
                   size="sm"
                 />
               </div>
@@ -260,11 +308,13 @@ export default function PlannerPage() {
                 {/* Desktop Inline Filters */}
                 <div className="hidden flex-wrap items-center gap-2 lg:flex">
                   <Toggle label="Charger pins" checked={showStations} onChange={setShowStations} />
-                  <Toggle
-                    label="Candidate pins"
-                    checked={showCandidates}
-                    onChange={setShowCandidates}
-                  />
+                  {layer !== "off" && (
+                    <Toggle
+                      label="Candidate pins"
+                      checked={showCandidates}
+                      onChange={setShowCandidates}
+                    />
+                  )}
                   <NativeSelect
                     aria-label="Connector"
                     size="sm"
@@ -272,9 +322,11 @@ export default function PlannerPage() {
                     onChange={(event) => setConnector(event.target.value)}
                   >
                     <NativeSelectOption value="">All connectors</NativeSelectOption>
-                    <NativeSelectOption value="CCS2">CCS2</NativeSelectOption>
-                    <NativeSelectOption value="Type 2">Type 2</NativeSelectOption>
-                    <NativeSelectOption value="CHAdeMO">CHAdeMO</NativeSelectOption>
+                    {connectors.map((name) => (
+                      <NativeSelectOption key={name} value={name}>
+                        {name}
+                      </NativeSelectOption>
+                    ))}
                   </NativeSelect>
                   <NativeSelect
                     aria-label="Minimum power"
@@ -300,11 +352,13 @@ export default function PlannerPage() {
                       checked={showStations}
                       onChange={setShowStations}
                     />
-                    <Toggle
-                      label="Candidate pins"
-                      checked={showCandidates}
-                      onChange={setShowCandidates}
-                    />
+                    {layer !== "off" && (
+                      <Toggle
+                        label="Candidate pins"
+                        checked={showCandidates}
+                        onChange={setShowCandidates}
+                      />
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="grid gap-1 text-xs font-medium text-[#5C6158]">
@@ -316,9 +370,11 @@ export default function PlannerPage() {
                         onChange={(event) => setConnector(event.target.value)}
                       >
                         <NativeSelectOption value="">All connectors</NativeSelectOption>
-                        <NativeSelectOption value="CCS2">CCS2</NativeSelectOption>
-                        <NativeSelectOption value="Type 2">Type 2</NativeSelectOption>
-                        <NativeSelectOption value="CHAdeMO">CHAdeMO</NativeSelectOption>
+                        {connectors.map((name) => (
+                          <NativeSelectOption key={name} value={name}>
+                            {name}
+                          </NativeSelectOption>
+                        ))}
                       </NativeSelect>
                     </label>
                     <label className="grid gap-1 text-xs font-medium text-[#5C6158]">
@@ -344,17 +400,26 @@ export default function PlannerPage() {
             {stations.error && <ErrorState message={stations.error} onRetry={stations.reload} />}
 
             <div className={mobileView === "list" ? "hidden lg:block" : "block"}>
+              {(connector || minPower > 0) && (
+                <p className="text-xs text-muted-ink">
+                  Filters affect station pins and charger counts. Site scores and full inventories
+                  stay unchanged.
+                </p>
+              )}
               {/* `isolate` keeps Leaflet's layers underneath dialogs and mobile sheets. */}
-              <div className="relative isolate h-[56dvh] min-h-[360px] overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-18.5rem)] lg:min-h-[460px] lg:max-h-[600px]">
+              <div className="relative isolate h-[56dvh] min-h-[360px] overflow-hidden rounded-2xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-18.5rem)] lg:min-h-[460px] lg:max-h-[600px]">
                 <PlannerMap
                   stations={visibleStations}
                   sites={sites.data ?? []}
                   layer={layer}
                   showStations={showStations}
-                  showCandidates={showCandidates}
+                  showCandidates={layer !== "off" && showCandidates}
                   selected={selection}
                   fitSignal={fitSignal}
-                  onSelect={(next) => setSelection(next)}
+                  onSelect={(next) => {
+                    setSelection(next);
+                    if (next) setPaneTab(next.kind === "cell" ? "sites" : "stations");
+                  }}
                 />
                 <Button
                   type="button"
@@ -376,21 +441,27 @@ export default function PlannerPage() {
           {/* Right: 360px Inspection Pane (Summary + Ranked Sites + Stations List) */}
           <aside
             aria-label="Site inspection and rankings"
-            className="min-w-0 space-y-3 lg:flex lg:max-h-[calc(100dvh-10rem)] lg:flex-col"
+            className="min-w-0 space-y-3 lg:flex lg:h-[max(38rem,calc(100dvh-10rem))] lg:flex-col"
           >
-            <Preview
-              station={station}
-              site={site}
-              rank={siteIndex >= 0 ? siteIndex + 1 : undefined}
-              hidden={pinHidden}
-              onDetails={() => setDetailsOpen(true)}
-              onClear={() => setSelection(null)}
-            />
+            <div
+              className={
+                mobileView === "list" || activeNav === "outlook" ? "hidden lg:contents" : "contents"
+              }
+            >
+              <Preview
+                station={visibleStations.find((s) => s.id === station?.id) ?? station}
+                site={site}
+                rank={siteIndex >= 0 ? siteIndex + 1 : undefined}
+                hidden={pinHidden}
+                onDetails={() => setDetailsOpen(true)}
+                onClear={() => setSelection(null)}
+              />
+            </div>
 
             <div
               id="planner-sites"
               ref={paneSection}
-              className={`min-h-0 flex-1 flex-col gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3 ${
+              className={`min-h-0 scroll-mt-24 flex-1 flex-col gap-3 rounded-2xl border border-[#D8D0C0] bg-[#FFFCF6] p-3 ${
                 mobileView === "map" ? "hidden lg:flex" : "flex"
               }`}
             >
@@ -430,7 +501,7 @@ export default function PlannerPage() {
                               rowRefs.current[`cell:${item.h3_index}`] = el;
                             }}
                             aria-current={selectedRow || undefined}
-                            className={`space-y-2 rounded-xl border p-3 transition ${
+                            className={`space-y-2 rounded-2xl border p-3 transition ${
                               selectedRow
                                 ? "border-[#A13E22] bg-[#FAF0E1] ring-1 ring-[#A13E22]"
                                 : "border-[#D8D0C0] bg-[#FFFCF6] hover:border-[#A13E22]/50"
@@ -455,19 +526,19 @@ export default function PlannerPage() {
                               {demandObserved(item)
                                 ? `${item.unmet_7d} unmet CCS2 requests · ${
                                     item.utilisation_7d_pct === null
-                                      ? "DC utilisation unavailable"
-                                      : `${item.utilisation_7d_pct}% DC utilisation`
+                                      ? "CCS2 utilisation unavailable"
+                                      : `${item.utilisation_7d_pct}% CCS2 utilisation`
                                   } in 7d`
                                 : "Demand and use unavailable: no station within 3 km"}
                             </p>
 
                             <p className="text-xs text-[#5C6158] tabular-nums">
-                              {item.nearby_fast_chargers} nearby fast chargers
+                              {item.nearby_fast_chargers} nearby fast CCS2
                               {item.projected_4w_growth_pct !== null
                                 ? ` · ${item.projected_4w_growth_pct}% 4W growth (${
                                     item.registration_source === "sample" ? "simulated" : "VAHAN"
                                   })`
-                                : " · Outside MH12/MH14 coverage"}
+                                : " · Growth unavailable"}
                             </p>
 
                             {item.mean_walk_in_wait_minutes !== null && (
@@ -478,10 +549,20 @@ export default function PlannerPage() {
                             )}
 
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                              <span className="text-xs font-medium text-[#252925] tabular-nums">
-                                {item.charger_count} × {item.power_kw} kW · {item.payback_years_low}
-                                –{item.payback_years_high} yr payback
-                              </span>
+                              <p className="w-full text-sm font-medium text-pine">
+                                {siteAction(item)}
+                              </p>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label={"Inspect " + item.label}
+                                onClick={() => {
+                                  setSelection({ kind: "cell", id: item.h3_index });
+                                  setDetailsOpen(true);
+                                }}
+                              >
+                                Score details
+                              </Button>
                               <Button
                                 size="sm"
                                 variant={selectedRow ? "default" : "outline"}
@@ -545,21 +626,6 @@ export default function PlannerPage() {
                 )}
               </div>
             </div>
-
-            {/* Compact 4W Outlook Summary inside desktop rail */}
-            <div className="hidden lg:block">
-              {registrations.loading ? (
-                <LoadingState label="Loading registration outlook…" />
-              ) : (
-                <Outlook
-                  series={puneCars}
-                  onJumpToChart={() => {
-                    setActiveNav("outlook");
-                    outlookSection.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                />
-              )}
-            </div>
           </aside>
         </section>
 
@@ -568,12 +634,12 @@ export default function PlannerPage() {
           ref={outlookSection}
           id="outlook"
           aria-labelledby="registrations-title"
-          className="min-w-0 scroll-mt-24 space-y-4 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-6"
+          className="min-w-0 scroll-mt-24 space-y-4 rounded-2xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D8D0C0] pb-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 id="registrations-title" className="text-lg font-bold text-[#252925]">
+                <h2 id="registrations-title" className="font-serif text-3xl font-normal text-pine">
                   EV registrations and two-year outlook
                 </h2>
                 {series && (
@@ -616,7 +682,12 @@ export default function PlannerPage() {
           {registrations.data?.length === 0 && (
             <EmptyState>No registration data is available.</EmptyState>
           )}
-          {series && <ForecastChart series={series} />}
+          {series && (
+            <>
+              <Outlook series={series} />
+              <ForecastChart series={series} />
+            </>
+          )}
         </section>
 
         <Details
@@ -626,10 +697,13 @@ export default function PlannerPage() {
           stations={stations.data ?? []}
           sites={sites.data ?? []}
           onSelect={(next) => {
-            setSelection(next);
+            selectFromList(next);
             setDetailsOpen(false);
           }}
-          onClose={() => setDetailsOpen(false)}
+          onClose={() => {
+            setDetailsOpen(false);
+            if (selection) selectFromList(selection);
+          }}
         />
       </div>
     </AppShell>

@@ -16,24 +16,26 @@ export default function Outlook({
   if (!series) {
     return (
       <section
-        aria-label="Pune 4W outlook"
+        aria-label="Registration outlook"
         className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3.5 text-sm"
       >
-        <p className="font-medium text-[#5C6158]">Pune 4W registration outlook unavailable.</p>
+        <p className="font-medium text-[#5C6158]">Registration outlook unavailable.</p>
       </section>
     );
   }
   const past = total(series.history.slice(-12).map((p) => p.count));
   const next = total(series.forecast.slice(0, 12).map((p) => p.predicted));
   const through = series.history.at(-1);
-  const available = series.forecast.length >= 12 && past > 0;
+  const available = series.history.length >= 12 && series.forecast.length >= 12 && past > 0;
   return (
     <section
-      aria-label="Pune 4W outlook"
+      aria-label="Registration outlook"
       className="space-y-2.5 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[#252925]">Pune 4W registration outlook</h3>
+        <h3 className="text-sm font-semibold text-[#252925]">
+          {series.district} {series.vehicle_class} registration outlook
+        </h3>
         <DataScopeBadge tone={series.sample ? "sample" : "verified"}>
           {series.sample ? "Simulated" : "VAHAN MH12+MH14"}
         </DataScopeBadge>
@@ -43,7 +45,7 @@ export default function Outlook({
           [
             "Last 12 months",
             <span key="past" className="font-semibold tabular-nums">
-              {past.toLocaleString("en-IN")}
+              {series.history.length >= 12 ? past.toLocaleString("en-IN") : "Unavailable"}
             </span>,
           ],
           [

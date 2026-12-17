@@ -42,6 +42,8 @@ Use named Tailwind utilities from the theme. When introducing a color, check its
 
 ## Interaction and copy
 
+Owner workspaces reuse BrandLink, the paper header, a pine selected navigation pill and a serif task heading with a short burnt italic accent. On phones the primary tabs stay at the bottom. Use a pine header for active passes and a quieter chronological list for previous visits. Use the shared footer for the booking simulation disclosure. Distinguish current bay status from availability for a selected time.
+
 Use an action and its object where the consequence matters. Prefer **Reserve bay** or **Review charging details** over **Submit**. Show IST, rupees and the correct unit alongside each value. Keep kW and kWh distinct.
 
 | Situation | Expected behavior |
@@ -77,3 +79,7 @@ npx playwright test e2e/access.spec.ts
 ```
 
 [Access tests](../frontend/e2e/access.spec.ts) check the image, overflow, form labels, validation, progress and pilot visibility. The login request is intercepted to check explicit submission. [Onboarding tests](../frontend/e2e/onboarding.spec.ts) use the seeded API to check saved profiles and vehicle setup. Follow the [project checks](AGENTS.md#checks-before-handoff) for full workflow testing.
+
+### Role dashboards
+
+Use AppShell for the shared paper header, active desktop pills and mobile navigation. Operator and planner section buttons scroll within the page. Use DecisionBand for a current priority, a short explanation, scoped metrics and one action. Keep the booking disclosure in the shared footer and label forecast sources beside their data. Keep score assumptions in details and distinguish unavailable evidence from a measured zero.

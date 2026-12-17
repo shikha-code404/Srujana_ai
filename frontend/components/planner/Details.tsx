@@ -162,7 +162,7 @@ function SiteDetails({
           rows={[
             ["Unmet CCS2 requests", observed ? site.unmet_7d : "Unavailable"],
             [
-              "DC utilisation",
+              "CCS2 utilisation",
               site.utilisation_7d_pct === null ? "Unavailable" : `${site.utilisation_7d_pct}%`,
             ],
             [
@@ -216,16 +216,19 @@ function SiteDetails({
         </div>
         <p className="text-sm text-[#252925]">
           {site.projected_4w_growth_pct === null
-            ? "Unavailable: this cell is outside the MH12 and MH14 registration coverage."
+            ? "No full-year comparison available for this area."
             : `${site.projected_4w_growth_pct}% projected 4W registration growth over the next 12 months. Source: ${sourceLabel(site.registration_source)} registrations, MH12 and MH14 combined${site.registration_through ? `, through ${formatMonth(site.registration_through)}` : ""}. It describes both RTOs together, not this cell.`}
         </p>
       </section>
 
       <section className="space-y-1.5 rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-3.5">
         <h3 className="text-sm font-semibold text-[#252925] tabular-nums">
-          Recommended: {site.charger_count} × {site.power_kw} kW CCS2
+          Planning scenario · {site.charger_count} × {site.power_kw} kW CCS2
         </h3>
         <p className="text-sm text-[#5C6158] tabular-nums">
+          {observed
+            ? "The pilot models two bays from two or more unmet requests in seven days, otherwise one."
+            : "Demand is unmeasured. Survey the site before sizing capacity."}{" "}
           Illustrative payback {site.payback_years_low}–{site.payback_years_high} years per bay,
           assuming {formatRupees(pay.capex_inr_per_bay)} capital cost,{" "}
           {formatRupees(pay.margin_inr_per_kwh)} net margin per kWh and {pay.kwh_per_bay_day_low}–

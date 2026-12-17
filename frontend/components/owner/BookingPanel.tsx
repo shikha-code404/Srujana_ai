@@ -174,9 +174,9 @@ export default function BookingPanel({
   }
 
   return (
-    <section className="grid gap-4 rounded-xl border bg-card p-5">
+    <section className="grid gap-4 rounded-3xl border bg-paper p-5 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold">Reserve your charging window</h2>
+        <h2 className="font-serif text-3xl font-normal">Reserve your charging window</h2>
         <p className="text-xs text-muted-foreground">
           Book {rules.min_lead_minutes}–{rules.max_lead_minutes} min ahead · arrive within{" "}
           {rules.grace_minutes} min of start
@@ -191,10 +191,11 @@ export default function BookingPanel({
           }
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <Field id="connector" label="Connector">
             <NativeSelect
               id="connector"
+              className="w-full"
               value={connector}
               onChange={(e) => {
                 setConnector(e.target.value as Connector);
@@ -206,9 +207,10 @@ export default function BookingPanel({
               ))}
             </NativeSelect>
           </Field>
-          <Field id="slot" label="Start time">
+          <Field id="slot" label="Start time (IST)">
             <NativeSelect
               id="slot"
+              className="w-full"
               value={slotValid ? String(slot) : ""}
               onChange={(e) => {
                 setChosen(Number(e.target.value));
@@ -229,6 +231,19 @@ export default function BookingPanel({
             </NativeSelect>
           </Field>
         </div>
+        {availableBays && availableBays.length > 0 && (
+          <div className="flex flex-wrap gap-2" aria-label="Bays for selected time" role="group">
+            {availableBays.map((bay) => (
+              <span
+                key={bay.charger_id}
+                className={`rounded-full px-3 py-2 text-xs font-semibold ${bay.available ? "bg-avail-soft text-teal-ink" : "bg-demand-soft text-burnt-pressed"}`}
+              >
+                {bay.charger_code} · {bay.available ? "Available" : "Unavailable"} ·{" "}
+                {formatRupees(bay.plan.price_per_kwh)}/kWh
+              </span>
+            ))}
+          </div>
+        )}
         {timeChanged && (
           <p role="status" className="text-sm text-muted-foreground">
             The requested start time is outside the booking window. Review the newly selected time.
@@ -321,7 +336,7 @@ export default function BookingPanel({
         {quote && canBook && !unmet && (
           <div
             aria-label="Charging quote"
-            className="space-y-2 rounded-lg border bg-muted p-4 text-sm"
+            className="space-y-2 rounded-2xl bg-limestone p-5 text-sm"
           >
             <p className="font-semibold">
               {quote.charger_code} · {formatRange(quote.slot_start, quote.slot_end)} IST ·{" "}
@@ -355,7 +370,12 @@ export default function BookingPanel({
           </p>
         )}
         {canBook && !unmet && (
-          <Button type="submit" loading={busy} disabled={busy || !request || !!quotes.error}>
+          <Button
+            className="min-h-12 rounded-full"
+            type="submit"
+            loading={busy}
+            disabled={busy || !request || !!quotes.error}
+          >
             Confirm booking · {formatRupees(rules.deposit_amount)} (test)
           </Button>
         )}

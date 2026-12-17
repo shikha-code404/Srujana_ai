@@ -2,6 +2,14 @@
 
 EVConnect helps drivers find a compatible bay and lets operators and planners see demand a charger map alone would miss.
 
+## Saturday exhibition
+
+For Saturday, 19 December 2026, set `EXHIBITION_DATE=2026-12-19` in the **backend** environment with `ENV=dev` or `ENV=pilot` and `SCHEDULER_ENABLED=true`. Start the API after seeding the demo database with `python -m app.seed --timetable`. Keep the API, simulator and database running. Build the web app with `NEXT_PUBLIC_DEMO_LOGIN=true` to show the role choices. Use the date of a rehearsal to test on another day.
+
+From 9 am until 5 pm IST the API checks once a minute, including at startup. Log in as **Car driver** or **Scooter rider** at any time. Open **View QR** on Find chargers for a simulated, zero-deposit pass at a separate station. Check-in follows the usual time and physical bay checks. If a pass expires, the next refresh can stage another one. An existing booking, an edited demo vehicle, occupied bays or a recent cancellation can delay a replacement.
+
+For a booking demonstration, open Lonavala or Deccan Gymkhana and use the earliest bookable window. The scheduler keeps those showcase bays busy when possible. Review the suggested alternative and confirm a booking. The new pass appears in My bookings. The simulator and operator see the same reservation. At 5 pm new staging stops and outstanding passes follow the normal expiry rules. Remove the date and restart the API to disable the exhibition early.
+
 ## Five-minute organizer walkthrough
 
 Open **Sign in** on the homepage. In **Try a role**, look for the **Demo only** badge, select a profile, then click **Log in**. Selecting a profile only fills the two fields. Use separate browser profiles for the driver, operator and planner so each can stay signed in. For manual sign-in, the pilot password is `demo1234` for the four accounts below.
@@ -20,7 +28,7 @@ Open **Sign in** on the homepage. In **Try a role**, look for the **Demo only** 
 
 ## Prepare before presenting
 
-From `backend/`, run `.\.venv\Scripts\python.exe -m app.demo.showcase --traffic` on the configured pilot database shortly before the walkthrough. The command prints the first staged start time in IST. Use that exact time for both drivers. It adds fixture accounts and eight labelled scooter bays once, and stages only synthetic bookings for Deccan and Lonavala. Re-run immediately before a later session. The sample bookings expire under the standard grace rules and the command leaves existing customer reservations in place.
+For a one-time rehearsal outside exhibition hours, run `.\.venv\Scripts\python.exe -m app.demo.showcase --traffic` from `backend/` on the pilot database shortly before the walkthrough. The command prints the first staged start time in IST. Use that time for both drivers. It adds fixture accounts and eight labelled scooter bays once, and stages synthetic bookings for Deccan and Lonavala. The sample bookings expire under the standard grace rules.
 
 If a station has a conflicting live booking, an occupied bay or a hardware fault, the command reports it. Verify the actual quote before presenting. Keep a fallback open at an available station such as Kothrud or Khalapur. Without the staged traffic window, the permanent account profiles and mixed inventory are still usable.
 
@@ -51,3 +59,11 @@ For historical site validation, keep the candidate cells and their features as t
 | Verified 2025 openings | `station_id,opened_on,lat,lng,source` |
 
 From `backend/` run `python -m app.demo.backtest_sites registrations.csv candidates_2024.csv openings_2025.csv --top 5`. It reports monthly forecast error against a seasonal baseline and the number and share of verified 2025 openings inside the top-ranked cells. The test measures agreement with actual siting decisions. It takes operating profitability and later charger demand as separate questions.
+
+### Operator and planner walkthrough
+
+Choose Operator and log in. Check the free bays, change the walk-in energy and compare the estimate with the next reservation. A request that cannot fit shows **Queue only**. Record it to see the waiting reason. A shorter request can start if it leaves five minutes before the next booking. Compare scheduled and actual use under station performance. The footer identifies the pilot bookings as simulated. Only confirm release after the vehicle leaves.
+
+Choose Planner and log in. Open **Inspect score** for the top site, then compare **Chargers only** with **Site opportunity**. Filter by connector to inspect matching stations. The forecast covers the region. The demo includes simulated activity and the ranking is a starting point for investigation.
+
+Select **Operator** for Lonavala or **Pune operator** for Shivajinagar. Open **Insights** to see the station outlook, expand daily revenue and demand, then compare the projected peak hour with the unmet-request breakdown. The fixture runs from December 6 to noon IST on December 19.

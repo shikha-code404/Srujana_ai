@@ -215,8 +215,8 @@ export default function Home() {
         }
       >
         <p>
-          EVConnect pilot · Stations, charging activity and tariffs are simulated. Deposits use test
-          payments.
+          EVConnect pilot · Stations, bookings, charging activity and tariffs are simulated.
+          Deposits use test payments.
         </p>
         <Link className="font-semibold text-burnt hover:underline" href="/register">
           Create a driver account

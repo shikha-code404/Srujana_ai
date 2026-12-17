@@ -47,9 +47,16 @@ const accounts = [
   {
     email: "meera@demo",
     role: "Operator",
-    detail: "Manage bays",
+    detail: "Lonavala station",
     icon: PlugZap,
     path: "/operator?demo=1",
+  },
+  {
+    email: "pune-operator@demo",
+    role: "Pune operator",
+    detail: "Shivajinagar station",
+    icon: PlugZap,
+    path: "/operator",
   },
   {
     email: "arjun@demo",
@@ -79,7 +86,7 @@ function resolveEntrance(nextParam: string | null, entranceParam: string | null)
 
 const subtitles = {
   driver: "Find compatible chargers, manage bookings and open your QR pass.",
-  operator: "Open your station dashboard or planning workspace.",
+  operator: "Open your assigned station dashboard.",
   shared: "Sign in to your driver, operator or planner workspace.",
 };
 

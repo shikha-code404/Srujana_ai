@@ -4,7 +4,15 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.models import Charger, ChargerStatusEvent, Operator, OperatorUser, Station, User
+from app.models import (
+    Charger,
+    ChargerStatusEvent,
+    Operator,
+    OperatorStationAssignment,
+    OperatorUser,
+    Station,
+    User,
+)
 from app.models.enums import ChargerStatus, ChargerType, Connector, Role
 from app.seed import data
 
@@ -101,5 +109,11 @@ def seed(db: Session) -> dict[str, int]:
                 db.add(ChargerStatusEvent(charger_id=charger.id, status=charger.status))
                 created["chargers"] += 1
 
+    for email, short_name in data.OPERATOR_STATIONS:
+        user = users[email]
+        if user.role != Role.OPERATOR or db.get(OperatorStationAssignment, user.id):
+            continue
+        station_id = db.scalar(select(Station.id).where(Station.short_name == short_name))
+        db.add(OperatorStationAssignment(user_id=user.id, station_id=station_id))
     db.flush()
     return created

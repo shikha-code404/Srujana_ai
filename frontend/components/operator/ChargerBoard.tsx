@@ -25,8 +25,8 @@ function timeSpan(data: Dashboard, view: View): Span {
   const dayStart = Date.parse(data.day_start);
   const end = Math.max(Date.parse(data.day_end), now + 3 * HOUR);
   if (view === "day") return { from: dayStart, to: Date.parse(data.day_end) };
-  const from = Math.max(Math.floor((now - 2 * HOUR) / HOUR) * HOUR - HOUR / 2, dayStart);
-  return { from, to: Math.min(from + 8 * HOUR, end) };
+  const from = Math.max(dayStart + Math.floor((now - dayStart) / HOUR) * HOUR - HOUR / 2, dayStart);
+  return { from, to: Math.min(from + 4 * HOUR, end) };
 }
 
 /** Position of an interval inside the window, or null if it is outside. */
@@ -40,7 +40,7 @@ function place(span: Span, start: number, end: number) {
 
 // Whole IST hours fall on the half hour in UTC.
 function ticks(span: Span, view: View): number[] {
-  const step = (view === "day" ? 6 : 2) * HOUR;
+  const step = (view === "day" ? 6 : 1) * HOUR;
   const offset = 5.5 * HOUR;
   const found: number[] = [];
   for (let t = Math.ceil((span.from + offset) / step) * step - offset; t < span.to; t += step) {
@@ -56,13 +56,18 @@ function UpcomingBookings({ charger, now }: { charger: BoardCharger; now: number
   );
   if (upcoming.length === 0) return null;
   return (
-    <div aria-hidden className="mt-2 grid gap-1.5 md:hidden">
-      {upcoming.map((r) => (
+    <div className="mt-2 grid gap-1.5">
+      {upcoming.map((r, i) => (
         <div
           key={r.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-[#A5CEB9] bg-[#E3EFE8]/75 px-2.5 py-1.5 text-xs"
+          className={
+            (i > 0 ? "md:hidden " : "") +
+            "flex items-center justify-between gap-2 rounded-lg border border-[#A5CEB9] bg-[#E3EFE8]/75 px-2.5 py-1.5 text-xs"
+          }
         >
-          <span className="truncate font-semibold text-[#252925]">{r.driver_name}</span>
+          <span className="truncate font-semibold text-[#252925]">
+            {Date.parse(r.start) <= now ? "Now" : "Upcoming"} · {r.driver_name}
+          </span>
           <span className="shrink-0 font-medium text-[#134D32] tabular-nums">
             {formatRange(r.start, r.end)}
           </span>
@@ -205,10 +210,10 @@ export default function ChargerBoard({
   }
 
   return (
-    <section className="grid gap-3.5 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+    <section className="grid gap-3.5 rounded-3xl border border-warm-border bg-paper p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D0C0] pb-3">
         <div>
-          <h2 className="text-lg font-bold text-[#252925]">Chargers today</h2>
+          <h2 className="font-serif text-3xl font-normal text-pine">Chargers today</h2>
           <p className="text-xs text-[#5C6158] tabular-nums">
             {connected ? "● Live" : "○ Reconnecting…"} · updated {formatTime(data.now)} IST
           </p>

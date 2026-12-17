@@ -1754,6 +1754,18 @@
       },
       "BoardCharger": {
         "properties": {
+          "next_reservation_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Reservation At"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -1842,6 +1854,7 @@
         },
         "type": "object",
         "required": [
+          "next_reservation_at",
           "id",
           "code",
           "charger_type",
@@ -2456,6 +2469,31 @@
       },
       "DashboardOut": {
         "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/StationDay"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "outlook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StationOutlook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "walkin_buffer_minutes": {
+            "type": "integer",
+            "title": "Walkin Buffer Minutes"
+          },
+          "walkin_time_factor": {
+            "type": "number",
+            "title": "Walkin Time Factor"
+          },
           "station_id": {
             "type": "integer",
             "title": "Station Id"
@@ -2523,6 +2561,10 @@
         },
         "type": "object",
         "required": [
+          "history",
+          "outlook",
+          "walkin_buffer_minutes",
+          "walkin_time_factor",
           "station_id",
           "station_name",
           "now",
@@ -3859,6 +3901,40 @@
         ],
         "title": "StationCharger"
       },
+      "StationDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "completed_sessions": {
+            "type": "integer",
+            "title": "Completed Sessions"
+          },
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "unmet_requests": {
+            "type": "integer",
+            "title": "Unmet Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "completed_sessions",
+          "energy_kwh",
+          "revenue",
+          "unmet_requests"
+        ],
+        "title": "StationDay"
+      },
       "StationDetail": {
         "properties": {
           "id": {
@@ -4002,6 +4078,40 @@
           "chargers"
         ],
         "title": "StationDetail"
+      },
+      "StationOutlook": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "comparison_days": {
+            "type": "integer",
+            "title": "Comparison Days"
+          },
+          "peak_hour": {
+            "type": "integer",
+            "title": "Peak Hour"
+          },
+          "expected_utilisation_pct": {
+            "type": "number",
+            "title": "Expected Utilisation Pct"
+          },
+          "average_daily_revenue": {
+            "type": "number",
+            "title": "Average Daily Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "comparison_days",
+          "peak_hour",
+          "expected_utilisation_pct",
+          "average_daily_revenue"
+        ],
+        "title": "StationOutlook"
       },
       "StationSummary": {
         "properties": {

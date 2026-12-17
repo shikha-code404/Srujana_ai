@@ -54,3 +54,13 @@ def test_running_walk_in_blocks_a_booking_that_starts_too_soon(seeded, clock):
 
     assert book(seeded, "Talegaon", at(14, 45)).reservation is None
     assert book(seeded, "Talegaon", at(15, 0)).reservation is not None
+
+
+def test_trip_wait_covers_turnaround_and_overdue_walk_in(seeded, clock):
+    from app.services.trip_estimates import wait_minutes
+
+    result = walkin.start_at_station(seeded, station(seeded, "Talegaon"), Connector.CCS2, 20)
+    assert wait_minutes(seeded, result.charger, at(14, 45), 30) == 4
+    clock.set(14, 44)
+    assert wait_minutes(seeded, result.charger, at(15, 0), 30) is None
+    assert book(seeded, "Talegaon", at(15, 0)).reservation is None

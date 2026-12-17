@@ -6,6 +6,8 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import clock
+from app.core.config import get_settings
 from app.core.rules import rules
 from app.db.session import SessionLocal
 from app.models import Charger
@@ -41,5 +43,18 @@ def start_scheduler() -> BackgroundScheduler:
     scheduler.add_job(
         _job, "interval", seconds=rules.job_interval_seconds, max_instances=1, coalesce=True
     )
+    settings = get_settings()
+    if settings.EXHIBITION_DATE and settings.ENV.lower() in {"dev", "pilot"}:
+        from app.demo.exhibition import refresh_exhibition
+
+        scheduler.add_job(
+            refresh_exhibition,
+            "interval",
+            args=[settings.EXHIBITION_DATE],
+            seconds=60,
+            next_run_time=clock.now(),
+            max_instances=1,
+            coalesce=True,
+        )
     scheduler.start()
     return scheduler

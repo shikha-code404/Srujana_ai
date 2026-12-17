@@ -64,10 +64,10 @@ export default function StationView({ rawId }: { rawId: string | null }) {
       </div>
 
       {/* Availability & Lead Header */}
-      <div className="rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+      <div className="rounded-3xl border border-warm-border bg-limestone p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-[#252925] sm:text-2xl">
+            <h2 className="font-serif text-3xl font-normal tracking-tight text-pine sm:text-4xl">
               {data.name}
             </h2>
             <p className="text-sm text-muted-foreground">Operated by {data.operator_name}</p>
@@ -119,7 +119,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
         </div>
 
         <div className="grid gap-4">
-          <section className="grid gap-3 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+          <section className="grid gap-3 rounded-3xl border border-warm-border bg-limestone p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-[#252925]">Chargers right now</h2>
               <span className="text-xs font-medium text-[#5C6158] tabular-nums">

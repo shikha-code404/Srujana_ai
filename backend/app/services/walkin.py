@@ -16,7 +16,7 @@ from app.services import availability, events, sessions
 def predicted_minutes(energy_kwh: float, power_kw: float) -> int:
     minutes = energy_kwh / power_kw * 60 * rules.walkin_time_factor
     # Rounding first stops float noise (22.000000000000004) adding a whole minute.
-    return math.ceil(round(minutes, 6))
+    return max(1, math.ceil(round(minutes, 6)))
 
 
 @dataclass
@@ -63,6 +63,8 @@ def start_on_charger(
     db: Session, charger_id: int, energy_kwh: float
 ) -> tuple[ChargingSession | None, str | None]:
     """Start a walk-in on one specific charger, or explain why not."""
+    if not 0 < energy_kwh <= 200:
+        return None, "energy must be above zero and at most 200 kWh"
     savepoint = db.begin_nested()
     charger = availability.lock_charger(db, charger_id)
     end = clock.now() + timedelta(minutes=predicted_minutes(energy_kwh, charger.power_kw))

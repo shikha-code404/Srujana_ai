@@ -33,7 +33,7 @@ export default function BookingConfirmation({
       <div className="flex items-start justify-between gap-2 border-b border-[#D8D0C0] bg-[#1E2C26] p-4 text-[#FAF7EE] sm:px-5">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-[#E6BE94]">
-            Corridor slot pass
+            Charging pass
           </p>
           <h2 className="text-xl font-bold text-[#FAF7EE]">Booking confirmed</h2>
         </div>

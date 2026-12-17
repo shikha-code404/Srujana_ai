@@ -43,3 +43,44 @@ def test_showcase_accounts_and_traffic_are_repeatable(seeded, clock):
         )
         if driver == car:
             assert refusal.alternative.station.short_name == "Kamshet"
+
+
+def test_exhibition_rolls_passes_without_duplicate_or_payment(seeded, clock):
+    from app.demo.exhibition import stage_passes
+    from app.models import Payment
+
+    seed_inventory(seeded)
+    for hour, minute in [(9, 0), (9, 11), (9, 28), (12, 7), (16, 59)]:
+        clock.set(hour, minute)
+        booking.expire_overdue(seeded)
+        stage_passes(seeded)
+        stage_passes(seeded)
+        active = seeded.scalars(
+            select(Reservation).where(
+                Reservation.status == "booked", Reservation.qr_token.startswith("exhibition-")
+            )
+        ).all()
+        assert {r.user_id for r in active} == {
+            user(seeded, "car@demo").id,
+            user(seeded, "scooter@demo").id,
+        }
+        assert len(active) == 2
+        assert all(
+            clock() - timedelta(minutes=10) <= r.slot.lower <= clock() + timedelta(minutes=15)
+            for r in active
+        )
+    assert seeded.scalar(select(func.count()).select_from(Payment)) == 0
+
+
+def test_exhibition_outside_hours_skips_database(monkeypatch, clock):
+    from app.demo.exhibition import refresh_exhibition
+
+    def unexpected_session():
+        raise AssertionError("Outside exhibition hours")
+
+    monkeypatch.setattr("app.demo.exhibition.SessionLocal", unexpected_session)
+    for hour, minute in [(8, 59), (17, 0)]:
+        clock.set(hour, minute)
+        refresh_exhibition(clock().date())
+    clock.set(12)
+    refresh_exhibition(clock().date() + timedelta(days=1))

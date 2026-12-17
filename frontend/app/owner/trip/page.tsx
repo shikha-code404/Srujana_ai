@@ -100,16 +100,16 @@ export default function TripPlanner() {
     });
   }
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[350px_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(340px,0.85fr)_minmax(0,1.65fr)]">
       <form
         key={vehicle?.id ?? "new"}
         onSubmit={submit}
         onChange={reset}
-        className="min-w-0 rounded-2xl border bg-card p-5"
+        className="min-w-0 rounded-3xl border border-warm-border bg-limestone p-4 sm:p-6 [&_input]:bg-paper [&_select]:bg-paper"
       >
         <fieldset disabled={busy || vehicles.loading} className="grid min-w-0 gap-4 text-sm">
           <div>
-            <h2 className="font-editorial text-3xl font-normal">Where are you going?</h2>
+            <h2 className="font-serif text-3xl font-normal">Where are you going?</h2>
             <p className="mt-1 text-muted-ink">
               {vehicle
                 ? vehicle.brand + " " + vehicle.model
@@ -173,7 +173,7 @@ export default function TripPlanner() {
                 setStart(end);
                 setEnd(start);
               }}
-              className="absolute right-0 top-[69px] z-10 flex items-center gap-1 text-xs font-semibold text-burnt"
+              className="absolute right-0 top-[68px] z-10 flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-semibold text-burnt hover:bg-sand"
             >
               <ArrowUpDown size={13} />
               Swap
@@ -210,10 +210,20 @@ export default function TripPlanner() {
               />
             )}
           </div>
-          <label>
-            Battery now (%)
-            <Input type="number" name="battery" required min={1} max={100} defaultValue={60} />
-          </label>
+          <div className="border-t border-warm-border pt-4">
+            <label className="flex items-center justify-between gap-3 font-semibold">
+              Battery now (%)
+              <Input
+                type="number"
+                className="w-24"
+                name="battery"
+                required
+                min={1}
+                max={100}
+                defaultValue={60}
+              />
+            </label>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="min-w-0">
               Full range (km)
@@ -262,7 +272,7 @@ export default function TripPlanner() {
             Selected points go to OSRM for road routing. TomTom provides address search and traffic
             estimates when available.
           </p>
-          <Button type="submit" loading={busy}>
+          <Button className="min-h-12 w-full rounded-full" type="submit" loading={busy}>
             <Route />
             Plan my stop
           </Button>
@@ -274,14 +284,17 @@ export default function TripPlanner() {
         )}
       </form>
       <div className="grid min-w-0 gap-4">
-        <section className="overflow-hidden rounded-2xl border bg-card">
+        <section className="overflow-hidden rounded-3xl border border-warm-border bg-paper">
           <div className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-            <h2>{pin ? "Tap the map to set " + pin.toLowerCase() : "Route map"}</h2>
+            <h2 className="font-semibold">
+              {pin ? "Tap the map to set " + pin.toLowerCase() : "Route map"}
+            </h2>
             <div className="flex gap-2">
               {["Start", "Destination"].map((label, i) => (
                 <Button
                   key={label}
                   size="sm"
+                  className="min-h-10 rounded-full"
                   type="button"
                   disabled={busy}
                   variant={pin === label ? "secondary" : "outline"}
@@ -309,11 +322,24 @@ export default function TripPlanner() {
           />
           <div className="p-4 text-sm text-muted-ink">
             {!plan ? (
-              <p>
-                Search for a place or use the pin buttons above. Coverage includes Pune and
-                locations within 20 km of the Pune–Mumbai corridor. Plan a trip to see the road
-                route and reachable chargers.
-              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[start, end].map((endpoint, i) => (
+                  <div key={i} className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`grid size-8 shrink-0 place-items-center rounded-full font-semibold text-paper ${i ? "bg-plum" : "bg-pine"}`}
+                    >
+                      {i ? "B" : "A"}
+                    </span>
+                    <span className="break-words font-semibold text-pine">
+                      {endpoint.text || (i ? "Choose destination" : "Choose start")}
+                    </span>
+                  </div>
+                ))}
+                <p className="text-xs sm:col-span-2">
+                  Coverage includes Pune and locations within 20 km of the Pune–Mumbai corridor.
+                  Select A or B to move a pin.
+                </p>
+              </div>
             ) : !plan.route?.length ? (
               <p>Manual estimate · No road geometry or charging stops available.</p>
             ) : (
@@ -343,28 +369,32 @@ export default function TripPlanner() {
         )}
         {plan && result && (
           <>
-            <section aria-live="polite" className="rounded-2xl bg-pine p-5 text-paper">
+            <section aria-live="polite" className="rounded-3xl bg-pine p-6 text-paper">
               <div className="flex flex-wrap justify-between gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-[#C2CDC7]">
+                  <p className="text-xs uppercase tracking-wider text-gold">
                     Leave · {formatDay(plan.depart_at)}
                   </p>
-                  <strong className="text-xl">{formatTime(plan.depart_at)}</strong>
+                  <strong className="font-serif text-3xl font-normal tabular-nums">
+                    {formatTime(plan.depart_at)}
+                  </strong>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-[#C2CDC7]">
+                  <p className="text-xs uppercase tracking-wider text-gold">
                     {plan.planned_road_distance_km ?? plan.road_distance_km} km ·{" "}
                     {eta ? "Total" : "Driving only"}
                   </p>
-                  <strong className="text-xl">
+                  <strong className="font-serif text-3xl font-normal tabular-nums">
                     {duration(plan.total_journey_minutes ?? plan.travel_minutes)}
                   </strong>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-[#C2CDC7]">
+                  <p className="text-xs uppercase tracking-wider text-gold">
                     Arrival · {eta ? formatDay(eta) : "IST"}
                   </p>
-                  <strong className="text-xl">{eta ? formatTime(eta) : "Unconfirmed"}</strong>
+                  <strong className="font-serif text-3xl font-normal tabular-nums">
+                    {eta ? formatTime(eta) : "Unconfirmed"}
+                  </strong>
                 </div>
               </div>
               <p className="mt-4 border-t border-white/20 pt-3 text-sm">{plan.planning_message}</p>
@@ -422,7 +452,7 @@ export default function TripPlanner() {
                   return (
                     <article
                       key={s.station_id}
-                      className={`rounded-xl border bg-card p-4 ${active === s.station_id ? "border-avail ring-1 ring-avail" : ""}`}
+                      className={`rounded-2xl border bg-paper p-5 ${active === s.station_id ? "border-avail ring-1 ring-avail" : ""}`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <button
@@ -456,7 +486,7 @@ export default function TripPlanner() {
                       </p>
                       <Link
                         href={stationHref(s.station_id)}
-                        className="mt-2 inline-block text-sm font-semibold text-burnt underline"
+                        className="mt-4 inline-flex min-h-11 items-center rounded-full bg-burnt px-5 text-sm font-semibold text-white hover:bg-burnt-hover"
                       >
                         Check available slots
                       </Link>

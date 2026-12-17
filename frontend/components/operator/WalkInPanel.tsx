@@ -8,10 +8,97 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, unwrap, type Connector, type Dashboard, type WalkInResult } from "@/lib/api";
-import { formatTime } from "@/lib/format";
+import { formatDay, formatTime } from "@/lib/format";
 
 const MAX_KWH = 200;
 const OPERATOR_STATION = "/api/v1/operator/stations/{station_id}";
+
+export function readyBays(data: Dashboard) {
+  const now = Date.parse(data.now);
+  return data.chargers.filter(
+    (c) =>
+      c.status === "available" &&
+      !c.bay_occupied_since &&
+      !c.bay_release_required &&
+      !c.sessions.some((s) => s.open) &&
+      !c.reservations.some(
+        (r) => r.status !== "completed" && Date.parse(r.start) <= now && now < Date.parse(r.end),
+      ),
+  );
+}
+
+type Fit = { ready: boolean; message: string };
+
+function estimate(data: Dashboard, connector: string, kwh: number): Fit {
+  const wait = (message: string) => ({ ready: false, message });
+  if (!connector || !(kwh > 0 && kwh <= MAX_KWH)) return wait("");
+  const now = Date.parse(data.now);
+  const time = (ts: number) =>
+    (formatDay(ts) === formatDay(now) ? "" : formatDay(ts) + " · ") + formatTime(ts);
+  const compatible = data.chargers.filter((c) => c.connector === connector);
+  const options = compatible
+    .filter(
+      (c) =>
+        !["offline", "faulty", "occupied", "charging"].includes(c.status) &&
+        !c.bay_occupied_since &&
+        !c.bay_release_required &&
+        !c.sessions.some((s) => s.open) &&
+        c.power_kw > 0,
+    )
+    .sort((a, b) => b.power_kw - a.power_kw || (a.code < b.code ? -1 : 1));
+  let limit = 0;
+  for (const bay of options) {
+    const minutes = Math.max(
+      1,
+      Math.ceil(Number(((kwh / bay.power_kw) * 60 * data.walkin_time_factor).toFixed(6))),
+    );
+    const finish = now + minutes * 60000;
+    const next = bay.next_reservation_at ? Date.parse(bay.next_reservation_at) : null;
+    if (next !== null && finish + data.walkin_buffer_minutes * 60000 > next) {
+      limit = Math.max(limit, next - data.walkin_buffer_minutes * 60000);
+      continue;
+    }
+    return {
+      ready: true,
+      message:
+        bay.code +
+        " · " +
+        minutes +
+        " min · estimated finish " +
+        time(finish) +
+        " IST." +
+        (next !== null ? " Next booking " + time(next) + "." : ""),
+    };
+  }
+  if (limit > now)
+    return wait(
+      "Not enough time. Charging must finish by " +
+        time(limit) +
+        " IST to protect the next booking.",
+    );
+  if (options.length)
+    return wait("Reserved for advance bookings. Check again after the bay is released.");
+  if (compatible.some((c) => c.bay_release_required))
+    return wait("Waiting for confirmed bay clearance.");
+  return wait("No free " + connector + " bay. Keep the driver in the queue.");
+}
+
+function queuePlan(data: Dashboard) {
+  const first = new Map<string, number>();
+  return data.walk_in_arrivals.map((arrival) => {
+    const fit = estimate(data, arrival.connector, arrival.energy_kwh);
+    const ahead = first.get(arrival.connector);
+    if (fit.ready && ahead === undefined) first.set(arrival.connector, arrival.id);
+    return {
+      arrival,
+      ready: fit.ready && ahead === undefined,
+      message:
+        fit.ready && ahead !== undefined
+          ? "Waiting for walk-in #" + ahead + " to be processed."
+          : fit.message,
+    };
+  });
+}
 
 export default function WalkInPanel({ data, onChange }: { data: Dashboard; onChange: () => void }) {
   const connectors = [...new Set(data.chargers.map((c) => c.connector))];
@@ -23,6 +110,9 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
   const [busy, setBusy] = useState(false);
   const stationPath = { station_id: data.station_id };
   const nowMs = Date.parse(data.now);
+  const queue = queuePlan(data);
+  const preview = estimate(data, connector, Number(energy));
+  const earlier = queue.find((q) => q.ready && q.arrival.connector === connector);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -80,12 +170,13 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
   }
 
   return (
-    <section className="grid content-start gap-3.5 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-4 sm:p-5">
+    <section className="grid content-start gap-3.5 rounded-3xl border border-warm-border bg-paper p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2 border-b border-[#D8D0C0] pb-3">
         <div>
-          <h2 className="text-lg font-bold text-[#252925]">Walk-in queue</h2>
+          <h2 className="font-serif text-3xl font-normal text-pine">Walk-in queue</h2>
           <p className="text-xs text-[#5C6158]">
-            Checks if session finishes before the next reservation
+            Each booking gets a {data.walkin_buffer_minutes} min buffer. Joining the queue does not
+            hold a bay.
           </p>
         </div>
         <span className="rounded-full border border-[#D8D0C0] bg-[#EAE3D3] px-2.5 py-0.5 text-xs font-semibold text-[#252925] tabular-nums">
@@ -98,7 +189,7 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
         noValidate
         className="grid gap-3 rounded-lg border border-[#D8D0C0] bg-[#F4F0E7]/65 p-3"
       >
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 items-end gap-2.5">
           <Field id="energy" label="Energy needed (kWh)" error={errors.energy}>
             <Input
               id="energy"
@@ -125,7 +216,23 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
             </NativeSelect>
           </Field>
         </div>
-        <Button type="submit" size="sm" loading={busy} disabled={busy}>
+        <p aria-live="polite" className="text-sm text-pine">
+          {preview.message && (
+            <>
+              <strong>{preview.ready && !earlier ? "Fits now" : "Queue only"}</strong>
+              <br />
+              {preview.ready && earlier
+                ? "Walk-in #" + earlier.arrival.id + " has priority."
+                : preview.message}
+            </>
+          )}
+        </p>
+        <Button
+          type="submit"
+          size="sm"
+          loading={busy && resultArrival === null}
+          disabled={busy || !connectors.length}
+        >
           <UserPlus className="size-4" aria-hidden />
           <span>Record arrival</span>
         </Button>
@@ -134,60 +241,71 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
       {data.walk_in_arrivals.length === 0 ? (
         <EmptyState>No drivers waiting in the walk-in queue.</EmptyState>
       ) : (
-        <ul aria-label="Waiting walk-ins" className="grid gap-2.5">
-          {data.walk_in_arrivals.map((arrival) => {
-            const waitMin = Math.max(
-              0,
-              Math.round((nowMs - Date.parse(arrival.arrived_at)) / 60_000),
-            );
-            const compatibleChargers = data.chargers.filter(
-              (c) => c.connector === arrival.connector && c.status === "available",
-            );
-            return (
-              <li
-                key={arrival.id}
-                className="grid gap-2 rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] p-3 text-sm"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-[#252925] tabular-nums">
-                    Walk-in #{arrival.id} · {arrival.connector} · {arrival.energy_kwh} kWh
+        <div className="grid gap-2">
+          <p className="text-xs text-muted-ink">
+            Oldest fitting request first per connector. We recheck each bay at start.
+          </p>
+          <ul aria-label="Waiting walk-ins" className="grid gap-2.5">
+            {queue.map(({ arrival, ready, message }, index) => {
+              const waitMin = Math.max(
+                0,
+                Math.round((nowMs - Date.parse(arrival.arrived_at)) / 60_000),
+              );
+              return (
+                <li
+                  key={arrival.id}
+                  className="grid gap-2 rounded-lg border border-[#D8D0C0] bg-[#FFFCF6] p-3 text-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold text-[#252925] tabular-nums">
+                      {index + 1}. Walk-in #{arrival.id}
+                      <br />
+                      {arrival.connector} · {arrival.energy_kwh} kWh
+                    </p>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#E6BE94] bg-[#FAF0E1] px-2 py-0.5 text-xs font-semibold text-[#8F3F08] tabular-nums">
+                      <Clock className="size-3" aria-hidden />
+                      {waitMin} min wait
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5C6158] tabular-nums">
+                    Arrived {formatTime(arrival.arrived_at)} IST
                   </p>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#E6BE94] bg-[#FAF0E1] px-2 py-0.5 text-xs font-semibold text-[#8F3F08] tabular-nums">
-                    <Clock className="size-3" aria-hidden />
-                    {waitMin} min wait
-                  </span>
-                </div>
-                <p className="text-xs text-[#5C6158] tabular-nums">
-                  Arrived {formatTime(arrival.arrived_at)} IST ·{" "}
-                  {compatibleChargers.length > 0
-                    ? `${compatibleChargers.length} compatible available (${compatibleChargers.map((c) => c.code).join(", ")})`
-                    : `No ${arrival.connector} charger available right now`}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    className="flex-1"
-                    loading={busy && resultArrival === arrival.id}
-                    disabled={busy}
-                    onClick={() => updateArrival(arrival.id, "start")}
+                  <p
+                    className={
+                      "rounded-xl p-2.5 text-sm " +
+                      (ready ? "bg-avail-soft text-teal-ink" : "bg-limestone text-pine")
+                    }
                   >
-                    <Play className="size-3.5" aria-hidden />
-                    <span>Start walk-in</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => updateArrival(arrival.id, "dismiss")}
-                  >
-                    <UserX className="size-3.5" aria-hidden />
-                    <span>Left queue</span>
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    <strong>{ready ? "Ready to start" : "Waiting"}</strong>
+                    <br />
+                    {message}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="flex-1"
+                      loading={busy && resultArrival === arrival.id}
+                      disabled={busy || !ready}
+                      onClick={() => updateArrival(arrival.id, "start")}
+                    >
+                      <Play className="size-3.5" aria-hidden />
+                      <span>Start walk-in</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => updateArrival(arrival.id, "dismiss")}
+                    >
+                      <UserX className="size-3.5" aria-hidden />
+                      <span>Left queue</span>
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {errors.form && (
@@ -216,7 +334,7 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
               <strong>Refused for now.</strong> Walk-in #{resultArrival} stays in the queue:
             </p>
           )}
-          {result.rejected.length > 0 && (
+          {!result.accepted && result.rejected.length > 0 && (
             <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-[#5C6158]">
               {result.rejected.map((r) => (
                 <li key={r.charger_id}>

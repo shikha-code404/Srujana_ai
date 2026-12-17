@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  LocateFixed,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAsync } from "@/hooks/useAsync";
+import { useInterval } from "@/hooks/useInterval";
 import { api, unwrap, type Connector, type PlaceMatch, type StationSummary } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
 import { stationHref } from "@/lib/routes";
@@ -195,7 +197,13 @@ function parseQuery(params: URLSearchParams): QueryState {
     connector,
     minPower,
     station,
-    demo: demo === "scooter" || demo === "car" ? demo : null,
+    demo:
+      (process.env.NEXT_PUBLIC_DEMO_LOGIN === "true" ||
+        (process.env.NODE_ENV === "development" &&
+          process.env.NEXT_PUBLIC_DEMO_LOGIN !== "false")) &&
+      (demo === "scooter" || demo === "car")
+        ? demo
+        : null,
   };
 }
 
@@ -268,6 +276,10 @@ function OwnerDashboard() {
       }),
     );
   });
+
+  useInterval(() => {
+    if (document.visibilityState === "visible") reload();
+  }, 30000);
 
   function resetLookup() {
     lookup.current?.abort();
@@ -346,70 +358,48 @@ function OwnerDashboard() {
   if (query.demo) demoParams.set("connector", query.demo === "scooter" ? "LECCS" : "CCS2");
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-4">
       {query.demo && (
         <section
           aria-label="Demo starting point"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-pine px-4 py-3 text-sm text-paper"
         >
           <div>
-            <h2 className="font-semibold">
+            <h2 className="font-semibold text-paper">
               {query.demo === "scooter"
                 ? "Ather 450X · around Pune"
                 : "Tata Nexon.ev · Pune to Panvel"}
             </h2>
-            <p className="text-muted-foreground">
-              {demoOrigin
-                ? NEXON_DEMO_LOCATION
-                : "Choose a station and check the first booking time. If that window is full, EVConnect looks for a compatible alternative."}
+            <p className="mt-1 text-xs text-gold">
+              {demoOrigin ? NEXON_DEMO_LOCATION : "Check a time or find an alternative."}
             </p>
           </div>
           {demoStation && (
             <Link
-              className="font-semibold underline"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full bg-paper px-4 font-semibold text-pine"
               href={stationHref(demoStation.id, demoParams)}
             >
-              Check {demoStation.short_name} slots
+              Check {demoStation.short_name} slots <ArrowRight size={15} />
             </Link>
           )}
         </section>
       )}
-      <p className="text-xs text-muted-foreground">
-        Seeded stations, bookings, and tariffs are simulated.
-      </p>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Button
-          type="button"
-          variant="outline"
-          loading={device.busy}
-          onClick={() => {
-            resetLookup();
-            updateQuery({ mode: "near", view: "map", station: null });
-            device.locate();
-          }}
-        >
-          Use my location
-        </Button>
-        <Link href="/owner/profile" className="underline">
-          My vehicle
-        </Link>
-        {device.location && (
-          <>
-            <span>Device location · accuracy ±{Math.round(device.location.accuracy)} m</span>
-            <button type="button" className="underline" onClick={device.clear}>
-              Use place search
-            </button>
-          </>
-        )}
-        {device.error && <p role="status">{device.error}</p>}
-      </div>
+      {device.location && (
+        <>
+          <span>Device location · accuracy ±{Math.round(device.location.accuracy)} m</span>
+          <button type="button" className="underline" onClick={device.clear}>
+            Use place search
+          </button>
+        </>
+      )}
+      {device.error && <p role="status">{device.error}</p>}
       {/* Compact Search & Filter Bar */}
       <section
         aria-label="Location search"
-        className="grid min-w-0 gap-2.5 rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] p-3"
+        className="grid min-w-0 gap-3 rounded-2xl border border-warm-border bg-limestone p-3 sm:p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <SegmentedControl
               label="Search type"
               size="sm"
@@ -424,11 +414,22 @@ function OwnerDashboard() {
               ]}
             />
             {mode === "near" && (
-              <form
-                onSubmit={search}
-                noValidate
-                className="flex min-w-[200px] flex-1 gap-1.5 sm:w-72"
+              <Button
+                type="button"
+                variant="ghost"
+                className="rounded-full text-burnt"
+                loading={device.busy}
+                onClick={() => {
+                  resetLookup();
+                  updateQuery({ mode: "near", view: "map", station: null });
+                  device.locate();
+                }}
               >
+                <LocateFixed size={16} /> Use my location
+              </Button>
+            )}
+            {mode === "near" && (
+              <form onSubmit={search} noValidate className="flex w-full min-w-0 gap-2 sm:w-80">
                 <div className="min-w-0 flex-1">
                   <label htmlFor="place" className="sr-only">
                     Search for a landmark, street or address
@@ -437,7 +438,7 @@ function OwnerDashboard() {
                     id="place"
                     list="places"
                     placeholder="Landmark, street or address"
-                    className="h-9 text-[14px]"
+                    className="h-11 rounded-full bg-paper px-4 text-sm"
                     value={text}
                     aria-invalid={!!placeError}
                     maxLength={160}
@@ -455,7 +456,12 @@ function OwnerDashboard() {
                     )}
                   </datalist>
                 </div>
-                <Button type="submit" size="sm" className="min-h-9 px-3" loading={searching}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="min-h-11 rounded-full px-4"
+                  loading={searching}
+                >
                   <Search className="size-3.5" aria-hidden />
                   <span>Search</span>
                 </Button>
@@ -532,7 +538,7 @@ function OwnerDashboard() {
                     key={name}
                     type="button"
                     onClick={() => pickQuickPlace(name)}
-                    className={`min-h-8 shrink-0 rounded-lg border px-2.5 text-[13px] font-medium transition ${
+                    className={`min-h-10 shrink-0 rounded-full border px-2.5 text-[13px] font-medium transition ${
                       !precisePlace && !device.location && place === name
                         ? "border-[#A13E22] bg-[#FAF0E1] text-[#A13E22]"
                         : "border-[#D8D0C0] bg-[#F4F0E7] text-[#5C6158] hover:text-[#252925]"
@@ -614,7 +620,7 @@ function OwnerDashboard() {
                   key={name}
                   type="button"
                   onClick={() => pickQuickPlace(name)}
-                  className={`min-h-8 rounded-lg border px-2.5 text-[13px] font-medium transition ${
+                  className={`min-h-10 rounded-full border px-2.5 text-[13px] font-medium transition ${
                     !precisePlace && !device.location && place === name
                       ? "border-[#A13E22] bg-[#FAF0E1] text-[#A13E22]"
                       : "border-[#D8D0C0] bg-[#F4F0E7] text-[#5C6158] hover:text-[#252925]"
@@ -641,7 +647,7 @@ function OwnerDashboard() {
       {data && view === "map" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
-            <div className="isolate h-[64dvh] min-h-[380px] overflow-hidden rounded-xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-13.5rem)] lg:min-h-[480px] lg:max-h-[780px]">
+            <div className="isolate h-[52dvh] min-h-[320px] overflow-hidden rounded-3xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[clamp(480px,62dvh,740px)]">
               <StationMap
                 stations={data}
                 userLocation={device.location}
@@ -654,7 +660,7 @@ function OwnerDashboard() {
             </div>
           </div>
 
-          <aside className="min-w-0 space-y-3 lg:flex lg:max-h-[calc(100dvh-13.5rem)] lg:flex-col">
+          <aside className="min-w-0 space-y-3 lg:flex lg:max-h-[clamp(480px,62dvh,740px)] lg:flex-col">
             {selectedStation && (
               <DriverStationPreview
                 station={selectedStation}
@@ -663,9 +669,9 @@ function OwnerDashboard() {
                 onClear={() => updateQuery({ station: null })}
               />
             )}
-            <div className="hidden min-h-0 flex-1 flex-col gap-2 lg:flex">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-[14px] font-semibold text-[#252925] tabular-nums">
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-1 px-1">
+                <h2 className="text-base font-semibold text-pine tabular-nums">
                   {data.length} matching stations
                 </h2>
                 <span className="text-[12px] text-[#5C6158]">

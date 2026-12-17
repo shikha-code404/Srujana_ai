@@ -46,10 +46,19 @@ def open_session(db: Session, charger_id: int) -> ChargingSession | None:
     )
 
 
+def protected_until(session: ChargingSession) -> datetime | None:
+    """Last instant blocked by an open session, including the walk-in turnaround."""
+    end = session.expected_end_at
+    if end is None or end <= clock.now():
+        return None  # Unknown or overdue. Require actual closure and bay clearance.
+    return end + rules.walkin_buffer if session.is_walk_in else end
+
+
 def is_free_for_slot(db: Session, charger: Charger, start: datetime, end: datetime) -> bool:
     if charger.status in UNUSABLE:
         return False
-    if charger.bay_occupied_since and open_session(db, charger.id) is None:
+    session = open_session(db, charger.id)
+    if charger.bay_occupied_since and session is None:
         # A finished transaction does not prove that the driver has unplugged and left.
         return False
     overlapping = db.scalar(
@@ -63,15 +72,10 @@ def is_free_for_slot(db: Session, charger: Charger, start: datetime, end: dateti
     )
     if overlapping is not None:
         return False
-    # Booked sessions are covered by their reservation; walk-ins are not.
-    session = open_session(db, charger.id)
-    if session is not None and (
-        session.expected_end_at is None or session.expected_end_at < clock.now()
-    ):
-        return False
-    if session is not None and session.is_walk_in and session.expected_end_at is not None:
-        return session.expected_end_at + rules.walkin_buffer <= start
-    return True
+    if session is None:
+        return True
+    until = protected_until(session)
+    return until is not None and until <= start
 
 
 def next_reservation(db: Session, charger_id: int, after: datetime) -> Reservation | None:
