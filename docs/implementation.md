@@ -2,6 +2,10 @@
 
 ## Exhibition sandbox · 18 December 2026
 
+Car and scooter visitors start on the shared charger map. Station cards in both views keep the sandbox prefix and search filters. The wordmark returns visitors to the role selector. Operator QR station links stay inside the current workspace.
+
+The exhibition web build passed four local sandbox tests in Chrome. At 390 and 768 px, visitors opened Lonavala through station cards, booked independently and opened their passes through navigation. At 1366 px, the scooter visitor switched to List, opened a station, returned with filters and visited Trips, Bookings and My vehicle. The role test covers the operator board, simulated charging and planner results.
+
 See the [local rehearsal and rollout guide](exhibition-sandbox.md). The sandbox uses the same role components, with a tab-local request handler and timer in place of live API and socket connections. Use the sandbox selector for visitors. The old credential shortcuts are removed. The web flags are build-time settings. Server-side private access requires the separate API settings and password rotation described in the guide. No hosted changes have been made.
 
 Local production build, lint, TypeScript and six Playwright checks passed, including phone, tablet and desktop sizes. The data test exercised 100 sessions across all 24 IST hours. A local load run of 100 simultaneous entry clients completed 1,200 HTTP requests with median 7.148 seconds and p95 7.275 seconds per client. A separate test with an unreachable database rejected anonymous API, WebSocket and OCPP connections. PostGIS tests and end-to-end private live hardware verification remain blocked by Docker Desktop startup. No hosted performance claim is implied.

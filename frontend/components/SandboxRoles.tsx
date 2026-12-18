@@ -26,9 +26,9 @@ export function Roles() {
       location.assign(
         choose(role) +
           (role === "car"
-            ? "?mode=corridor&view=list&connector=CCS2"
+            ? "?mode=corridor&connector=CCS2"
             : role === "scooter"
-              ? "?view=list&connector=LECCS"
+              ? "?place=Deccan+Gymkhana&connector=LECCS"
               : ""),
       );
     } catch {

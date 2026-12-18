@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { useEffect, useRef } from "react";
 import { CheckCircle2, ChevronRight, Clock } from "lucide-react";
 import type { Connector, StationSummary } from "@/lib/api";

@@ -77,12 +77,16 @@ test("two tabs can book L1 independently and share changes only across their own
     p.on("websocket", (ws) => leaks.push(ws.url()));
     await p.setViewportSize({ width, height: 900 });
     await choose(p, /Electric car/);
-    await p.goto("/sandbox/owner/stations/4");
+    await expect(p.locator(".leaflet-container").first()).toBeVisible();
+    if (width === 390) await p.getByText("List", { exact: true }).first().click();
+    await p.locator('a[href*="/stations/4?"]').first().click();
+    await expect(p).toHaveURL(/\/sandbox\/owner\/stations\/4\?/);
     await p.getByRole("button", { name: /Confirm booking/ }).click();
     await expect(p.getByText("Booking confirmed")).toBeVisible();
     await p.reload();
     await expect(p.getByText(/Lonavala · L1/)).toBeVisible();
-    await p.goto("/sandbox/owner/bookings");
+    await p.locator('nav a[href="/sandbox/owner/bookings"]:visible').first().click();
+    await expect(p).toHaveURL(/\/sandbox\/owner\/bookings$/);
     await expect(p.getByRole("button", { name: "Cancel", exact: true }).first()).toBeVisible();
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   }
@@ -108,6 +112,33 @@ test("two tabs can book L1 independently and share changes only across their own
   expect(await page.evaluate(() => sessionStorage.getItem("evc.sandbox"))).toBeNull();
   expect(leaks).toEqual([]);
 });
+test("scooter station cards, return link and navigation stay in the visitor workspace", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await choose(page, /Electric scooter/);
+  await expect(page.locator(".leaflet-container").first()).toBeVisible();
+  await page.getByText("List", { exact: true }).first().click();
+  const cards = page.getByRole("list", { name: "Charging stations" }).getByRole("link");
+  await expect(cards.first()).toBeVisible();
+  for (const card of await cards.all()) {
+    await expect(card).toHaveAttribute("href", /^\/sandbox\/owner\/stations\//);
+  }
+  await cards.first().click();
+  await page.getByRole("link", { name: "All stations" }).click();
+  await expect(page).toHaveURL(/sandbox\/owner\?.*view=list/);
+  for (const [name, path] of [
+    ["Trip planner", "trip"],
+    ["My bookings", "bookings"],
+    ["My vehicle", "profile"],
+  ]) {
+    await page.getByRole("link", { name, exact: true }).first().click();
+    await expect(page).toHaveURL(new RegExp("/sandbox/owner/" + path + "$"));
+  }
+  await page.getByRole("link", { name: "EVConnect home" }).click();
+  await expect(page.getByText("Choose your role")).toBeVisible();
+});
+
 test("temporary sign up, timeout and reset", async ({ page }) => {
   await page.goto("/register");
   await page.locator('[name="identifier"]').fill("testdrive");

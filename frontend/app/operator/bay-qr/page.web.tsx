@@ -1,6 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
+import Link from "@/components/WorkspaceLink";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
@@ -46,14 +47,14 @@ function Sheet() {
           {stations.data && stations.data.length > 1 && (
             <nav aria-label="Stations" className="flex flex-wrap gap-1">
               {stations.data.map((s) => (
-                <a
+                <Link
                   key={s.id}
                   href={`/operator/bay-qr?station=${s.id}`}
                   aria-current={s.id === stationId ? "page" : undefined}
                   className="rounded-lg px-2 py-1 text-sm underline aria-[current=page]:font-bold"
                 >
                   {s.short_name}
-                </a>
+                </Link>
               ))}
             </nav>
           )}
