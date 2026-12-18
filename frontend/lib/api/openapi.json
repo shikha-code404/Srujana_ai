@@ -51,6 +51,36 @@
         }
       }
     },
+    "/api/v1/auth/stream-ticket": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Stream Ticket",
+        "operationId": "stream_ticket_api_v1_auth_stream_ticket_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Stream Ticket Api V1 Auth Stream Ticket Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/vehicle-catalogue": {
       "get": {
         "tags": [

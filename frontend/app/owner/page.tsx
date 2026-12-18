@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import {
@@ -232,9 +232,14 @@ function OwnerDashboard() {
   }
 
   useEffect(() => {
-    if (window.location.pathname.replace(/\/$/, "") !== "/owner") return;
+    if (window.location.pathname.replace(/^\/sandbox/, "").replace(/\/$/, "") !== "/owner") return;
     const qs = serializeQuery(query);
-    window.history.replaceState(null, "", appPath(qs ? `/owner?${qs}` : "/owner"));
+    window.history.replaceState(
+      null,
+      "",
+      (location.pathname.startsWith("/sandbox/") ? "/sandbox" : "") +
+        appPath(qs ? `/owner?${qs}` : "/owner"),
+    );
   }, [query]);
 
   const { mode, view, place, connector, minPower, station: selectedId } = query;

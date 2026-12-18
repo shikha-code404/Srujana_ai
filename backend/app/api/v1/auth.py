@@ -19,6 +19,23 @@ from app.services.vehicle_catalogue import VehicleCatalogue, catalogue
 router = APIRouter()
 
 
+@router.get("/stream-ticket")
+def stream_ticket(user: CurrentUser) -> dict[str, str]:
+    from datetime import timedelta
+
+    import jwt
+
+    from app.core.clock import real_now
+
+    return {
+        "ticket": jwt.encode(
+            {"aud": "live", "sub": str(user.id), "exp": real_now() + timedelta(seconds=45)},
+            get_settings().JWT_SECRET.get_secret_value(),
+            algorithm="HS256",
+        )
+    }
+
+
 @router.get("/vehicle-catalogue", response_model=VehicleCatalogue)
 def vehicle_catalogue():
     return catalogue()
@@ -34,10 +51,14 @@ def login(body: LoginRequest, db: DbSession) -> TokenResponse:
     user = users_repo.get_by_login(db, email=body.email, username=body.username)
     # Verify even for unknown logins, so response time does not reveal who has an account.
     valid = verify_password(body.password, user.password_hash if user else _dummy_hash())
+    if get_settings().EXHIBITION_MODE:
+        from app.exhibition import TEAM, legacy
+
+        valid = valid and user is not None and user.email in TEAM and not legacy(user)
     if user is None or not valid:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect username, email or password")
     return TokenResponse(
-        access_token=create_access_token(user.id, user.role.value),
+        access_token=create_access_token(user.id, user.role.value, user.password_hash),
         expires_in=get_settings().JWT_EXPIRE_MINUTES * 60,
     )
 
@@ -49,6 +70,8 @@ def me(user: CurrentUser) -> UserOut:
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 def register(body: RegisterRequest, db: DbSession) -> TokenResponse:
+    if get_settings().EXHIBITION_MODE or not get_settings().PUBLIC_REGISTRATION_ENABLED:
+        raise HTTPException(403, "Public registration is closed. Use the sandbox.")
     if not body.name.strip():
         raise HTTPException(422, "Enter your name")
     if body.email and not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", body.email):
@@ -74,7 +97,7 @@ def register(body: RegisterRequest, db: DbSession) -> TokenResponse:
         identifier = "username" if body.username else "email"
         raise HTTPException(409, f"An account with this {identifier} already exists") from error
     return TokenResponse(
-        access_token=create_access_token(user.id, user.role.value),
+        access_token=create_access_token(user.id, user.role.value, user.password_hash),
         expires_in=get_settings().JWT_EXPIRE_MINUTES * 60,
     )
 

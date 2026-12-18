@@ -2,6 +2,8 @@ import { EmptyState } from "@/components/States";
 import type { Dashboard } from "@/lib/api";
 
 const REASON = {
+  distance: "Alternative too far",
+  capacity: "Insufficient charging capacity",
   all_full: "All compatible bays busy",
   none_compatible: "No compatible connector",
   charger_faulty: "Charger unavailable",

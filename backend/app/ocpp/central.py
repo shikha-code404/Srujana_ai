@@ -205,6 +205,18 @@ def _exists(ocpp_id: str) -> bool:
 
 @router.websocket("/ocpp/{ocpp_id}")
 async def ocpp_endpoint(websocket: WebSocket, ocpp_id: str) -> None:
+    import secrets
+
+    from app.core.config import get_settings
+
+    config = get_settings()
+    if config.EXHIBITION_MODE:
+        token = config.SIM_TOKEN
+        if not token or not secrets.compare_digest(
+            websocket.headers.get("x-sim-token", "").encode(), token.get_secret_value().encode()
+        ):
+            await websocket.close(code=1008)
+            return
     if not await asyncio.to_thread(_exists, ocpp_id):
         log.warning("rejected unknown charger %s", ocpp_id)
         await websocket.close(code=1008)

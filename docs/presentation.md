@@ -1,5 +1,7 @@
 # Pune PoC presentation
 
+> For the current exhibition build follow the [sandbox guide](exhibition-sandbox.md). Older instructions below describe a disposable development rehearsal only. Hosted role shortcuts have been removed and test passwords must not be used for private live access.
+
 EVConnect helps drivers find a compatible bay and lets operators and planners see demand a charger map alone would miss.
 
 ## Operator schedule

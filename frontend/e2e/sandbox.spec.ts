@@ -1,0 +1,133 @@
+import { expect, test, type Page } from "@playwright/test";
+import { baseline, minute, day, midnight } from "../lib/sandbox/state";
+import { route, receipt } from "../lib/sandbox/api";
+import { dashboard } from "../lib/sandbox/metrics";
+
+test("100 independent visitor datasets and all-day IST coverage", async () => {
+  const start = Date.parse("2026-12-19T00:00:00+05:30");
+  const then = performance.now();
+  const sessions = Array.from({ length: 100 }, (_, i) => baseline(start + (i % 24) * 60 * minute));
+  for (const [i, s] of sessions.entries()) {
+    const now = start + (i % 24) * 60 * minute;
+    const slot = now + 15 * minute;
+    const body = {
+      station_id: 4,
+      connector: "CCS2",
+      charger_id: 401,
+      duration_minutes: 30,
+      slot_start: new Date(slot).toISOString(),
+    };
+    const request = (path: string, form: object = body) =>
+      route(s, path, new URLSearchParams(), form as Parameters<typeof route>[3], true, now);
+    const before = dashboard(s, s.stations[3], now);
+    expect(before.history).toHaveLength(14);
+    expect(midnight(now)).toBe(start);
+    expect(before.day_end).toBe(new Date(start + day).toISOString());
+    expect(request("/reservations")).toMatchObject({
+      unmet: false,
+      reservation: { charger_code: "L1", deposit_amount: 75 },
+    });
+    expect(request("/reservations")).toMatchObject({ unmet: true });
+    s.role = "lonavala";
+    const board = dashboard(s, s.stations[3], now);
+    expect(
+      board.chargers[0].reservations.some((r) => r.driver_name === "Your booking"),
+    ).toBeTruthy();
+    expect(
+      request("/operator/stations/4/walk-ins", { connector: "CCS2", energy_kwh: 20 }),
+    ).toMatchObject({ accepted: false });
+    if (!i) request("/operator/chargers/401/fault");
+    else expect(s.stations[3].chargers[0].status).toBe("available");
+    const last = s.bookings.at(-1)!;
+    expect(receipt({ ...last, delivered: 2 })).toMatchObject({
+      deposit_returned: 31,
+      balance_due: 0,
+    });
+    expect(receipt({ ...last, delivered: 10 })).toMatchObject({
+      deposit_applied: 75,
+      balance_due: 145,
+    });
+  }
+  console.log(
+    "100 sessions, ms",
+    Math.round(performance.now() - then),
+    "bytes per session",
+    JSON.stringify(sessions[0]).length,
+  );
+});
+
+async function choose(p: Page, role: RegExp) {
+  await p.goto("/sandbox");
+  await p.getByRole("button", { name: role }).click();
+  await expect(p.getByText(/Sandbox Mode/)).toBeVisible();
+}
+test("two tabs can book L1 independently and share changes only across their own roles", async ({
+  page,
+  context,
+}) => {
+  const leaks: string[] = [];
+  context.on("request", (r) => {
+    if (r.url().includes("/api/")) leaks.push(r.url());
+  });
+  const other = await context.newPage();
+  for (const [p, width] of [
+    [page, 390],
+    [other, 768],
+  ] as const) {
+    p.on("websocket", (ws) => leaks.push(ws.url()));
+    await p.setViewportSize({ width, height: 900 });
+    await choose(p, /Electric car/);
+    await p.goto("/sandbox/owner/stations/4");
+    await p.getByRole("button", { name: /Confirm booking/ }).click();
+    await expect(p.getByText("Booking confirmed")).toBeVisible();
+    await p.reload();
+    await expect(p.getByText(/Lonavala · L1/)).toBeVisible();
+    await p.goto("/sandbox/owner/bookings");
+    await expect(p.getByRole("button", { name: "Cancel", exact: true }).first()).toBeVisible();
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  }
+  await other.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await other.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(other.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await choose(page, /Lonavala/);
+  await expect(page.getByText("Bay schedule", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Start charging", exact: true }).first().click();
+  await expect(page.getByText(/60× speed/)).toBeVisible();
+  await page.waitForTimeout(1800);
+  await page.getByRole("button", { name: "Complete charging" }).first().click();
+  await expect(page.getByText(/due after deposit/)).toBeVisible();
+  await choose(page, /Electric car/);
+  await page.goto("/sandbox/owner/bookings");
+  await expect(page.getByText(/Final charging bill/).first()).toBeVisible();
+  await choose(page, /planner/i);
+  await page.getByRole("button", { name: "Demand & digital twin" }).click();
+  await expect(page.getByText(/potentially served/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Exit", exact: true }).click();
+  await expect(page).toHaveURL(/sandbox$/);
+  expect(await page.evaluate(() => sessionStorage.getItem("evc.sandbox"))).toBeNull();
+  expect(leaks).toEqual([]);
+});
+test("temporary sign up, timeout and reset", async ({ page }) => {
+  await page.goto("/register");
+  await page.locator('[name="identifier"]').fill("testdrive");
+  await page.locator('[name="name"]').fill("Test Driver");
+  await page.locator('[name="password"]').fill("test-password-123");
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/sandbox\/owner\/profile/);
+  expect(await page.evaluate(() => sessionStorage.getItem("evc.sandbox"))).not.toContain(
+    "test-password",
+  );
+  await page.evaluate(() => {
+    const s = JSON.parse(sessionStorage.getItem("evc.sandbox")!);
+    s.last -= 1800001;
+    sessionStorage.setItem("evc.sandbox", JSON.stringify(s));
+  });
+  await page.reload();
+  await expect(page).toHaveURL(/sandbox$/);
+  await choose(page, /Electric scooter/);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Reset Demo" }).click();
+  await expect(page).toHaveURL(/sandbox$/);
+  expect(await page.evaluate(() => sessionStorage.getItem("evc.sandbox"))).toBeNull();
+});

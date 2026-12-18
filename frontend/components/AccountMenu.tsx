@@ -152,7 +152,11 @@ export default function AccountMenu({
             {user?.role === "driver" && (
               <a
                 role="menuitem"
-                href="/owner/profile"
+                href={
+                  typeof window !== "undefined" && location.pathname.startsWith("/sandbox/")
+                    ? "/sandbox/owner/profile"
+                    : "/owner/profile"
+                }
                 className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-muted"
               >
                 My vehicle

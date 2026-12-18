@@ -27,6 +27,16 @@ export function useLiveStation(stationId: StationSubscription | null, onChange: 
 
   useEffect(() => {
     if (stationId === null) return;
+    if (location.pathname.startsWith("/sandbox")) {
+      queueMicrotask(() => setConnectedTo(stationId));
+      const update = () => callback.current();
+      window.addEventListener("sandbox-change", update);
+      const poll = setInterval(update, 5000);
+      return () => {
+        clearInterval(poll);
+        window.removeEventListener("sandbox-change", update);
+      };
+    }
     let socket: WebSocket | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let debounce: ReturnType<typeof setTimeout> | undefined;
@@ -37,8 +47,16 @@ export function useLiveStation(stationId: StationSubscription | null, onChange: 
       clearTimeout(debounce);
       debounce = setTimeout(() => callback.current(), 250);
     };
-    const connect = () => {
-      socket = new WebSocket(liveUrl(stationId));
+    const connect = async () => {
+      try {
+        const { api, unwrap } = await import("@/lib/api");
+        const { ticket } = await unwrap(api.GET("/api/v1/auth/stream-ticket"));
+        if (closed) return;
+        socket = new WebSocket(liveUrl(stationId), [ticket]);
+      } catch {
+        if (!closed) retry = setTimeout(connect, MAX_DELAY_MS);
+        return;
+      }
       socket.onopen = () => {
         delay = 1000;
         setConnectedTo(stationId);

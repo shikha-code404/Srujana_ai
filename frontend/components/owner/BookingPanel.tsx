@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { useEffect, useRef, useState } from "react";
 import Field from "@/components/Field";
 import BookingConfirmation from "@/components/owner/BookingCard";

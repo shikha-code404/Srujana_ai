@@ -69,11 +69,22 @@ export async function register(
   body: components["schemas"]["RegisterRequest"],
   fallback: string,
 ): Promise<AuthResult> {
+  if (process.env.NEXT_PUBLIC_EXHIBITION === "true") {
+    if (process.env.NEXT_PUBLIC_SANDBOX !== "true")
+      throw new AuthError("Public registration is closed.");
+    const { temporary } = await import("./sandbox/state");
+    temporary(body.name, body.username || undefined, body.email || undefined);
+    return { home: "/sandbox/owner/profile" };
+  }
   if (!isMobileBuild) return (await post("/api/auth/register", body, fallback)) as AuthResult;
   return signedIn(await post(`${apiOrigin}/api/v1/auth/register`, body, fallback));
 }
 
 export async function logout(): Promise<void> {
+  if (location.pathname.startsWith("/sandbox")) {
+    sessionStorage.removeItem("evc.sandbox");
+    return;
+  }
   if (isMobileBuild) await clearToken();
   else await fetch("/api/auth/logout", { method: "POST" });
 }

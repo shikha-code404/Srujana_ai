@@ -20,7 +20,10 @@ export default function Reliability({ station }: { station: number }) {
   const [error, setError] = useState("");
   return (
     <section className="grid gap-3 rounded-xl border border-warm-border bg-paper p-4 text-sm">
-      <h3 className="text-lg font-bold">Charger reliability · 30 days</h3>
+      <h3 className="text-lg font-bold">
+        Charger reliability ·{" "}
+        {typeof window !== "undefined" && location.pathname.startsWith("/sandbox/") ? 14 : 30} days
+      </h3>
       <p>
         Simulated hardware. Uptime excludes faults and offline time. Preventive checks flag two
         faults, two interrupted sessions, three disconnects or uptime below 95% after a day of

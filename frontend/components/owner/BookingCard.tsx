@@ -1,5 +1,5 @@
 import { QRCodeSVG } from "qrcode.react";
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { ArrowRight, QrCode as QrIcon } from "lucide-react";
 import StatusChip from "@/components/StatusChip";
 import type { Reservation } from "@/lib/api";

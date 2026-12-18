@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { useState } from "react";
 import { ArrowUpDown, MapPin, Route } from "lucide-react";
 import { Button } from "@/components/ui/button";

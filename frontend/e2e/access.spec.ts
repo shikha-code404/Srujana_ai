@@ -36,25 +36,10 @@ test("demo visibility and explicit login", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByLabel("Username or email")).toBeVisible();
   const demo = page.getByRole("region", { name: "Demo accounts" });
-  if (process.env.NEXT_PUBLIC_DEMO_LOGIN !== "true") {
-    await expect(demo).toHaveCount(0);
-    return;
-  }
-  await expect(demo.getByText("Demo only")).toBeVisible();
-  await page.getByRole("button", { name: "Show characters" }).click();
-  for (const [role, id] of [
-    ["Car driver", "car"],
-    ["Scooter rider", "scooter"],
-    ["Planner", "arjun"],
-    ["Operator", "meera"],
-  ]) {
-    const choice = demo.getByRole("button", { name: new RegExp(role) });
-    await choice.click();
-    await expect(choice).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#identifier")).toHaveValue(id + "@demo");
-    await expect(page.locator("#password")).toHaveAttribute("type", "password");
-    await expect(page.locator("#password")).toHaveValue("demo1234");
-  }
+  await expect(demo).toHaveCount(0);
+  await expect(page.locator("#password")).toHaveValue("");
+  await page.locator("#identifier").fill("private@example.com");
+  await page.locator("#password").fill("example-input");
   expect(submissions).toBe(0);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByText("Test sign-in rejected")).toBeVisible();

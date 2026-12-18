@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, Compass, Route, UserRound } from "lucide-react";
 import AppShell, { type ShellNavItem } from "@/components/AppShell";
@@ -35,7 +35,9 @@ function pageMeta(pathname: string): { title: string; subtitle: string } {
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
   // The mobile export uses trailing slashes; compare without them.
-  const path = usePathname().replace(/(.)\/$/, "$1");
+  const path = usePathname()
+    .replace(/^\/sandbox/, "")
+    .replace(/(.)\/$/, "$1");
   const meta = pageMeta(`${path}/`);
 
   const webNav: ShellNavItem[] = [

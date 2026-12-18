@@ -1,0 +1,9 @@
+
+> frontend@0.1.0 start
+> next start -p 3120
+
+▲ Next.js 16.4.6
+- Local:         http://localhost:3120
+- Network:       http://192.168.29.84:3120
+✓ Ready in 1048ms
+✓ Running next.config.ts took 191ms

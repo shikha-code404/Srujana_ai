@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, MapPin } from "lucide-react";

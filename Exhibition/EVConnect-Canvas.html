@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EVConnect | Business Model Canvas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#d7e5dc;color:#123c32;font-family:Arial,sans-serif}main{width: min(100%,1800px);margin:auto;background:#fafbf4;container-type:inline-size}header{background:#083e32;color:#fcfff6;padding:2.5cqw 3cqw 2.2cqw;display:flex;align-items:center;justify-content:space-between;gap:4cqw}h1,h2,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:3.25cqw;line-height:1.1}header p{width:41%;font-size:1.37cqw;line-height:1.38;color:#eff8e9}small{display:block;color:#bcef8c;letter-spacing:.13em;font-size:1.18cqw;font-weight:700;margin-bottom:.65cqw}article{display:grid;grid-template-columns:repeat(10,1fr);grid-template-areas:"a a b b d d e e g g" "a a c c d d f f g g" "h h h h h i i i i i";gap:1px;background:#95b5a5;border:1px solid #95b5a5;margin:1.6cqw 2.1cqw 1.25cqw}section{padding:1.46cqw 1.23cqw;background:#fffef9;min-width:0}section:nth-child(4){background:#e1f4d6}section:last-child{background:#e4f2ea}h2{font-size:1.72cqw;line-height:1.05;letter-spacing:-.04em;margin-bottom:1.15cqw;color:#064936}section p{font-size:1.16cqw;line-height:1.34;color:#263d35}section p+p{margin-top:.82cqw}b{color:#126044}footer{padding:0 2.16cqw 1.65cqw;display:flex;justify-content:space-between;gap:3cqw;font-size:1.04cqw;line-height:1.35;color:#375b4c}footer strong{white-space:nowrap}nav{padding:12px;text-align:center;background:#e6eee6;font:14px Arial}button{background:#083e32;color:white;border:0;padding:10px 16px;border-radius:20px;margin-left:10px;cursor:pointer}section:focus{outline:3px solid #60a680;outline-offset:-3px} @page{size:A3 landscape;margin:0}@media print{nav{display:none}body{background:#fafbf4}main{width:420mm;max-width:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}section:focus{outline:0}}
+@media screen and (max-width:800px){article{display:flex;flex-direction:column}header,footer{display:block;padding:20px}header p{width:auto;margin-top:10px}h1{font-size:30px}h2{font-size:24px;margin-bottom:12px}small,footer{font-size:14px}section{padding:18px}section p,header p{font-size:16px}section p+p{margin-top:10px}footer strong{display:block;margin-top:10px}}
+.balance{margin:0 2.1cqw 1.1cqw;padding:1cqw 1.35cqw;background:#083e32;color:white;display:flex;align-items:center;justify-content:space-between;font-size:1.35cqw}.balance b{color:#bcef8c;font-size:1.85cqw}article section:nth-last-child(-n+2) p+p{margin-top:.5cqw}@media screen and (max-width:800px){.balance{display:grid;font-size:16px;padding:14px;gap:8px}.balance b{font-size:21px}}
+</style>
+<nav>Click any section to edit it. <button onclick="saveCanvas()">Save edited copy</button><button onclick="print()">Print or save PDF</button></nav>
+<main>
+<header contenteditable="true"><div><small>EVCONNECT &nbsp; / &nbsp; PROPOSED BUSINESS MODEL</small><h1>Business Model Canvas</h1></div><p>Drivers reserve compatible chargers. Operators use gaps between bookings for walk-ins. Planners see where drivers repeatedly struggle to find a bay.</p></header>
+<article>
+<section style="grid-area:a"><h2>Key partners</h2>
+<p><b>Charging networks and station owners</b> could host pilots and share availability and session data.</p>
+<p><b>Charger manufacturers</b> could help connect physical bays through the Open Charge Point Protocol (OCPP).</p>
+<p><b>Map and payment providers</b> would support routing, deposits and refunds.</p>
+<p><b>Transport agencies and electricity utilities</b> could help validate demand estimates and proposed sites.</p></section>
+<section style="grid-area:b"><h2>Key activities</h2>
+<p>Match vehicles to chargers, manage reservations and fit walk-ins around booked slots.</p>
+<p>Track usage and missed requests, forecast peak hours and rank potential sites.</p></section>
+<section style="grid-area:c"><h2>Key resources</h2>
+<p>Vehicle and connector catalogue, station inventory, booking engine and charger integration.</p>
+<p>Session histories, unmet requests, EV registration data and forecasting models.</p></section>
+<section style="grid-area:d"><h2>Value propositions</h2>
+<p><b>Station operators</b> can fill idle time while protecting advance bookings with a five-minute buffer. They can see revenue, peak hours and missed demand.</p>
+<p><b>EV drivers</b> can check compatibility, compare charging time and cost, and reserve a bay. If a station fills up, they can find an alternative.</p>
+<p><b>Planners</b> can compare unmet demand, utilisation and registration trends to decide where to investigate adding chargers.</p></section>
+<section style="grid-area:e"><h2>Customer relationships</h2>
+<p>Offer operators a free pilot, setup help and regular reviews of station performance.</p>
+<p>Give drivers self-service booking, reminders and QR check-in.</p></section>
+<section style="grid-area:f"><h2>Channels</h2>
+<p>Recruit operators directly along the Pune–Mumbai corridor.</p>
+<p>Reach drivers through the web and mobile app. Introduce planners to the demand map through site reviews.</p></section>
+<section style="grid-area:g"><h2>Customer segments</h2>
+<p><b>First paying customers</b></p>
+<p>Charging station operators who manage advance bookings, queues and bay availability.</p>
+<p><b>Drivers</b></p>
+<p>Electric car owners travelling between Pune and Mumbai, and scooter riders charging in Pune.</p>
+<p><b>Future customers</b></p>
+<p>Delivery and taxi fleets, charging networks, fuel retailers, investors, public agencies and electricity utilities.</p></section>
+<section style="grid-area:h"><h2>Cost structure</h2>
+<p><b>₹40,000</b> for station onboarding, charger integration and operator support.</p>
+<p><b>₹20,000</b> for hosting, mapping and payment processing.</p>
+<p><b>Estimated monthly costs &nbsp; ₹60,000</b></p></section>
+<section style="grid-area:i"><h2>Revenue streams</h2>
+<p><b>Subscriptions</b> &nbsp; 40 stations × ₹1,500 per month = ₹60,000</p>
+<p><b>Booking fees</b> &nbsp; 5,000 reservations × ₹5 each = ₹25,000</p>
+<p><b>Estimated monthly revenue &nbsp; ₹85,000</b></p></section>
+</article>
+<div class="balance" contenteditable="true"><strong>Illustrative monthly surplus</strong><span>₹85,000 revenue − ₹60,000 costs = <b>₹25,000</b></span></div>
+<footer contenteditable="true"><span>Figures are proposed estimates for EVConnect. Station operators retain the revenue from electricity sales.</span><strong>Pune and the Mumbai–Pune corridor</strong></footer>
+</main>
+<script>
+document.querySelectorAll('section').forEach(s=>s.contentEditable='true')
+function saveCanvas(){const url=URL.createObjectURL(new Blob(['<!doctype html>',document.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='EVConnect-Canvas.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+</script>
+</html>

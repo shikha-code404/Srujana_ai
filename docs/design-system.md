@@ -84,6 +84,10 @@ npx playwright test e2e/access.spec.ts
 
 [Access tests](../frontend/e2e/access.spec.ts) check the image, overflow, form labels, validation, progress and pilot visibility. The login request is intercepted to check explicit submission. [Onboarding tests](../frontend/e2e/onboarding.spec.ts) use the seeded API to check saved profiles and vehicle setup. Follow the [project checks](AGENTS.md#checks-before-handoff) for full workflow testing.
 
+### Exhibition access
+
+Use the shared access layout for both the sign-in page and /sandbox. The pale green role selector indicates a visitor session. Keep private username and password controls separate. Inside the sandbox, place the compact pine mode strip above the existing workspace. Keep Switch Role, Reset Demo and Exit visible at phone widths. Confirm resets and show the simulated charging speed beside the meter. Live pages omit this strip.
+
 ### Role dashboards
 
 Use AppShell for the shared paper header, active desktop pills and mobile navigation. Operator and planner section buttons scroll within the page. Use DecisionBand for a current priority, a short explanation, scoped metrics and one action. Keep the booking disclosure in the shared footer and label forecast sources beside their data. Keep score assumptions in details and distinguish unavailable evidence from a measured zero.

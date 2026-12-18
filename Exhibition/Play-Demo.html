@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EVConnect | Exhibition demo</title>
+<style>
+html,body{background:#082f2c;margin:0;width:100%;height:100%;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;display:block}
+</style>
+<video src="EVConnect-Live.mp4" autoplay loop muted controls playsinline aria-label="EVConnect: a driver books a charging bay, checks in and charges at Lonavala"></video>
+<script>
+const video=document.querySelector('video');
+let timer;
+function reveal(){
+ video.controls=true;
+ clearTimeout(timer);
+ timer=setTimeout(()=>{if(!video.paused) video.controls=false},3000)
+}
+document.addEventListener('pointermove',reveal);
+document.addEventListener('pointerdown',reveal);
+document.addEventListener('keydown',event=>{
+ if(event.key.toLowerCase()==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+ if(event.key.toLowerCase()==='m')video.muted=!video.muted;
+ reveal()
+});
+video.addEventListener('playing',reveal);
+video.addEventListener('pause',reveal);
+</script>
+</html>
+

@@ -1,0 +1,31 @@
+app/api/auth/register/route.web.ts 453ms (unchanged)
+app/login/page.tsx 243ms (unchanged)
+app/owner/bookings/page.tsx 318ms (unchanged)
+app/owner/layout.tsx 102ms (unchanged)
+app/owner/page.tsx 552ms (unchanged)
+app/owner/trip/page.tsx 356ms (unchanged)
+app/register/page.tsx 50ms (unchanged)
+components/AccountMenu.tsx 105ms (unchanged)
+components/AppShell.tsx 55ms (unchanged)
+components/operator/Reliability.tsx 65ms
+components/operator/UnmetList.tsx 62ms (unchanged)
+components/owner/BookingCard.tsx 65ms (unchanged)
+components/owner/BookingPanel.tsx 257ms (unchanged)
+components/owner/ChargingReminder.tsx 23ms (unchanged)
+components/owner/StationView.tsx 105ms (unchanged)
+components/planner/Twin.tsx 101ms (unchanged)
+e2e/access.spec.ts 98ms
+hooks/useLiveStation.ts 47ms (unchanged)
+lib/api/client.ts 53ms (unchanged)
+lib/auth.ts 65ms (unchanged)
+next.config.ts 18ms (unchanged)
+lib/sandbox/api.ts 562ms
+lib/sandbox/metrics.ts 233ms (unchanged)
+lib/sandbox/state.ts 178ms (unchanged)
+app/sandbox/[[...path]]/page.web.tsx 5ms
+components/SandboxRoles.tsx 25ms (unchanged)
+components/SandboxWorkspace.tsx 119ms
+components/WorkspaceLink.tsx 9ms (unchanged)
+e2e/sandbox.spec.ts 92ms (unchanged)
+scripts/sandbox-load.mjs 170ms
+scripts/sandbox-qr.mjs 23ms (unchanged)

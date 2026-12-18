@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { backendUrl, homeFor, isSameOrigin, readToken, TOKEN_COOKIE } from "@/lib/session";
 
 export async function POST(request: Request) {
+  if (process.env.EXHIBITION_MODE === "true")
+    return NextResponse.json({ detail: "Use temporary sandbox registration." }, { status: 403 });
   if (!isSameOrigin(request)) return NextResponse.json({ detail: "Forbidden" }, { status: 403 });
 
   let upstream: Response;

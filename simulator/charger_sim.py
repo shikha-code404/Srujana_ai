@@ -171,7 +171,7 @@ async def serve(ocpp_id: str, power_kw: float, url: str, args: argparse.Namespac
     rng = random.Random(f"{args.seed}:{ocpp_id}") if args.seed is not None else random.Random()
     while True:
         try:
-            async with websockets.connect(f"{url}/ocpp/{ocpp_id}", subprotocols=["ocpp1.6"]) as ws:
+            async with websockets.connect(f"{url}/ocpp/{ocpp_id}", subprotocols=["ocpp1.6"], additional_headers={"X-Sim-Token": os.environ.get("SIM_TOKEN", "")}) as ws:
                 charger = SimulatedCharger(
                     ocpp_id,
                     ws,

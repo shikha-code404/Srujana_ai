@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
@@ -40,7 +40,7 @@ export default function AppShell({
   contextActions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const path = usePathname();
+  const path = usePathname().replace(/^\/sandbox/, "");
   const { data: user, loading, error, reload } = useUser();
   const canPlan = user?.role === "planner" || user?.role === "admin";
 

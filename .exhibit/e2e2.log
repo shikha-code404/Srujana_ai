@@ -1,0 +1,11 @@
+
+Running 3 tests using 1 worker
+
+(node:5056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+100 sessions, ms 4424 bytes per session 347940
+  ok 1 e2e\sandbox.spec.ts:6:1 › 100 independent visitor datasets and all-day IST coverage (4.5s)
+  ok 2 e2e\sandbox.spec.ts:64:1 › two tabs can book L1 independently and share changes only across their own roles (22.1s)
+  ok 3 e2e\sandbox.spec.ts:111:1 › temporary sign up, timeout and reset (3.6s)
+
+  3 passed (36.9s)

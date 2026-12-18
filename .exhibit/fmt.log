@@ -1,0 +1,10 @@
+[error] No files matching the pattern were found: "app/api/auth/register/route.web.ts app/login/page.tsx app/owner/bookings/page.tsx app/owner/layout.tsx app/owner/page.tsx app/owner/trip/page.tsx app/register/page.tsx components/AccountMenu.tsx components/AppShell.tsx components/owner/BookingCard.tsx components/owner/BookingPanel.tsx components/owner/ChargingReminder.tsx components/owner/StationView.tsx components/planner/Twin.tsx hooks/useLiveStation.ts lib/api/client.ts lib/auth.ts next.config.ts".
+lib/sandbox/api.ts 839ms
+lib/sandbox/metrics.ts 168ms
+lib/sandbox/state.ts 195ms
+app/sandbox/[[...path]]/page.web.tsx 96ms
+components/SandboxRoles.tsx 20ms
+components/WorkspaceLink.tsx 9ms
+e2e/sandbox.spec.ts 59ms
+scripts/sandbox-load.mjs 77ms
+scripts/sandbox-qr.mjs 9ms

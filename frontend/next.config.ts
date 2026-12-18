@@ -14,6 +14,11 @@ if (target === "mobile" && !/^https?:\/\//.test(process.env.NEXT_PUBLIC_API_URL 
 const standard = ["tsx", "ts", "jsx", "js"];
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_SANDBOX: String(target === "web" && process.env.SANDBOX_ENABLED === "true"),
+    NEXT_PUBLIC_EXHIBITION: String(process.env.EXHIBITION_MODE === "true"),
+    NEXT_PUBLIC_IDLE: process.env.SANDBOX_SESSION_TIMEOUT_MINUTES || "30",
+  },
   turbopack: {
     rules: {
       "*.css": {

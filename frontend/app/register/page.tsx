@@ -59,7 +59,11 @@ export default function RegisterPage() {
     <SetupFrame
       step={1}
       title="Create your driver account"
-      description="Add your EV next so we can match you with compatible chargers."
+      description={
+        process.env.NEXT_PUBLIC_EXHIBITION === "true"
+          ? "Temporary sandbox account. Use a fictional name and a throwaway password. Your password is discarded."
+          : "Add your EV next so we can match you with compatible chargers."
+      }
     >
       <form method="post" onSubmit={submit} className="grid gap-5">
         <Field id="identifier" label="Username or email">

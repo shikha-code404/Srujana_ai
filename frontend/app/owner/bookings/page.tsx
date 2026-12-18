@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { useState } from "react";
 import { CalendarDays, Clock3, Camera, QrCode as QrIcon, ScanLine, XCircle } from "lucide-react";
 import { QrCode } from "@/components/owner/BookingCard";

@@ -1,0 +1,480 @@
+http://localhost:3119/sandbox/owner?mode=corridor&view=list&connector=CCS2 ● Sandbox Mode
+Switch Role
+Reset Demo
+Exit
+SC
+Find chargers
+
+Pune and the Mumbai corridor
+
+Nearby
+Pune → Mumbai
+Filters (1)
+Map
+List
+
+Shivajinagar, Pune
+
+1/5 available
+
+Operated by Sahyadri Highway Charging
+
+km 0 from Pune
+From ₹22/kWh
+
+CCS2 · Amenities · restroom · cafe
+
+Hinjewadi IT Park
+
+2/2 available
+
+Operated by Sahyadri Highway Charging
+
+km 18 from Pune
+From ₹22/kWh
+
+CCS2 · Amenities · restroom · cafe · wifi
+
+Talegaon toll plaza
+
+1/1 available
+
+Operated by Sahyadri Highway Charging
+
+km 35 from Pune
+From ₹22/kWh
+
+CCS2 · Amenities · restroom
+
+Urse Service Plaza
+
+2/2 available
+
+Operated by Sahyadri Highway Charging
+
+km 39 from Pune
+From ₹24/kWh
+
+CCS2 · Amenities · parking · restroom
+
+Kamshet Food Plaza
+
+0/2 available
+
+Operated by Sahyadri Highway Charging
+
+km 51 from Pune
+From ₹18/kWh
+
+CCS2 · Amenities · parking · restroom
+
+Lonavala food plaza
+
+1/5 available
+
+Operated by Sahyadri Highway Charging
+
+km 65 from Pune
+From ₹22/kWh
+
+CCS2 · Amenities · restroom · food_court · parking
+
+Khopoli Service Court
+
+2/2 available
+
+Operated by Sahy
+http://localhost:3119/sandbox/owner/stations/4 ● Sandbox Mode
+Switch Role
+Reset Demo
+Exit
+SC
+Station details
+
+Compare bays and reserve a time in IST.
+
+All stations
+Reconnecting…
+Lonavala food plaza
+
+Operated by Sahyadri Highway Charging
+
+Expressway food plaza, Lonavala 410401
+
+SELECTED WINDOW · 8:45 PM IST
+
+1 of 5 compatible available
+
+Reserve your charging window
+
+Book 0–120 min ahead · arrive within 10 min of start
+
+Connector
+CCS2
+Start time (IST)
+20:45
+21:00
+21:15
+21:30
+21:45
+22:00
+22:15
+22:30
+L1 · Available · ₹22/kWh
+L2 · Unavailable · ₹22/kWh
+EV90 · Unavailable · ₹22/kWh
+EV91 · Unavailable · ₹22/kWh
+EV92 · Unavailable · ₹22/kWh
+How much charging do you need?
+Charge to a battery percentage
+Add energy (kWh)
+Reserve a duration
+Reserved duration
+15 minutes
+30 minutes
+45 minutes
+60 minutes
+90 minutes
+120 minutes
+180 minutes
+240 minutes
+360 minutes
+480 minutes
+
+L1 · 8:45 pm – 9:15 pm IST · 30 min reserved
+
+About 25 min charging + 5 min return/unplug buffer, rounded to 15 min.
+
+Tariff ₹22/kWh
+
+Estimated charging cost ₹375
+
+Booking deposit ₹75 · applied to the final charging bill. An
+http://localhost:3119/sandbox/owner/stations/4 ● Sandbox Mode
+Switch Role
+Reset Demo
+Exit
+Lonavala · L1
+Fast check-in · simulated payment
+Simulate QR scan & start
+My bookings
+SC
+Station details
+
+Compare bays and reserve a time in IST.
+
+All stations
+Reconnecting…
+Lonavala food plaza
+
+Operated by Sahyadri Highway Charging
+
+Expressway food plaza, Lonavala 410401
+
+LIVE AVAILABILITY
+
+0 of 5 compatible available
+
+CHARGING PASS
+
+Booking confirmed
+Booked
+Station & charger
+Lonavala food plaza · L1
+Time (IST)
+Fri, 18 Dec, 8:45 pm – 9:15 pm
+Tariff
+₹22/kWh
+Test deposit
+₹75 · applied to the final bill (simulated)
+
+Reserved 30 min · estimated charging 25 min + return buffer · estimated charging bill ₹375.1 before the deposit credit
+
+Show this pass at charger L1 to check in
+
+Go to My bookings
+Book another slot
+Chargers right now
+6 total
+
+L1
+
+DC 60 kW · CCS2 · ₹22/kWh
+
+Reserved
+
+L2
+
+DC 60 kW · CCS2 · ₹22/kWh
+
+Reserved
+
+EV90
+
+DC 60 kW · CCS2 · ₹22/kWh
+
+In use
+
+EV91
+
+DC 60 kW · CCS2 · ₹22/kWh
+
+Faulted
+
+EV92
+
+DC 60 kW · CCS2 · ₹22/kWh
+
+Offline
+
+EV93
+
+Operator-declared support: Ather, Hero VIDA
+
+DC 3
+http://localhost:3119/sandbox/operator ● Sandbox Mode
+Switch Role
+Reset Demo
+Exit
+Lonavala · L1
+Fast check-in · simulated payment
+Start charging
+SL
+Lonavala food plaza
+
+Fri, 18 Dec · 8:40 pm IST
+
+Reconnecting…
+
+STATION OVERVIEW
+
+Check equipment · EV91, EV92
+
+Next booking at 8:45 pm IST on L1
+
+Free bays
+1 / 6
+Waiting
+1
+Offline or faulty
+2
+View bays →
+Bay schedule
+
+○ Reconnecting… · updated 8:40 pm IST
+
+List
+Timetable
+Now & next
+Whole day
+
+Bay L1
+Reserved
+
+DC 60 kW · CCS2
+
+Report fault
+Bay L1 schedule
+
+Next booking
+
+Your booking
+
+8:45 pm – 9:15 pm
+
+Last session ended 4:40 pm · 32 kWh
+
+Bay L2
+Reserved
+
+DC 60 kW · CCS2
+
+Report fault
+Bay L2 schedule
+
+Next booking
+
+Pilot driver
+
+8:50 pm – 9:35 pm
+
+Last session ended 4:55 pm · 32 kWh
+
+Bay EV90
+In use
+
+DC 60 kW · CCS2
+
+Report fault
+Bay EV90 schedule
+
+Charging now
+
+Started 8:35 pm · 4.071306666666667 kWh so far
+
+Finishing
+
+Checked in
+
+Pilot driver
+
+8:30 pm – 9:15 pm
+
+Last session ended 2:40 pm · 32 kWh
+
+Bay EV91
+Faulted
+
+DC 60 kW · CCS2
+
+Repair
+Bay EV91 schedule
+
+No upcoming bookings
+
+Bay EV92
+Offline
+
+DC 60 kW · CCS2
+
+Report fault
+http://localhost:3119/sandbox/planner ● Sandbox Mode
+Switch Role
+Reset Demo
+Exit
+SP
+Network planning
+
+Compare CCS2 demand over seven days with the regional registration forecast.
+
+Reconnecting to live demand
+
+HIGHEST RANKED SITE
+
+Pune · 56.77185677083333/100
+
+Check rejected slots against peak usage.
+
+Sites with data
+6 / 6
+Unmet CCS2 · 7 days
+105
+Inspect score →
+Demand and coverage map
+Observed demand
+Site opportunity
+Chargers only
+Map
+List
+Filters
+Demand & digital twin
+1
+2
+3
+4
+5
+6
++
+−
+ Leaflet | © OpenStreetMap contributors
+Fit corridor
+
+Observed demand: unmet CCS2 requests (7 days) · Fri, 11 Dec to Fri, 18 Dec
+
+0
+1
+2–3
+4 or more
+Unavailable (>3 km from station)
+
+Site opportunity: composite score / 100 (7d signals)
+
+under 35
+35–49
+50–64
+65 or more
+Existing station (circle)
+Candidate site (diamond with rank number)
+EV registrations and two-year outlook
+Simulated registrations · MH12 and MH14 pilot scope
+
+History Dec 2023 – Nov 2026 · Forecast through Nov 2028 · Combined Pune (MH12) & Pimpri-Chinchwad (MH14) scope
+
+Vehicle class
+Pune · 4W
+Pune · 2W
+Pune · 3W
+Pune 4W registr
+http://localhost:3119/sandbox/planner ● Sandbox Mode
+Switch Role
+Reset Demo
+Exit
+SP
+Network planning
+
+Compare CCS2 demand over seven days with the regional registration forecast.
+
+Reconnecting to live demand
+
+HIGHEST RANKED SITE
+
+Pune · 56.77185677083333/100
+
+Check rejected slots against peak usage.
+
+Sites with data
+6 / 6
+Unmet CCS2 · 7 days
+105
+Inspect score →
+Demand and coverage map
+Observed demand
+Site opportunity
+Chargers only
+Map
+List
+Filters
+Close digital twin
+
+Choose A or B and tap the map or enter coordinates. Each scenario adds one virtual station.
+
+Place A on map
+Latitude
+Longitude
+Chargers
+Power per charger (kW)
+Connector
+CCS2
+Type 2
+CHAdeMO
+LECCS
+Type 6
+Proprietary
+Place B on map
+Latitude
+Longitude
+Chargers
+Power per charger (kW)
+Connector
+CCS2
+Type 2
+CHAdeMO
+LECCS
+Type 6
+Proprietary
+Compare proposals
+Pilot simulation · 462 missed requests in 7 days
+A · 23 potentially served
+
+32 nearby · 25 connector matches
+
+439 remaining across the pilot
+
+B · 25 potentially served
+
+32 nearby · 25 connector matches
+
+437 remaining across the pilot
+
+Replays slots in start order
+network []

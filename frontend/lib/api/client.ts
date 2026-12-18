@@ -6,7 +6,16 @@ import type { paths } from "./schema";
 
 // Web: calls go through the Next.js server, which adds the token from the httpOnly cookie.
 // Mobile: calls go straight to FastAPI with the token from the device's secure storage.
-export const api = createClient<paths>({ baseUrl: isMobileBuild ? apiOrigin : "/api/backend" });
+export const api = createClient<paths>({
+  fetch: async (request) => {
+    if (typeof window !== "undefined" && /^\/sandbox(?:\/|$)/.test(location.pathname)) {
+      const { handle } = await import("@/lib/sandbox/api");
+      return handle(request);
+    }
+    return fetch(request);
+  },
+  baseUrl: isMobileBuild ? apiOrigin : "/api/backend",
+});
 
 if (isMobileBuild) {
   api.use({

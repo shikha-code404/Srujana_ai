@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    EXHIBITION_MODE: bool = False
+    PUBLIC_REGISTRATION_ENABLED: bool = True
     ENV: str = "dev"
     DATABASE_URL: str
     MIGRATION_DATABASE_URL: str | None = None

@@ -1,0 +1,1460 @@
+[
+  {
+    "key": "PUN",
+    "name": "Shivajinagar, Pune",
+    "short_name": "Pune",
+    "address": "Shivajinagar, Pune 411005",
+    "lat": 18.5308,
+    "lng": 73.8475,
+    "corridor_km": 0,
+    "amenities": [
+      "restroom",
+      "cafe"
+    ],
+    "chargers": [
+      {
+        "code": "P1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "P2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "P3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "P4",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "HIN",
+    "name": "Hinjewadi IT Park",
+    "short_name": "Hinjewadi",
+    "address": "Hinjewadi Phase 1, Pune 411057",
+    "lat": 18.5913,
+    "lng": 73.7389,
+    "corridor_km": 18,
+    "amenities": [
+      "restroom",
+      "cafe",
+      "wifi"
+    ],
+    "chargers": [
+      {
+        "code": "H1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "H2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "H3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "TAL",
+    "name": "Talegaon toll plaza",
+    "short_name": "Talegaon",
+    "address": "Talegaon toll plaza, Pune district",
+    "lat": 18.735,
+    "lng": 73.675,
+    "corridor_km": 35,
+    "amenities": [
+      "restroom"
+    ],
+    "chargers": [
+      {
+        "code": "T1",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "T2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "LON",
+    "name": "Lonavala food plaza",
+    "short_name": "Lonavala",
+    "address": "Expressway food plaza, Lonavala 410401",
+    "lat": 18.7546,
+    "lng": 73.4062,
+    "corridor_km": 65,
+    "amenities": [
+      "restroom",
+      "food_court",
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "L1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "L2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "KHA",
+    "name": "Khalapur rest stop",
+    "short_name": "Khalapur",
+    "address": "Khalapur rest area, Raigad district",
+    "lat": 18.826,
+    "lng": 73.28,
+    "corridor_km": 90,
+    "amenities": [
+      "restroom",
+      "food_court"
+    ],
+    "chargers": [
+      {
+        "code": "K1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "K2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "PAN",
+    "name": "Panvel junction",
+    "short_name": "Panvel",
+    "address": "Panvel junction, Navi Mumbai 410206",
+    "lat": 18.9894,
+    "lng": 73.1175,
+    "corridor_km": 120,
+    "amenities": [
+      "restroom",
+      "shop"
+    ],
+    "chargers": [
+      {
+        "code": "N1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "N2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "N3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "PH01",
+    "name": "Urse Service Plaza",
+    "short_name": "Urse",
+    "address": "Urse, Pune\u2013Mumbai corridor",
+    "lat": 18.7094,
+    "lng": 73.6575,
+    "corridor_km": 39,
+    "amenities": [
+      "parking",
+      "restroom"
+    ],
+    "chargers": [
+      {
+        "code": "B1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 24.0
+      },
+      {
+        "code": "B2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 24.0
+      },
+      {
+        "code": "B3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "PH02",
+    "name": "Kamshet Food Plaza",
+    "short_name": "Kamshet",
+    "address": "Kamshet, Pune\u2013Mumbai corridor",
+    "lat": 18.762,
+    "lng": 73.544,
+    "corridor_km": 51,
+    "amenities": [
+      "parking",
+      "restroom"
+    ],
+    "chargers": [
+      {
+        "code": "B1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 18.0
+      },
+      {
+        "code": "B2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 18.0
+      },
+      {
+        "code": "B3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "PH03",
+    "name": "Khopoli Service Court",
+    "short_name": "Khopoli",
+    "address": "Khopoli, Pune\u2013Mumbai corridor",
+    "lat": 18.7922,
+    "lng": 73.3345,
+    "corridor_km": 81,
+    "amenities": [
+      "parking",
+      "restroom"
+    ],
+    "chargers": [
+      {
+        "code": "B1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 19.0
+      },
+      {
+        "code": "B2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 19.0
+      },
+      {
+        "code": "B3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "PH04",
+    "name": "Kalamboli Transit Plaza",
+    "short_name": "Kalamboli",
+    "address": "Kalamboli, Pune\u2013Mumbai corridor",
+    "lat": 19.0261,
+    "lng": 73.1048,
+    "corridor_km": 128,
+    "amenities": [
+      "parking",
+      "restroom"
+    ],
+    "chargers": [
+      {
+        "code": "B1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 26.0
+      },
+      {
+        "code": "B2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 26.0
+      },
+      {
+        "code": "B3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Sahyadri Highway Charging"
+  },
+  {
+    "key": "PNQ01",
+    "name": "Kothrud charging hub",
+    "short_name": "Kothrud",
+    "address": "Kothrud, Pune",
+    "lat": 18.5074,
+    "lng": 73.8077,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ02",
+    "name": "Baner charging hub",
+    "short_name": "Baner",
+    "address": "Baner, Pune",
+    "lat": 18.559,
+    "lng": 73.7868,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ03",
+    "name": "Aundh charging hub",
+    "short_name": "Aundh",
+    "address": "Aundh, Pune",
+    "lat": 18.558,
+    "lng": 73.8075,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ04",
+    "name": "Viman Nagar charging hub",
+    "short_name": "Viman Nagar",
+    "address": "Viman Nagar, Pune",
+    "lat": 18.5679,
+    "lng": 73.9143,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ05",
+    "name": "Kharadi charging hub",
+    "short_name": "Kharadi",
+    "address": "Kharadi, Pune",
+    "lat": 18.5515,
+    "lng": 73.9475,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ06",
+    "name": "Hadapsar charging hub",
+    "short_name": "Hadapsar",
+    "address": "Hadapsar, Pune",
+    "lat": 18.5089,
+    "lng": 73.926,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ07",
+    "name": "Magarpatta charging hub",
+    "short_name": "Magarpatta",
+    "address": "Magarpatta, Pune",
+    "lat": 18.5158,
+    "lng": 73.9272,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ08",
+    "name": "Koregaon Park charging hub",
+    "short_name": "Koregaon Park",
+    "address": "Koregaon Park, Pune",
+    "lat": 18.5362,
+    "lng": 73.894,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ09",
+    "name": "Wakad charging hub",
+    "short_name": "Wakad",
+    "address": "Wakad, Pune",
+    "lat": 18.5975,
+    "lng": 73.77,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ10",
+    "name": "Pimpri charging hub",
+    "short_name": "Pimpri",
+    "address": "Pimpri, Pune",
+    "lat": 18.6279,
+    "lng": 73.8009,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ11",
+    "name": "Katraj charging hub",
+    "short_name": "Katraj",
+    "address": "Katraj, Pune",
+    "lat": 18.4529,
+    "lng": 73.866,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ12",
+    "name": "Swargate charging hub",
+    "short_name": "Swargate",
+    "address": "Swargate, Pune",
+    "lat": 18.5018,
+    "lng": 73.8636,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ13",
+    "name": "Deccan Gymkhana charging hub",
+    "short_name": "Deccan Gymkhana",
+    "address": "Deccan Gymkhana, Pune",
+    "lat": 18.5167,
+    "lng": 73.8415,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ14",
+    "name": "Bavdhan charging hub",
+    "short_name": "Bavdhan",
+    "address": "Bavdhan, Pune",
+    "lat": 18.5156,
+    "lng": 73.7815,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ15",
+    "name": "Warje charging hub",
+    "short_name": "Warje",
+    "address": "Warje, Pune",
+    "lat": 18.4808,
+    "lng": 73.8,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ16",
+    "name": "Yerawada charging hub",
+    "short_name": "Yerawada",
+    "address": "Yerawada, Pune",
+    "lat": 18.5529,
+    "lng": 73.8796,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ17",
+    "name": "Kondhwa charging hub",
+    "short_name": "Kondhwa",
+    "address": "Kondhwa, Pune",
+    "lat": 18.4695,
+    "lng": 73.889,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PNQ18",
+    "name": "Camp charging hub",
+    "short_name": "Camp",
+    "address": "Camp, Pune",
+    "lat": 18.5158,
+    "lng": 73.879,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "DC",
+        "power_kw": 60,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC01",
+    "name": "Shivajinagar Market Parking",
+    "short_name": "Shivajinagar",
+    "address": "Shivajinagar, Pune",
+    "lat": 18.5269,
+    "lng": 73.8498,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC02",
+    "name": "Erandwane Retail Parking",
+    "short_name": "Erandwane",
+    "address": "Erandwane, Pune",
+    "lat": 18.5037,
+    "lng": 73.8311,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC03",
+    "name": "Karve Nagar Market Parking",
+    "short_name": "Karve Nagar",
+    "address": "Karve Nagar, Pune",
+    "lat": 18.4891,
+    "lng": 73.8192,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC04",
+    "name": "Balewadi Office Park",
+    "short_name": "Balewadi",
+    "address": "Balewadi, Pune",
+    "lat": 18.5784,
+    "lng": 73.7752,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC05",
+    "name": "Pashan Retail Hub",
+    "short_name": "Pashan",
+    "address": "Pashan, Pune",
+    "lat": 18.5381,
+    "lng": 73.7926,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC06",
+    "name": "Ravet Transit Parking",
+    "short_name": "Ravet",
+    "address": "Ravet, Pune",
+    "lat": 18.651,
+    "lng": 73.7445,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC07",
+    "name": "Nigdi Market Parking",
+    "short_name": "Nigdi",
+    "address": "Nigdi, Pune",
+    "lat": 18.655,
+    "lng": 73.7756,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC08",
+    "name": "Vishrantwadi Retail Plaza",
+    "short_name": "Vishrantwadi",
+    "address": "Vishrantwadi, Pune",
+    "lat": 18.5752,
+    "lng": 73.8794,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC09",
+    "name": "Wagholi Market Parking",
+    "short_name": "Wagholi",
+    "address": "Wagholi, Pune",
+    "lat": 18.5772,
+    "lng": 73.9801,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC10",
+    "name": "Mundhwa Office Parking",
+    "short_name": "Mundhwa",
+    "address": "Mundhwa, Pune",
+    "lat": 18.5383,
+    "lng": 73.9316,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC11",
+    "name": "Wanowrie Retail Courtyard",
+    "short_name": "Wanowrie",
+    "address": "Wanowrie, Pune",
+    "lat": 18.4853,
+    "lng": 73.9015,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 12.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  },
+  {
+    "key": "PC12",
+    "name": "Dhayari Market Parking",
+    "short_name": "Dhayari",
+    "address": "Dhayari, Pune",
+    "lat": 18.4423,
+    "lng": 73.8116,
+    "corridor_km": null,
+    "amenities": [
+      "parking"
+    ],
+    "chargers": [
+      {
+        "code": "C1",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C2",
+        "charger_type": "DC",
+        "power_kw": 3,
+        "connector": "LECCS",
+        "price_per_kwh": 16.0
+      },
+      {
+        "code": "C3",
+        "charger_type": "AC",
+        "power_kw": 22,
+        "connector": "Type 2",
+        "price_per_kwh": 14.0
+      },
+      {
+        "code": "C4",
+        "charger_type": "DC",
+        "power_kw": 30,
+        "connector": "CCS2",
+        "price_per_kwh": 22.0
+      }
+    ],
+    "operator_name": "Pune City ChargeGrid"
+  }
+]

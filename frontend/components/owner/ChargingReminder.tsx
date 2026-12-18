@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/WorkspaceLink";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Ticket } from "lucide-react";
 import { formatTime } from "@/lib/format";
@@ -9,7 +9,7 @@ import { useInterval } from "@/hooks/useInterval";
 import { api, unwrap } from "@/lib/api";
 
 export default function ChargingReminder() {
-  const path = usePathname();
+  const path = usePathname().replace(/^\/sandbox/, "");
   const { data, reload } = useAsync("charging-reminder", () =>
     unwrap(api.GET("/api/v1/reservations/me")),
   );

@@ -32,11 +32,20 @@ def get_current_user(
     if credentials is None:
         raise _unauthorized()
     try:
-        user_id = int(decode_access_token(credentials.credentials)["sub"])
+        claims = decode_access_token(credentials.credentials)
+        user_id = int(claims["sub"])
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise _unauthorized() from exc
     user = users_repo.get_by_id(db, user_id)
     if user is None:
+        raise _unauthorized()
+    from app.core.config import get_settings
+    from app.core.security import binding
+    from app.exhibition import TEAM
+
+    if get_settings().EXHIBITION_MODE and user.email not in TEAM:
+        raise _unauthorized()
+    if user.email in TEAM and claims.get("credential") != binding(user.password_hash):
         raise _unauthorized()
     return user
 

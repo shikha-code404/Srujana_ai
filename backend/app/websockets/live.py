@@ -67,6 +67,21 @@ async def _stream(
 
 @router.websocket("/ws/live")
 async def live(websocket: WebSocket, station_id: int | None = None) -> None:
+    if get_settings().EXHIBITION_MODE:
+        import jwt
+
+        offered = websocket.scope.get("subprotocols", [])
+        try:
+            jwt.decode(
+                next(iter(offered), ""),
+                get_settings().JWT_SECRET.get_secret_value(),
+                algorithms=["HS256"],
+                audience="live",
+                options={"require": ["exp", "aud", "sub"]},
+            )
+        except jwt.InvalidTokenError:
+            await websocket.close(code=1008)
+            return
     url = get_settings().REDIS_URL
     if not url:
         with subscribe_local() as queue:

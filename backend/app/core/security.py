@@ -1,3 +1,4 @@
+import hmac
 from datetime import timedelta
 
 import jwt
@@ -18,11 +19,18 @@ def verify_password(password: str, password_hash: str) -> bool:
     return _pwd.verify(password, password_hash)
 
 
-def create_access_token(user_id: int, role: str) -> str:
+def binding(password_hash: str) -> str:
+    return hmac.digest(
+        get_settings().JWT_SECRET.get_secret_value().encode(), password_hash.encode(), "sha256"
+    ).hex()
+
+
+def create_access_token(user_id: int, role: str, password_hash: str = "") -> str:
     settings = get_settings()
     now = clock.real_now()  # token expiry must ignore any demo clock
     payload = {
         "sub": str(user_id),
+        "credential": binding(password_hash),
         "role": role,
         "iat": now,
         "exp": now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES),

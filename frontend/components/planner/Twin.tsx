@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from "@/components/States";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { components } from "@/lib/api/schema";
 import { NativeSelect } from "@/components/ui/native-select";
-type Proposal = components["schemas"]["Proposal"];
+type Proposal = components["schemas"]["Proposal"] & { power?: number };
 export const defaults: Proposal[] = [1, 3].map((bays) => ({
   lat: 18.755,
   lng: 73.41,
@@ -91,6 +91,19 @@ export function Twin({ places, setPlaces, active, setActive, pick }: Props) {
                       />
                     </label>
                   ))}
+                  {typeof window !== "undefined" && location.pathname.startsWith("/sandbox/") && (
+                    <label>
+                      Power per charger (kW)
+                      <Input
+                        required
+                        type="number"
+                        min={1}
+                        max={350}
+                        value={p.power ?? 60}
+                        onChange={(e) => update({ power: Number(e.target.value) })}
+                      />
+                    </label>
+                  )}
                   <label>
                     Connector
                     <NativeSelect

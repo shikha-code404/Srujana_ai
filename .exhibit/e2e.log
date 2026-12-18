@@ -1,0 +1,49 @@
+
+Running 3 tests using 1 worker
+
+(node:18472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+100 sessions, ms 3168 bytes per session 347933
+  ok 1 e2e\sandbox.spec.ts:6:1 › 100 independent visitor datasets and all-day IST coverage (3.2s)
+  x  2 e2e\sandbox.spec.ts:39:1 › two tabs can book L1 independently and share changes only across their own roles (26.3s)
+(node:11532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 e2e\sandbox.spec.ts:78:1 › temporary sign up, timeout and reset (7.3s)
+
+
+  1) e2e\sandbox.spec.ts:39:1 › two tabs can book L1 independently and share changes only across their own roles 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Cancelled', { exact: true }).first()
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Cancelled', { exact: true }).first() with timeout 15000ms
+      - waiting for getByText('Cancelled', { exact: true }).first()
+
+
+      56 |  await other.getByRole("button",{name:"Cancel",exact:true}).first().click()
+      57 |  await other.getByRole("button",{name:"Yes, cancel it"}).click()
+    > 58 |  await expect(other.getByText("Cancelled",{exact:true}).first()).toBeVisible()
+         |                                                                  ^
+      59 |  await page.setViewportSize({width:1366,height:900})
+      60 |  await choose(page,/Lonavala/)
+      61 |  await expect(page.getByText("Bay schedule",{exact:true}).first()).toBeVisible()
+        at C:\Users\shikh\OneDrive\Desktop\srujan_ai\frontend\e2e\sandbox.spec.ts:58:66
+
+    Error Context: test-results\sandbox-two-tabs-can-book--72dda-only-across-their-own-roles\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sandbox-two-tabs-can-book--72dda-only-across-their-own-roles\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sandbox-two-tabs-can-book--72dda-only-across-their-own-roles\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e\sandbox.spec.ts:39:1 › two tabs can book L1 independently and share changes only across their own roles 
+  2 passed (51.2s)
