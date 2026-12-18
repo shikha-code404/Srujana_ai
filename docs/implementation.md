@@ -1,5 +1,11 @@
 # EVConnect implementation and teammate handoff
 
+## Android startup 1.0.1
+
+The bundled app opens sign-in or the driver area from the local session while the API wakes in the background. A stalled launch offers a reload after 10 seconds. Mobile login and registration requests time out after 60 seconds. Check registration status before resubmitting if the response was lost.
+
+Built the debug APK and verified its signer against version 1.0. In Chrome at 380 and 1280 px, the exported mobile root reached driver sign-in with the health request held open. The hosted health endpoint responded separately. Native device startup and saved-session recovery remain unverified.
+
 ## Operator schedule
 
 Use the schedule dropdown to switch between **List** and **Timetable**. List opens with each bay expanded. Timetable compares bays in hourly rows, showing the current hour and the next three or all active hours today. Each entry spans every hour it overlaps. Empty cells indicate no scheduled activity. Check bay status before assigning a vehicle. **Now & next** shows charging progress, current and next reservations and the last completed session. **Whole day** shows remaining bookings for the IST day and the three most recent completed sessions per bay, with an option to expand earlier sessions. Session times, duration, energy and billed amount come from the operator dashboard. A booking window and estimated charging finish can differ. Existing bay clearance, repair and fault controls are in the bay header.

@@ -20,16 +20,26 @@ function detail(body: unknown, fallback: string): string {
 
 async function post(url: string, body: unknown, fallback: string): Promise<unknown> {
   let response: Response;
+  const controller = isMobileBuild ? new AbortController() : undefined;
+  const timer = controller ? setTimeout(() => controller.abort(), 60000) : undefined;
+  let data: unknown;
   try {
     response = await fetch(url, {
+      signal: controller?.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    data = await response.json().catch(() => ({}));
+    if (controller?.signal.aborted) throw new Error();
   } catch {
+    if (controller?.signal.aborted) {
+      throw new AuthError("The server took too long to respond. Please try again.");
+    }
     throw new AuthError("Cannot reach the server. Check your connection.");
+  } finally {
+    clearTimeout(timer);
   }
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new AuthError(detail(data, fallback));
   return data;
 }
