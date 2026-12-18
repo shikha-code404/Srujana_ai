@@ -139,8 +139,25 @@ test("scooter station cards, return link and navigation stay in the visitor work
   await expect(page.getByText("Choose your role")).toBeVisible();
 });
 
+test("normal signup submits to live registration without creating a sandbox", async ({ page }) => {
+  await page.route("**/api/auth/register", (r) =>
+    r.fulfill({ status: 409, json: { detail: "Registration reached" } }),
+  );
+  for (const width of [380, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/register");
+    await expect(page.getByText(/19 December 2026/)).toBeVisible();
+    await page.locator('[name="identifier"]').fill("visitor");
+    await page.locator('[name="name"]').fill("Visitor");
+    await page.locator('[name="password"]').fill("test-password-123");
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByText("Registration reached")).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem("evc.sandbox"))).toBeNull();
+  }
+});
+
 test("temporary sign up, timeout and reset", async ({ page }) => {
-  await page.goto("/register");
+  await page.goto("/register?sandbox=1");
   await page.locator('[name="identifier"]').fill("testdrive");
   await page.locator('[name="name"]').fill("Test Driver");
   await page.locator('[name="password"]').fill("test-password-123");

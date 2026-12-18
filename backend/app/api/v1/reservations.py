@@ -1,4 +1,4 @@
-from datetime import UTC, timedelta
+from datetime import UTC, date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.api.deps import DbSession, require_role
 from app.core import clock
 from app.core.rules import rules
+from app.exhibition import TEAM
 from app.models import ChargingSession, Station, UnmetRequest, User
 from app.models.enums import Role
 from app.repositories import reservations as reservations_repo
@@ -175,6 +176,12 @@ def create_reservation(
     body: ReservationCreate, db: DbSession, user: ReadyDriver, response: Response
 ) -> BookingResult:
     """201 with a booking, or 200 with `unmet: true` and an alternative."""
+    if user.email not in TEAM and clock.local(user.created_at).date() == date(2026, 12, 19):
+        raise HTTPException(
+            403,
+            "Accounts created on 19 December 2026 (IST) can explore EVConnect but cannot "
+            "make live bookings. Use the website sandbox to try a booking.",
+        )
     # Free up slots whose grace period has just passed, in a transaction of its own.
     _run(db, lambda: booking.expire_overdue(db))
     outcome = _run(db, lambda: booking.create(db, user, **body.model_dump()))

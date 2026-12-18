@@ -1,5 +1,9 @@
 # EVConnect implementation and teammate handoff
 
+## Live driver registration
+
+Normal web and Android sign-up creates a driver account. Only the sandbox registration link uses /register?sandbox=1. The API checks the stored registration date in IST before creating a reservation. Non-demo accounts registered on 19 December 2026 can explore and get quotes but cannot book live, including after the exhibition. Other registration dates and team accounts keep standard access. Eight backend tests cover access and date boundaries. Browser tests use intercepted registration responses and local sandbox storage.
+
 ## Exhibition sandbox · 18 December 2026
 
 Car and scooter visitors start on the shared charger map. Station cards in both views keep the sandbox prefix and search filters. The wordmark returns visitors to the role selector. Operator QR station links stay inside the current workspace.

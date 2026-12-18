@@ -25,7 +25,7 @@ projects:
               - key: EXHIBITION_MODE
                 value: "true"
               - key: PUBLIC_REGISTRATION_ENABLED
-                value: "false"
+                value: "true"
               - key: SCHEDULER_ENABLED
                 value: "true"
               - key: DATABASE_URL

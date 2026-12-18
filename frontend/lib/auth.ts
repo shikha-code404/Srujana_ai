@@ -69,9 +69,9 @@ export async function register(
   body: components["schemas"]["RegisterRequest"],
   fallback: string,
 ): Promise<AuthResult> {
-  if (process.env.NEXT_PUBLIC_EXHIBITION === "true") {
-    if (process.env.NEXT_PUBLIC_SANDBOX !== "true")
-      throw new AuthError("Public registration is closed.");
+  if (new URLSearchParams(location.search).get("sandbox") === "1") {
+    if (process.env.NEXT_PUBLIC_SANDBOX !== "true" || isMobileBuild)
+      throw new AuthError("Temporary registration is unavailable.");
     const { temporary } = await import("./sandbox/state");
     temporary(body.name, body.username || undefined, body.email || undefined);
     return { home: "/sandbox/owner/profile" };

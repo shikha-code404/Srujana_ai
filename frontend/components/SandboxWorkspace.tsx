@@ -186,7 +186,7 @@ function Workspace() {
         <Roles />
         {state && <button onClick={exit}>Exit and clear this session</button>}
         {process.env.NEXT_PUBLIC_EXHIBITION === "true" && (
-          <a className="block py-3 font-semibold text-burnt" href="/register">
+          <a className="block py-3 font-semibold text-burnt" href="/register?sandbox=1">
             Create a temporary driver account
           </a>
         )}

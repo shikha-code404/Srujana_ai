@@ -54,7 +54,8 @@ def login(body: LoginRequest, db: DbSession) -> TokenResponse:
     if get_settings().EXHIBITION_MODE:
         from app.exhibition import TEAM, legacy
 
-        valid = valid and user is not None and user.email in TEAM and not legacy(user)
+        if user is not None and user.email in TEAM:
+            valid = valid and not legacy(user)
     if user is None or not valid:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect username, email or password")
     return TokenResponse(
@@ -70,8 +71,14 @@ def me(user: CurrentUser) -> UserOut:
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 def register(body: RegisterRequest, db: DbSession) -> TokenResponse:
-    if get_settings().EXHIBITION_MODE or not get_settings().PUBLIC_REGISTRATION_ENABLED:
-        raise HTTPException(403, "Public registration is closed. Use the sandbox.")
+    settings = get_settings()
+    # Earlier exhibition deployments set the normal registration switch to false.
+    if not settings.EXHIBITION_MODE and not settings.PUBLIC_REGISTRATION_ENABLED:
+        raise HTTPException(403, "Public registration is closed.")
+    from app.exhibition import TEAM
+
+    if body.email in TEAM:
+        raise HTTPException(409, "This email is reserved.")
     if not body.name.strip():
         raise HTTPException(422, "Enter your name")
     if body.email and not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", body.email):

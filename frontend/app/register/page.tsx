@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import Field from "@/components/Field";
 import SetupFrame from "@/components/owner/SetupFrame";
@@ -10,6 +11,15 @@ import { loginIdentity, register } from "@/lib/auth";
 import { go } from "@/lib/navigate";
 
 export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegistrationForm />
+    </Suspense>
+  );
+}
+
+function RegistrationForm() {
+  const temporary = useSearchParams().get("sandbox") === "1";
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
@@ -60,9 +70,9 @@ export default function RegisterPage() {
       step={1}
       title="Create your driver account"
       description={
-        process.env.NEXT_PUBLIC_EXHIBITION === "true"
+        temporary
           ? "Temporary sandbox account. Use a fictional name and a throwaway password. Your password is discarded."
-          : "Add your EV next so we can match you with compatible chargers."
+          : "Add your EV next so we can match you with compatible chargers. Accounts created on 19 December 2026 (IST) can explore EVConnect but cannot make live bookings."
       }
     >
       <form method="post" onSubmit={submit} className="grid gap-5">
