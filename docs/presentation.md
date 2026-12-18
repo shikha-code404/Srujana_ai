@@ -1,5 +1,7 @@
 # Pune PoC presentation
 
+In Trip planner, plan Shivajinagar to Hinjewadi and compare C1 and C2 with the reserve guidance. In the planner, open a ranked site's Score details and choose Generate AI recommendation. The sandbox uses local calculations. Only describe a tip as AI-generated when the live dashboard labels it as an AI suggestion.
+
 > For the current exhibition build follow the [sandbox guide](exhibition-sandbox.md). Older instructions below describe a disposable development rehearsal only. Hosted role shortcuts have been removed and test passwords must not be used for private live access.
 
 EVConnect helps drivers find a compatible bay and lets operators and planners see demand a charger map alone would miss.

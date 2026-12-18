@@ -1,4 +1,5 @@
 "use client";
+import { quantity } from "@/lib/format";
 
 import Link from "@/components/WorkspaceLink";
 import { useState } from "react";
@@ -135,7 +136,7 @@ function Booking({
         </p>
         {reservation.bill && (
           <section className="grid gap-1 rounded-xl bg-limestone p-3 text-sm tabular-nums">
-            <strong>Final charging bill · {reservation.bill.energy_kwh} kWh</strong>
+            <strong>Final charging bill · {quantity(reservation.bill.energy_kwh)} kWh</strong>
             <p>
               Full bill {formatRupees(reservation.bill.total)} · Deposit applied{" "}
               {formatRupees(reservation.bill.deposit_applied)}
@@ -201,7 +202,7 @@ function Booking({
           <p className="text-xs text-muted-foreground">
             Reserved {reservation.charging_plan.reserved_minutes} min
             {reservation.charging_plan.energy_kwh != null &&
-              ` · target ${reservation.charging_plan.energy_kwh} kWh`}
+              ` · target ${quantity(reservation.charging_plan.energy_kwh)} kWh`}
             {reservation.charging_plan.estimated_cost != null &&
               ` · estimated charging ${formatRupees(reservation.charging_plan.estimated_cost)}`}
             {` · booked tariff ${formatRupees(reservation.charging_plan.price_per_kwh)}/kWh`}

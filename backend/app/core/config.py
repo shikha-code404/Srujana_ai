@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # TomTom traffic-aware routes; without a key, use the road-network estimate.
     TOMTOM_API_KEY: SecretStr | None = None
     TOMTOM_DAILY_SOFT_LIMIT: int = 2000
+    GROQ_API_KEY: SecretStr | None = None
+    GROQ_MODEL: str = "llama-3.1-8b-instant"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

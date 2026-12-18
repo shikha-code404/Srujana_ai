@@ -490,12 +490,20 @@ function trip(s: State, b: Form, now: number) {
     b.permitted_road_distance_km ||
     distance(b.origin_lat, b.origin_lng, b.destination_lat, b.destination_lng) * 1.25;
   const range = b.full_range_km || s.vehicles[s.role]?.full_range_km || 200;
-  const reachable = (range * (b.battery_percent - 15)) / 100;
-  const minutes = Math.round((60 * km) / (b.average_speed_kmh || 45));
+  const reachable = Math.max(0, (range * (b.battery_percent - 15)) / 100);
+  const speed = b.average_speed_kmh || (b.mode === "pune" ? 35 : 60);
+  const minutes = Math.ceil((60 * km) / speed);
   const at = Date.parse(b.depart_at || "") || now;
+  const v = s.vehicles[s.role];
   const options = s.stations.flatMap((st) =>
     st.chargers
-      .filter((c) => s.vehicles[s.role]?.connectors.includes(c.connector as Schema["Connector"]))
+      .filter(
+        (c) =>
+          c.status === "available" &&
+          v?.connectors.includes(c.connector as Schema["Connector"]) &&
+          (!c.supported_brands?.length || c.supported_brands.includes(v.brand ?? "")) &&
+          (!c.supported_models?.length || c.supported_models.includes(v.model ?? "")),
+      )
       .map((c) => ({
         name: st.name,
         station_id: st.id,
@@ -510,7 +518,6 @@ function trip(s: State, b: Form, now: number) {
       })),
   );
   // Rank single-stop itineraries using only local distance estimates and the tab's timetable.
-  const v = s.vehicles[s.role];
   const candidates =
     km <= reachable || !v?.battery_kwh || b.permitted_road_distance_km
       ? []
@@ -524,7 +531,7 @@ function trip(s: State, b: Form, now: number) {
             const leg = 1.25 * distance(b.origin_lat, b.origin_lng, o.lat, o.lng),
               last = 1.25 * o.distance_km;
             const arrival = b.battery_percent - (100 * leg) / range;
-            const target = Math.max(80, Math.ceil(15 + (100 * last) / range));
+            const target = Math.ceil(15 + (100 * last) / range);
             if (
               !power ||
               c.status !== "available" ||
@@ -537,7 +544,7 @@ function trip(s: State, b: Form, now: number) {
             const energy = round((v.battery_kwh * (target - arrival)) / 100);
             const charging = Math.ceil((66 * energy) / power),
               reserved = 15 * Math.ceil((charging + 5) / 15);
-            const elapsed = Math.round((leg * 60) / (b.average_speed_kmh || 45));
+            const elapsed = Math.round((leg * 60) / speed);
             const eta = at + elapsed * minute;
             let wait = 0;
             while (
@@ -568,11 +575,40 @@ function trip(s: State, b: Form, now: number) {
           })
           .sort(
             (a, b) =>
-              a.predicted_wait_minutes - b.predicted_wait_minutes ||
+              a.reserved_minutes +
+                a.predicted_wait_minutes +
+                (a.detour_km * 60) / speed -
+                (b.reserved_minutes + b.predicted_wait_minutes + (b.detour_km * 60) / speed) ||
               a.detour_km - b.detour_km ||
               a.estimated_cost - b.estimated_cost,
           );
   const stop = candidates[0];
+  const destinationChargers: Schema["DestinationChargerOut"][] = [];
+  if (km <= (range * b.battery_percent) / 100) {
+    for (const o of options.sort((a, b) => a.distance_km - b.distance_km)) {
+      if (destinationChargers.some((item) => item.station_id === o.station_id)) continue;
+      const station = s.stations[o.station_id - 1];
+      const extra = o.distance_km * 1.25;
+      const arrival = at + (minutes + Math.ceil((60 * extra) / speed)) * minute;
+      const free = options.find(
+        (item) =>
+          item.station_id === o.station_id &&
+          fits(
+            s,
+            station.chargers.find((c) => c.id === item.charger_id)!,
+            arrival,
+            arrival + 30 * minute,
+          ),
+      );
+      destinationChargers.push({
+        ...(free ?? o),
+        distance_km: round(extra),
+        arrival_at: iso(arrival),
+        availability: free ? "expected_free" : "wait_expected",
+      });
+      if (destinationChargers.length === 2) break;
+    }
+  }
   return {
     depart_at: iso(at),
     road_distance_km: km,
@@ -585,7 +621,7 @@ function trip(s: State, b: Form, now: number) {
       (stop
         ? stop.reserved_minutes +
           stop.predicted_wait_minutes +
-          Math.ceil((stop.detour_km * 60) / (b.average_speed_kmh || 45))
+          Math.ceil((stop.detour_km * 60) / speed)
         : 0),
     destination_soc: Math.floor(
       stop
@@ -596,18 +632,15 @@ function trip(s: State, b: Form, now: number) {
     distance_source: "sandbox",
     eta_source: "sandbox",
     route: [
-      [b.origin_lat, b.origin_lng],
-      ...(stop ? [[stop.lat, stop.lng]] : []),
-      [b.destination_lat, b.destination_lng],
+      [b.origin_lng, b.origin_lat],
+      ...(stop ? [[stop.lng, stop.lat]] : []),
+      [b.destination_lng, b.destination_lat],
     ],
     route_options: [],
     route_distances_km: [km],
     stops: stop ? [stop] : [],
     recommendations: candidates.slice(0, 3),
-    destination_chargers: options
-      .filter((o) => o.distance_km <= 10 && o.distance_km + km <= reachable)
-      .sort((a, b) => a.distance_km - b.distance_km)
-      .slice(0, 2),
+    destination_chargers: destinationChargers,
     assumptions:
       "Sandbox estimate using entered distance or straight-line distance × 1.25. No live traffic.",
     planning_message: stop

@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { measurement } from "@/lib/format";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -50,7 +51,7 @@ export default function HomeDriverPreview() {
       >
         {stations.data?.map((station) => (
           <option key={station.id} value={station.id}>
-            {station.short_name} · {station.corridor_km} km
+            {station.short_name} · {measurement(station.corridor_km)} km
           </option>
         ))}
       </select>
@@ -72,7 +73,7 @@ export default function HomeDriverPreview() {
                 <span className="size-3 rounded-full border-2 border-pine bg-paper group-hover:border-burnt group-aria-pressed:border-paper" />
               </span>
               <strong>{station.short_name}</strong>
-              <span className="text-xs tabular-nums">{station.corridor_km} km</span>
+              <span className="text-xs tabular-nums">{measurement(station.corridor_km)} km</span>
             </button>
           );
         })}

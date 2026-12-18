@@ -1,3 +1,4 @@
+import { quantity } from "@/lib/format";
 import { ArrowRight, MapPin, Target, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PlannerStation } from "@/lib/api";
@@ -28,7 +29,7 @@ function stationRows(station: PlannerStation): [string, React.ReactNode][] {
 
 function siteRows(site: Site): [string, React.ReactNode][] {
   return [
-    ["Score", `${site.score} out of 100`],
+    ["Score", `${quantity(site.score)} out of 100`],
     [
       "Unmet CCS2 requests",
       demandObserved(site) ? `${site.unmet_7d} in 7 days` : "Unavailable: no station nearby",

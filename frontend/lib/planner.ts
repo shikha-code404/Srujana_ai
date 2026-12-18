@@ -1,3 +1,4 @@
+import { quantity } from "@/lib/format";
 import type { ForecastSeries, PlannerStation, SiteRecommendation } from "@/lib/api";
 import { formatDay } from "@/lib/format";
 
@@ -37,7 +38,7 @@ export function layerValue(layer: CellLayer, site: Site): string {
   if (layer === "demand") {
     return demandObserved(site) ? `${site.unmet_7d} unmet requests` : "demand unavailable";
   }
-  return `score ${site.score}`;
+  return `score ${quantity(site.score)}`;
 }
 
 export function cellFill(layer: CellLayer, site: Site): string | null {
@@ -93,9 +94,9 @@ export function rankRationale(site: Site, rank: number): string {
     ? `${site.unmet_7d} unmet CCS2 ${site.unmet_7d === 1 ? "request" : "requests"} in 7 days`
     : "no nearby stations to measure live demand";
   if (top.length === 0) {
-    return `Ranks #${rank} overall (${site.score}/100) with ${observedText}.`;
+    return `Ranks #${rank} overall (${quantity(site.score)}/100) with ${observedText}.`;
   }
-  return `Ranks #${rank} (${site.score}/100) primarily on ${top.join(" and ")}, with ${observedText}.`;
+  return `Ranks #${rank} (${quantity(site.score)}/100) primarily on ${top.join(" and ")}, with ${observedText}.`;
 }
 
 export function siteAction(site: Site) {

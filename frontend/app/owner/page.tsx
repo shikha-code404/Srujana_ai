@@ -1,4 +1,5 @@
 "use client";
+import { measurement } from "@/lib/format";
 
 import dynamic from "next/dynamic";
 import Link from "@/components/WorkspaceLink";
@@ -76,9 +77,9 @@ function DriverStationPreview({
   const hasFree = station.free_charger_count > 0;
   const distanceLabel =
     station.distance_km != null
-      ? `${station.distance_km.toFixed(1)} km away`
+      ? `${station.distance_km.toFixed(2)} km away`
       : station.corridor_km != null
-        ? `km ${station.corridor_km} from Pune`
+        ? `km ${measurement(station.corridor_km)} from Pune`
         : station.address;
 
   const params = new URLSearchParams();

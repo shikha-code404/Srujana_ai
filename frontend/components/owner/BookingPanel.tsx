@@ -1,4 +1,5 @@
 "use client";
+import { measurement } from "@/lib/format";
 
 import Link from "@/components/WorkspaceLink";
 import { useEffect, useRef, useState } from "react";
@@ -420,8 +421,8 @@ export default function BookingPanel({
             <>
               <p>
                 {unmet.alternative.station_name} has a compatible alternative{" "}
-                {unmet.alternative.distance_km} km away. Review its tariff and charging window
-                before booking.
+                {measurement(unmet.alternative.distance_km)} km away. Review its tariff and charging
+                window before booking.
               </p>
               <Link
                 className="inline-flex min-h-11 items-center font-semibold underline"

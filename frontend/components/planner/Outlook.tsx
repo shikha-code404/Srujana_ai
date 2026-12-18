@@ -57,7 +57,7 @@ export default function Outlook({
           [
             "Projected change",
             <span key="chg" className="font-semibold text-[#1B6B46] tabular-nums">
-              {available ? `${((next / past - 1) * 100).toFixed(1)}%` : "Unavailable"}
+              {available ? `${((next / past - 1) * 100).toFixed(2)}%` : "Unavailable"}
             </span>,
           ],
         ]}

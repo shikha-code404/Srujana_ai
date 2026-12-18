@@ -25,7 +25,6 @@ from app.services.traffic import LiveEta, live_routes
 from app.services.trip_estimates import load_schedules
 
 router = APIRouter()
-DESTINATION_RADIUS_KM = 10
 DESTINATION_SLOT_MINUTES = 15
 
 
@@ -203,10 +202,10 @@ def journey_for_route(body, db, vehicle, rows, origin, destination, option, depa
         stops=[],
         journey_feasible=enough,
         total_journey_minutes=round(option.travel_minutes) if enough else None,
-        destination_soc=round(body.battery_percent - distance / body.full_range_km * 100, 1)
+        destination_soc=round(body.battery_percent - distance / body.full_range_km * 100, 2)
         if enough
         else None,
-        planned_road_distance_km=round(distance, 1) if enough else None,
+        planned_road_distance_km=round(distance, 2) if enough else None,
         planning_message="Destination is reachable without charging."
         if enough
         else "No complete charging itinerary confirmed.",
@@ -251,59 +250,62 @@ def journey_for_route(body, db, vehicle, rows, origin, destination, option, depa
     return planned
 
 
-def destination_chargers(db, rows, vehicle, destination, remaining_km, arrival, speed):
-    limit = min(DESTINATION_RADIUS_KM, remaining_km)
+def destination_chargers(db, rows, vehicle, destination, arrival, speed):
+    # Distance to the destination is independent of the recommended battery reserve.
     nearby = []
     for station, lat, lng in rows:
-        straight_km = km_between(destination, (lat, lng))
-        if straight_km <= limit:
-            bays = [c for c in station.chargers if matches(c, vehicle)]
-            if bays:
-                nearby.append((station, lat, lng, bays))
-    if not nearby:
+        bays = [
+            c
+            for c in station.chargers
+            if c.status not in ("faulty", "offline") and matches(c, vehicle)
+        ]
+        if bays:
+            nearby.append((km_between(destination, (lat, lng)), station, lat, lng, bays))
+    nearby.sort(key=lambda row: row[0])
+    ranked = []
+    for start in range(0, len(nearby), 12):
+        # Straight-line distance bounds the road distance of all remaining stations.
+        if len(ranked) >= 2 and nearby[start][0] > ranked[1][0]:
+            break
+        batch = nearby[start : start + 12]
+        points = [(lat, lng) for _, _, lat, lng, _ in batch]
+        distances = road_matrix([destination, *points])[0][1:]
+        for km, row in zip(distances, batch, strict=True):
+            if km is not None and km >= 0:
+                ranked.append((km, *row[1:]))
+        ranked.sort(key=lambda row: (row[0], row[1].id))
+    closest = ranked[:2]
+    if not closest:
         return []
-    road_km = []
-    for start in range(0, len(nearby), 24):
-        points = [(lat, lng) for _, lat, lng, _ in nearby[start : start + 24]]
-        road_km.extend(road_matrix([destination, *points])[0][1:])
-    schedules = load_schedules(db, [bay for _, _, _, bays in nearby for bay in bays])
+    schedules = load_schedules(db, [bay for *_, bays in closest for bay in bays])
 
     def preference(bay, at_bay):
-        if bay.status in ("offline", "faulty"):
-            return (3, 0, -bay.power_kw, bay.id)
         wait = schedules[bay.id].wait(at_bay, DESTINATION_SLOT_MINUTES)
         return (2 if wait is None else int(wait > 0), wait or 0, -bay.power_kw, bay.id)
 
-    ranked = []
-    for km, (station, lat, lng, bays) in zip(road_km, nearby, strict=True):
-        if km is None or not 0 <= km <= limit:
-            continue
+    chargers = []
+    for km, station, lat, lng, bays in closest:
         at_bay = arrival + timedelta(minutes=km / speed * 60)
 
         priority, bay = min(
             ((preference(bay, at_bay), bay) for bay in bays), key=lambda item: item[0]
         )
         status = ("expected_free", "wait_expected", "unconfirmed", "out_of_service")[priority[0]]
-        ranked.append(
-            (
-                status != "expected_free",
-                km,
-                station.id,
-                DestinationChargerOut(
-                    station_id=station.id,
-                    charger_id=bay.id,
-                    name=station.name,
-                    lat=lat,
-                    lng=lng,
-                    distance_km=round(km, 1),
-                    arrival_at=at_bay,
-                    connector=bay.connector,
-                    power_kw=bay.power_kw,
-                    availability=status,
-                ),
-            ),
+        chargers.append(
+            DestinationChargerOut(
+                station_id=station.id,
+                charger_id=bay.id,
+                name=station.name,
+                lat=lat,
+                lng=lng,
+                distance_km=round(km, 2),
+                arrival_at=at_bay,
+                connector=bay.connector,
+                power_kw=bay.power_kw,
+                availability=status,
+            )
         )
-    return [charger for _, _, _, charger in sorted(ranked, key=lambda item: item[:3])[:2]]
+    return chargers
 
 
 @router.post("/trips", response_model=TripOut)
@@ -364,15 +366,11 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
     )
     if body.route_index is not None:
         route_order = [body.route_index]
-    rows = (
-        []
-        if manual
-        else db.execute(
-            select(Station, func.ST_Y(Station.location), func.ST_X(Station.location))
-            .where(Station.is_active)
-            .options(selectinload(Station.chargers))
-        ).all()
-    )
+    rows = db.execute(
+        select(Station, func.ST_Y(Station.location), func.ST_X(Station.location))
+        .where(Station.is_active)
+        .options(selectinload(Station.chargers))
+    ).all()
     plans = []
     for index in route_order:
         option = options[index]
@@ -407,14 +405,13 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
         except HTTPException:
             geometry = []
     nearby = None
-    if enough and not manual:
+    if distance <= body.full_range_km * body.battery_percent / 100:
         try:
             nearby = destination_chargers(
                 db,
                 rows,
                 vehicle,
                 destination,
-                reachable - distance,
                 departure + timedelta(minutes=option.travel_minutes),
                 option.speed_kmh,
             )
@@ -428,10 +425,10 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
         eta_source = "Driver average speed" if body.average_speed_kmh else "Typical speed estimate"
     return TripOut(
         depart_at=departure,
-        route_distances_km=[round(r.distance_km, 1) for r in options],
+        route_distances_km=[round(r.distance_km, 2) for r in options],
         route_options=[
             RouteOptionOut(
-                distance_km=round(r.distance_km, 1),
+                distance_km=round(r.distance_km, 2),
                 travel_minutes=round(r.travel_minutes),
                 traffic_delay_minutes=round(r.delay) if r.delay is not None else None,
                 enough_range=r.distance_km <= reachable,
@@ -442,14 +439,14 @@ def plan_trip(body: TripInput, db: DbSession, user: CurrentUser):
         route_recommendation=recommendation,
         destination_chargers=nearby,
         recommendations=recommendations,
-        road_distance_km=round(distance, 1),
+        road_distance_km=round(distance, 2),
         travel_minutes=round(option.travel_minutes),
         eta_source=eta_source,
         traffic_delay_minutes=round(option.delay) if option.delay is not None else None,
         no_traffic_minutes=round(traffic.no_traffic_minutes)
         if traffic and traffic.no_traffic_minutes is not None
         else None,
-        reachable_km=round(reachable, 1),
+        reachable_km=round(reachable, 2),
         enough_range=enough,
         distance_source=(
             "Driver-entered road distance"

@@ -19,3 +19,9 @@ export const formatRange = (start: string, end: string) =>
 export const formatRupees = (value: number) =>
   `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 export const words = (value: string) => value.replace(/_/g, " ");
+
+// Round display values only. Preserve precision for routing, billing and map pins.
+export const measurement = (value: number | null | undefined) =>
+  value == null || !Number.isFinite(value) ? "—" : value.toFixed(2);
+export const quantity = (value: number | null | undefined) =>
+  value == null || !Number.isFinite(value) ? "—" : String(Number(value.toFixed(2)));

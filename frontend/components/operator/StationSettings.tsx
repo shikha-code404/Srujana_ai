@@ -1,4 +1,5 @@
 "use client";
+import { quantity } from "@/lib/format";
 
 import { useState } from "react";
 import { useAsync } from "@/hooks/useAsync";
@@ -84,7 +85,8 @@ export default function StationSettings({ stationId }: { stationId: number }) {
             }}
           >
             <p className="sm:col-span-2 font-medium">
-              {charger.code} · {charger.connector} · {charger.charger_type} {charger.power_kw} kW
+              {charger.code} · {charger.connector} · {charger.charger_type}{" "}
+              {quantity(charger.power_kw)} kW
             </p>
             <label className="text-sm">
               Supported two-wheeler brands

@@ -1,4 +1,5 @@
 "use client";
+import { quantity } from "@/lib/format";
 
 import { useState } from "react";
 import { AlertTriangle, Wrench } from "lucide-react";
@@ -37,7 +38,9 @@ function SessionRow({ session, today }: { session: Session; today: string }) {
         </p>
       </div>
       <div className="flex flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3">
-        <span className="text-xs text-muted-ink sm:text-sm">{session.energy_kwh} kWh</span>
+        <span className="text-xs text-muted-ink sm:text-sm">
+          {quantity(session.energy_kwh)} kWh
+        </span>
         <span className="min-w-16 text-right font-semibold">{formatRupees(session.revenue)}</span>
       </div>
     </li>
@@ -76,7 +79,7 @@ function BaySchedule({
           <div>
             <p className="font-semibold">{active.walk_in ? "Walk-in charging" : "Charging now"}</p>
             <p className="text-xs text-paper/85">
-              Started {formatTime(active.start)} · {active.energy_kwh} kWh so far
+              Started {formatTime(active.start)} · {quantity(active.energy_kwh)} kWh so far
             </p>
           </div>
           <strong>
@@ -121,7 +124,7 @@ function BaySchedule({
       )}
       {view === "near" && recent && (
         <p className="mt-2 text-xs text-muted-ink">
-          Last session ended {formatTime(recent.end)} · {recent.energy_kwh} kWh
+          Last session ended {formatTime(recent.end)} · {quantity(recent.energy_kwh)} kWh
         </p>
       )}
       {view === "day" && finished.length > 0 && (
@@ -294,7 +297,7 @@ export default function ChargerBoard({
   onChange: () => void;
 }) {
   const [view, setView] = useState<View>("near");
-  const [timetable, setTimetable] = useState(false);
+  const [timetable, setTimetable] = useState(true);
   const [target, setTarget] = useState<BoardCharger | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -406,7 +409,7 @@ export default function ChargerBoard({
                   <StatusChip status={c.status} />
                 </p>
                 <p className="truncate text-xs text-[#5C6158] tabular-nums">
-                  {c.charger_type} {c.power_kw} kW · {c.connector}
+                  {c.charger_type} {quantity(c.power_kw)} kW · {c.connector}
                 </p>
                 {c.supported_brands?.length ? (
                   <p className="text-xs text-muted-foreground">

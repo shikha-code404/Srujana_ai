@@ -67,8 +67,8 @@ def test_departure_traffic_waits_and_ranked_pins(clock, monkeypatch):
     monkeypatch.setattr(trips, "live_routes", traffic)
 
     def matrix(points):
-        if len(points) == 2:
-            return [[0, 0.1], [0.1, 0]]
+        if points[0] == (19.076, 72.8777):
+            return [[0] + [0.1 + i * 10 for i in range(len(points) - 1)]]
         assert len(points) == 6
         distances = [0, 20, 40, 60, 80, 140]
         return [[abs(a - b) for a in distances] for b in distances]
@@ -107,7 +107,7 @@ def test_prefers_reachable_route_and_uses_its_geometry(clock, monkeypatch):
     result = plan(monkeypatch, request(battery_percent=65))
     assert result.enough_range and result.selected_route_index == 1
     assert result.route == shorter and result.travel_minutes == 150
-    assert result.destination_soc == 21.7
+    assert result.destination_soc == 21.67
 
 
 def test_destination_ranking_uses_road_distance_and_a_free_bay(clock, monkeypatch):
@@ -129,18 +129,36 @@ def test_destination_ranking_uses_road_distance_and_a_free_bay(clock, monkeypatc
     schedules = {i: Schedule([]) for i in range(3, 7)}
     schedules[3] = Schedule([(at(15), at(16))])
     monkeypatch.setattr(trips, "load_schedules", lambda *_: schedules)
-    monkeypatch.setattr(trips, "road_matrix", lambda points: [[0, 0.2, 0.7, 2, 1.5, 5]])
-    chargers = trips.destination_chargers(None, rows, None, destination, 4, at(15), 30)
-    assert [c.station_id for c in chargers] == [5, 4]
-    assert all(c.availability == "expected_free" for c in chargers)
-    assert chargers[0].arrival_at == at(15) + timedelta(minutes=3)
+    monkeypatch.setattr(
+        trips,
+        "road_matrix",
+        lambda points: [
+            [0]
+            + [{3: 0.7, 4: 2, 5: 1.5, 6: 5}[round((lat - 18.53) * 1000)] for lat, _ in points[1:]]
+        ],
+    )
+    chargers = trips.destination_chargers(None, rows, None, destination, at(15), 30)
+    assert [c.station_id for c in chargers] == [3, 5]
+    assert chargers[0].availability == "wait_expected"
+    assert chargers[1].arrival_at == at(15) + timedelta(minutes=3)
     for i in (4, 5):
         rows[i - 1][0].chargers[0].status = "offline"
-    fallback = trips.destination_chargers(None, rows, None, destination, 4, at(15), 30)
+    fallback = trips.destination_chargers(None, rows, None, destination, at(15), 30)
     assert [(c.station_id, c.availability) for c in fallback] == [
-        (1, "out_of_service"),
         (3, "wait_expected"),
+        (6, "expected_free"),
     ]
+
+
+@pytest.mark.parametrize("battery, expected", [(30, True), (10, False)])
+def test_destination_lookup_uses_physical_range(clock, monkeypatch, battery, expected):
+    body = request(battery_percent=battery, full_range_km=100)
+    monkeypatch.setattr(trips, "live_routes", lambda *_: [])
+    monkeypatch.setattr(trips, "road_options", lambda *a, **kw: [trips.RoadRoute(16.54, [], 29)])
+    monkeypatch.setattr(trips, "destination_chargers", lambda *_: [])
+    result = plan(monkeypatch, body)
+    assert not result.enough_range
+    assert (result.destination_chargers is not None) == expected
 
 
 def test_checks_alternate_route_when_a_charge_is_needed(clock, monkeypatch):

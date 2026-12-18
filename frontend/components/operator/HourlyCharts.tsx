@@ -1,4 +1,5 @@
 "use client";
+import { measurement } from "@/lib/format";
 
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -110,7 +111,7 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
             rows={field === "scheduled" ? rows : rows.slice(0, hour + 1)}
             field={field}
             color={field === "utilisation" ? "#1E2C26" : "#A13E22"}
-            format={field === "revenue" ? formatRupees : (v) => v + "%"}
+            format={field === "revenue" ? formatRupees : (v) => measurement(v) + "%"}
             max={field === "revenue" ? undefined : 100}
           />
           <details className="text-sm">
@@ -131,9 +132,9 @@ export default function HourlyCharts({ data }: { data: Dashboard }) {
                   <tr key={r.label} className="border-b border-[#D8D0C0] last:border-b-0">
                     <td className="py-1.5 text-[#252925]">{r.label}</td>
                     <td className="text-[#252925]">
-                      {r.label > hourLabel(hour) ? "—" : r.utilisation + "%"}
+                      {r.label > hourLabel(hour) ? "—" : measurement(r.utilisation) + "%"}
                     </td>
-                    <td className="text-[#252925]">{r.scheduled}%</td>
+                    <td className="text-[#252925]">{measurement(r.scheduled)}%</td>
                     <td className="text-[#252925]">
                       {r.label > hourLabel(hour) ? "—" : formatRupees(r.revenue)}
                     </td>

@@ -1,4 +1,5 @@
 "use client";
+import { measurement } from "@/lib/format";
 
 import Link from "@/components/WorkspaceLink";
 import { useEffect, useRef } from "react";
@@ -35,9 +36,9 @@ export default function StationList({
         const selected = s.id === selectedId;
         const locationLabel =
           s.distance_km != null
-            ? `${s.distance_km.toFixed(1)} km away`
+            ? `${s.distance_km.toFixed(2)} km away`
             : s.corridor_km != null
-              ? `km ${s.corridor_km} from Pune`
+              ? `km ${measurement(s.corridor_km)} from Pune`
               : s.address;
 
         const params = new URLSearchParams();

@@ -1,4 +1,5 @@
 "use client";
+import { quantity } from "@/lib/format";
 
 import { useState } from "react";
 import { Clock, Play, UserPlus, UserX } from "lucide-react";
@@ -565,7 +566,8 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
                 {a.ended_at ? formatTime(a.ended_at) : "Charging"} IST
               </p>
               <p className="mt-1 font-semibold">
-                {a.delivered_kwh} kWh · {formatRupees(a.amount)} {a.ended_at ? "billed" : "so far"}
+                {quantity(a.delivered_kwh)} kWh · {formatRupees(a.amount)}{" "}
+                {a.ended_at ? "billed" : "so far"}
               </p>
             </li>
           ))}

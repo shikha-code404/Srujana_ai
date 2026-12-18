@@ -1,8 +1,20 @@
 # EVConnect implementation and teammate handoff
 
+## Recommendations and display precision
+
+Set GROQ_API_KEY in the API service environment to enable optional tips. GROQ_MODEL defaults to llama-3.1-8b-instant. POST /api/v1/advice accepts role-specific metrics without free text, account identifiers or coordinates. The single API process caches matching results for ten minutes and limits outbound calls to twenty per minute. The local recommendation stays visible on timeout, missing credentials or invalid responses. Sandbox sessions always use calculated advice locally.
+
+Distances and percentages use two decimals. Counts stay integral and map coordinates keep their precision. Tested a checked 10 km scooter trip from Shivajinagar to Hinjewadi with two distinct stations and the map resizing to 380 px, plus calculator-based candidate recommendations at 380 and 1280 px. Groq responses were mocked.
+
 ## Live driver registration
 
 Normal web and Android sign-up creates a driver account. Only the sandbox registration link uses /register?sandbox=1. The API checks the stored registration date in IST before creating a reservation. Non-demo accounts registered on 19 December 2026 can explore and get quotes but cannot book live, including after the exhibition. Other registration dates and team accounts keep standard access. Eight backend tests cover access and date boundaries. Browser tests use intercepted registration responses and local sandbox storage.
+
+## Destination chargers and trip estimates
+
+If the direct trip is within the vehicle's current range, show up to two distinct compatible operating stations nearest the destination. Live results use road distance. Sandbox distances are estimates. Waiting time breaks ties between bays at a station. The 15% reserve still governs stop planning. Show direct driving time and arrival charge separately when the destination is within range but below reserve.
+
+The sandbox now passes longitude first to the route map and estimates the charge needed for the remaining leg plus reserve. Checked Shivajinagar to Hinjewadi at 380 and 1280 px with 100 km full range and 30% or 80% battery, including the station link. Twenty backend checks passed. The traffic integration test requires local PostGIS and could not connect.
 
 ## Exhibition sandbox · 18 December 2026
 
@@ -21,6 +33,10 @@ The bundled app opens sign-in or the driver area from the local session while th
 Built the debug APK and verified its signer against version 1.0. In Chrome at 380 and 1280 px, the exported mobile root reached driver sign-in with the health request held open. The hosted health endpoint responded separately. Native device startup and saved-session recovery remain unverified.
 
 ## Operator schedule
+
+Timetable opens by default. Choose List in Schedule layout to expand individual bay histories. Station performance shows percentages and measured waits to two decimal places. Open a bay's Service log for monitored hours, interruptions and service records. Active alerts remain visible when collapsed.
+
+Checked both schedule views with mocked API responses and the Lonavala sandbox performance summary with service logs at 380 and 1280 px in the production web build.
 
 Use the schedule dropdown to switch between **List** and **Timetable**. List opens with each bay expanded. Timetable compares bays in hourly rows, showing the current hour and the next three or all active hours today. Each entry spans every hour it overlaps. Empty cells indicate no scheduled activity. Check bay status before assigning a vehicle. **Now & next** shows charging progress, current and next reservations and the last completed session. **Whole day** shows remaining bookings for the IST day and the three most recent completed sessions per bay, with an option to expand earlier sessions. Session times, duration, energy and billed amount come from the operator dashboard. A booking window and estimated charging finish can differ. Existing bay clearance, repair and fault controls are in the bay header.
 

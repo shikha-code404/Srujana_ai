@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advise */
+        post: operations["advise_api_v1_advice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -698,6 +715,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Advice */
+        Advice: {
+            /** Tip */
+            tip?: string | null;
+        };
         /** AlternativeOut */
         AlternativeOut: {
             /** Station Id */
@@ -1122,6 +1144,22 @@ export interface components {
              * @enum {string}
              */
             availability: "expected_free" | "wait_expected" | "unconfirmed" | "out_of_service";
+        };
+        /** DestinationFacts */
+        DestinationFacts: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "destination";
+            /** Arrival Pct */
+            arrival_pct: number;
+            /** Requires Charge */
+            requires_charge: boolean;
+            /** Nearest Km */
+            nearest_km: number | null;
+            /** Expected Free */
+            expected_free: boolean;
         };
         /** ExpansionOut */
         ExpansionOut: {
@@ -1584,6 +1622,20 @@ export interface components {
             ocpp_id: string;
             /** Power Kw */
             power_kw: number;
+        };
+        /** SiteFacts */
+        SiteFacts: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "site";
+            /** Unmet */
+            unmet: number | null;
+            /** Chargers */
+            chargers: number;
+            /** Utilisation */
+            utilisation: number | null;
         };
         /** SiteRecommendation */
         SiteRecommendation: {
@@ -2173,6 +2225,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    advise_api_v1_advice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteFacts"] | components["schemas"]["DestinationFacts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;

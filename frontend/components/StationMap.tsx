@@ -229,7 +229,7 @@ export default function StationMap({
             >
               <Tooltip direction="top">
                 {s.short_name} · {s.free_charger_count}/{s.charger_count} available
-                {s.distance_km != null && ` · ${s.distance_km.toFixed(1)} km from origin`}
+                {s.distance_km != null && ` · ${s.distance_km.toFixed(2)} km from origin`}
               </Tooltip>
             </Marker>
           );

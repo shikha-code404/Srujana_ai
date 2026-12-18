@@ -1,4 +1,6 @@
 "use client";
+import { measurement, quantity } from "@/lib/format";
+import { DestinationAdvice } from "@/components/Advice";
 
 import dynamic from "next/dynamic";
 import Link from "@/components/WorkspaceLink";
@@ -57,6 +59,11 @@ export default function TripPlanner() {
   const stops =
     plan && !plan.enough_range ? (alternatives ? plan.recommendations : plan.stops) : [];
   const nearby = plan?.destination_chargers ?? [];
+  const remaining = result
+    ? (result.request.full_range_km * result.request.battery_percent) / 100 -
+      result.plan.road_distance_km
+    : -1;
+  const simulated = plan?.distance_source === "sandbox";
   const eta =
     plan?.total_journey_minutes != null ? arrival(plan, plan.total_journey_minutes) : null;
   function reset() {
@@ -271,8 +278,9 @@ export default function TripPlanner() {
             </details>
           )}
           <p className="text-xs text-muted-ink">
-            TomTom uses your selected places for routing and traffic. OSRM supplies road distances
-            for charging stops and a route estimate when live traffic is unavailable.
+            {typeof window !== "undefined" && location.pathname.startsWith("/sandbox/")
+              ? "Simulated trip. Distances are estimated from your selected points, without live traffic."
+              : "TomTom uses your selected places for routing and traffic. OSRM supplies road distances for charging stops and a route estimate when live traffic is unavailable."}
           </p>
           <Button className="min-h-12 w-full rounded-full" type="submit" loading={busy}>
             <Route />
@@ -290,9 +298,9 @@ export default function TripPlanner() {
           <section aria-live="polite" className="rounded-3xl bg-pine p-5 text-paper sm:p-6">
             <h2 className="font-serif text-3xl font-normal leading-tight text-inherit">
               {plan.enough_range && plan.destination_soc != null
-                ? `Destination reachable with ${plan.destination_soc}% battery on arrival`
+                ? `Destination reachable with ${measurement(plan.destination_soc)}% battery on arrival`
                 : plan.journey_feasible && plan.destination_soc != null
-                  ? `Arrive with ${plan.destination_soc}% battery after charging`
+                  ? `Arrive with ${measurement(plan.destination_soc)}% battery after charging`
                   : "A complete route is unconfirmed"}
             </h2>
             <p className="mt-2 text-sm text-[#C2CDC7]">
@@ -300,6 +308,14 @@ export default function TripPlanner() {
                 ? "You can keep your 15% reserve without a charging stop."
                 : plan.planning_message}
             </p>
+            {!plan.enough_range && remaining >= 0 && result && (
+              <p className="mt-2 text-sm text-gold">
+                Direct drive · {duration(plan.travel_minutes)} ·{" "}
+                {((100 * remaining) / result.request.full_range_km).toFixed(2)}% on arrival, below
+                the 15% reserve.
+                {required && " The total below includes a charging stop."}
+              </p>
+            )}
             <div className="mt-4 flex flex-wrap justify-between gap-4 border-t border-white/20 pt-4">
               <div>
                 <p className="text-xs uppercase tracking-wider text-gold">
@@ -311,7 +327,7 @@ export default function TripPlanner() {
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wider text-gold">
-                  {plan.planned_road_distance_km ?? plan.road_distance_km} km ·{" "}
+                  {measurement(plan.planned_road_distance_km ?? plan.road_distance_km)} km ·{" "}
                   {eta ? "Total" : "Driving only"}
                 </p>
                 <strong className="font-serif text-3xl font-normal tabular-nums">
@@ -340,8 +356,15 @@ export default function TripPlanner() {
             </details>
           </section>
         )}
-        {plan?.enough_range && (
+        {plan && (plan.enough_range || remaining >= 0 || nearby.length > 0) && (
           <section aria-label="Chargers near destination" className="grid gap-3">
+            {result && (
+              <DestinationAdvice
+                plan={plan}
+                range={result.request.full_range_km}
+                battery={result.request.battery_percent}
+              />
+            )}
             <h2 className="text-lg font-semibold">Chargers near destination</h2>
             {nearby.length ? (
               <>
@@ -349,7 +372,7 @@ export default function TripPlanner() {
                   {vehicle
                     ? "Nearby compatible pilot chargers."
                     : "Nearby pilot chargers for cars. Add your vehicle to check compatibility."}{" "}
-                  Bays expected to be free at arrival appear first.
+                  Ranked by distance from your destination. Availability assumes a direct drive.
                 </p>
                 <ol className="grid gap-3 sm:grid-cols-2">
                   {nearby.map((charger, index) => (
@@ -358,10 +381,9 @@ export default function TripPlanner() {
                       className={`min-w-0 rounded-2xl border bg-paper p-4 ${active === charger.station_id ? "border-avail ring-1 ring-avail" : "border-warm-border"}`}
                     >
                       <p className="text-xs font-semibold text-teal-ink">
-                        {index === 0 && charger.availability === "expected_free"
-                          ? "Closest available"
-                          : chargerAvailability[charger.availability]}{" "}
-                        · {charger.distance_km} km by road
+                        C{index + 1} · {measurement(charger.distance_km)} km{" "}
+                        {simulated ? "estimated" : "by road"} ·{" "}
+                        {chargerAvailability[charger.availability]}
                       </p>
                       <button
                         type="button"
@@ -371,8 +393,16 @@ export default function TripPlanner() {
                         {charger.name}
                       </button>
                       <p className="text-sm text-muted-ink">
-                        {charger.connector} · {charger.power_kw} kW
+                        {charger.connector} · {quantity(charger.power_kw)} kW
                       </p>
+                      {result &&
+                        remaining - charger.distance_km < result.request.full_range_km * 0.15 && (
+                          <p className="mt-1 text-sm font-medium text-burnt">
+                            {remaining < charger.distance_km
+                              ? "Charge en route to reach this bay."
+                              : "Driving on to this bay would leave less than 15% without a stop."}
+                          </p>
+                        )}
                       <Link
                         href={stationHref(charger.station_id)}
                         className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-burnt hover:underline"
@@ -389,7 +419,7 @@ export default function TripPlanner() {
               <p className="rounded-xl border border-warm-border bg-paper p-4 text-sm text-muted-ink">
                 {plan.destination_chargers == null
                   ? "Availability near the destination could not be checked for this estimate."
-                  : "No matching pilot charger was found within 10 km that you can reach while keeping your 15% reserve."}{" "}
+                  : "No compatible operating charger was found near this destination."}{" "}
                 <Link href="/owner" className="font-semibold text-burnt underline">
                   Find chargers
                 </Link>
@@ -462,15 +492,17 @@ export default function TripPlanner() {
                   {plan.route?.length ? (
                     <span aria-hidden className="h-1 w-6 rounded-full bg-teal-ink" />
                   ) : null}
-                  {required
-                    ? "Route via charging stops"
-                    : result?.request.route_index != null
-                      ? "Selected route"
-                      : plan.route_recommendation === "least_delay"
-                        ? "Recommended route · least traffic delay within range"
-                        : plan.enough_range
-                          ? "Recommended route within range"
-                          : "Route preview · charging itinerary unconfirmed"}
+                  {simulated
+                    ? "Simulated route · straight lines between stops"
+                    : required
+                      ? "Route via charging stops"
+                      : result?.request.route_index != null
+                        ? "Selected route"
+                        : plan.route_recommendation === "least_delay"
+                          ? "Recommended route · least traffic delay within range"
+                          : plan.enough_range
+                            ? "Recommended route within range"
+                            : "Route preview · charging itinerary unconfirmed"}
                 </p>
                 {!plan.route?.length && <p>Road geometry is temporarily unavailable.</p>}
                 <div className="flex flex-wrap items-center gap-2">
@@ -486,7 +518,8 @@ export default function TripPlanner() {
                       }}
                       className="h-auto min-h-9 whitespace-normal text-left"
                     >
-                      Route {i + 1} · {route.distance_km} km · {duration(route.travel_minutes)}
+                      Route {i + 1} · {measurement(route.distance_km)} km ·{" "}
+                      {duration(route.travel_minutes)}
                       {route.traffic_delay_minutes != null &&
                         ` · ${route.traffic_delay_minutes} min delay`}
                       {!route.enough_range && " · needs charging"}
@@ -551,7 +584,7 @@ export default function TripPlanner() {
               const time = new Date(s.arrival_at);
               return (
                 <article
-                  key={s.station_id}
+                  key={s.charger_id}
                   className={`rounded-2xl border bg-paper p-5 ${active === s.station_id ? "border-avail ring-1 ring-avail" : ""}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -569,8 +602,8 @@ export default function TripPlanner() {
                     </span>
                   </div>
                   <p className="mt-2 text-sm">
-                    {s.arrival_soc}% at arrival · {s.detour_km} km detour ·{" "}
-                    {formatRupees(s.price_per_kwh)}/kWh
+                    {measurement(s.arrival_soc)}% at arrival · {measurement(s.detour_km)} km detour
+                    · {formatRupees(s.price_per_kwh)}/kWh
                   </p>
                   <p className="mt-1 text-sm text-muted-ink">
                     {s.predicted_wait_minutes == null

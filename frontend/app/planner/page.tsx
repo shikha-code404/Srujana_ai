@@ -1,4 +1,5 @@
 "use client";
+import { measurement, quantity } from "@/lib/format";
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -549,7 +550,7 @@ export default function PlannerPage() {
                                     : "bg-[#F3EAF3] text-[#642962]"
                                 }`}
                               >
-                                Score {item.score}
+                                Score {quantity(item.score)}
                               </span>
                             </div>
 
@@ -558,7 +559,7 @@ export default function PlannerPage() {
                                 ? `${item.unmet_7d} unmet CCS2 requests · ${
                                     item.utilisation_7d_pct === null
                                       ? "CCS2 utilisation unavailable"
-                                      : `${item.utilisation_7d_pct}% CCS2 utilisation`
+                                      : `${measurement(item.utilisation_7d_pct)}% CCS2 utilisation`
                                   } in 7d`
                                 : "Demand and use unavailable: no station within 3 km"}
                             </p>
@@ -566,7 +567,7 @@ export default function PlannerPage() {
                             <p className="text-xs text-[#5C6158] tabular-nums">
                               {item.nearby_fast_chargers} nearby fast CCS2
                               {item.projected_4w_growth_pct !== null
-                                ? ` · ${item.projected_4w_growth_pct}% 4W growth (${
+                                ? ` · ${measurement(item.projected_4w_growth_pct)}% 4W growth (${
                                     item.registration_source === "sample" ? "simulated" : "VAHAN"
                                   })`
                                 : " · Growth unavailable"}
@@ -574,7 +575,7 @@ export default function PlannerPage() {
 
                             {item.mean_walk_in_wait_minutes !== null && (
                               <p className="text-xs text-[#252925] tabular-nums">
-                                Mean walk-in wait {item.mean_walk_in_wait_minutes} min ·{" "}
+                                Mean walk-in wait {quantity(item.mean_walk_in_wait_minutes)} min ·{" "}
                                 {item.measured_walk_ins_7d} measured
                               </p>
                             )}

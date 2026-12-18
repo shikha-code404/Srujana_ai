@@ -40,7 +40,13 @@ const board = {
       ],
     },
   ],
-  kpis: { revenue: 1320, unmet_7d: 0, mean_walk_in_wait_minutes: null },
+  kpis: {
+    utilisation_pct: 6.95236689,
+    peak_occupancy_pct: 33.333333,
+    revenue: 1320,
+    unmet_7d: 0,
+    mean_walk_in_wait_minutes: null,
+  },
   walk_in_arrivals: [],
   walk_in_activity: [],
   walkin_time_factor: 1.1,
@@ -79,6 +85,11 @@ test("bay schedule shows exact times, upcoming driver and expandable history", a
   });
   await page.goto("/operator");
   const panel = page.locator("#board");
+  await expect(panel.getByLabel("Schedule layout")).toHaveValue("table");
+  await expect(panel.getByRole("table", { name: "Bay timetable" })).toBeVisible();
+  await expect(page.locator("#insights")).toContainText("6.95%");
+  await expect(page.locator("#insights")).toContainText("33.33%");
+  await panel.getByLabel("Schedule layout").selectOption("list");
   for (const width of [380, 1280]) {
     await page.setViewportSize({ width, height: 880 });
     await panel.getByRole("button", { name: "Now & next" }).click();

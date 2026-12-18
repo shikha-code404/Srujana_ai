@@ -32,7 +32,7 @@ export default function BatteryScenario({ year, type }: { year: number; type: st
       {valid && (
         <p aria-live="polite" className="mt-3 text-sm">
           Illustrative remaining capacity after {age} years at {loss}% annual loss is{" "}
-          {(100 * Math.pow(1 - loss / 100, age)).toFixed(1)}%.
+          {(100 * Math.pow(1 - loss / 100, age)).toFixed(2)}%.
         </p>
       )}
       <p className="mt-3 text-xs text-muted-foreground">

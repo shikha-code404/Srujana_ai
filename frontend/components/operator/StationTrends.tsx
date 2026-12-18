@@ -1,3 +1,4 @@
+import { measurement, quantity } from "@/lib/format";
 import type { Dashboard } from "@/lib/api";
 import { formatDay, formatRupees } from "@/lib/format";
 
@@ -12,7 +13,7 @@ function Usage({ data, count }: { data: Dashboard; count: number }) {
       return {
         ...row,
         code: bay.code,
-        type: `${bay.power_kw} kW ${bay.charger_type} · ${bay.connector}`,
+        type: `${quantity(bay.power_kw)} kW ${bay.charger_type} · ${bay.connector}`,
       };
     })
     .sort((a, b) => b.sessions - a.sessions || a.code.localeCompare(b.code));
@@ -46,13 +47,13 @@ function Usage({ data, count }: { data: Dashboard; count: number }) {
           </dd>
           <dd className="text-sm">
             {top} sessions{[...types.values()].filter((n) => n === top).length > 1 ? " each" : ""} ·{" "}
-            {Math.round((top / count) * 100)}%
+            {measurement((top / count) * 100)}%
           </dd>
         </div>
         <div>
           <dt className="text-sm text-muted-ink">Busiest hour · IST</dt>
           <dd className="font-semibold text-pine">{peak ? range(hour) : "No charging time"}</dd>
-          <dd className="text-sm">{peak}% of bay time in use</dd>
+          <dd className="text-sm">{peak.toFixed(2)}% of bay time in use</dd>
         </div>
       </dl>
       <figure className="min-w-0 rounded-2xl border border-warm-border p-4">
@@ -61,7 +62,7 @@ function Usage({ data, count }: { data: Dashboard; count: number }) {
           {hours.map((rate, i) => (
             <div
               key={i}
-              title={range(i) + " · " + rate + "%"}
+              title={range(i) + " · " + rate.toFixed(2) + "%"}
               className={`flex-1 rounded-t-sm ${peak === rate ? "bg-burnt" : "bg-pine/70"}`}
               style={{ height: rate + "%" }}
             />
@@ -81,7 +82,7 @@ function Usage({ data, count }: { data: Dashboard; count: number }) {
           <ul className="mt-2 grid gap-1 sm:grid-cols-3">
             {hours.map((rate, i) => (
               <li key={i}>
-                {range(i)} · {rate}%
+                {range(i)} · {rate.toFixed(2)}%
               </li>
             ))}
           </ul>
@@ -98,7 +99,7 @@ function Usage({ data, count }: { data: Dashboard; count: number }) {
               <strong>{b.code}</strong> · {b.type}
             </span>
             <span className="tabular-nums sm:text-right">
-              {b.sessions} sessions · {(b.minutes / 60).toFixed(1)} h · {formatRupees(b.revenue)}
+              {b.sessions} sessions · {(b.minutes / 60).toFixed(2)} h · {formatRupees(b.revenue)}
             </span>
           </div>
         ))}
@@ -158,7 +159,7 @@ export default function StationTrends({ data }: { data: Dashboard }) {
             {hourLabel(outlook.peak_hour + 1)} IST
           </p>
           <p className="mt-1 text-sm">
-            {outlook.expected_utilisation_pct}% average utilisation at that hour ·{" "}
+            {outlook.expected_utilisation_pct.toFixed(2)}% average utilisation at that hour ·{" "}
             {formatRupees(outlook.average_daily_revenue)} typical daily revenue
           </p>
           <p className="mt-1 text-xs text-paper/80">

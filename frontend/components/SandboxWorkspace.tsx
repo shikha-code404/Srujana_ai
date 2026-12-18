@@ -1,4 +1,5 @@
 "use client";
+import { measurement } from "@/lib/format";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
 import dynamic from "next/dynamic";
@@ -79,8 +80,9 @@ function Controls({ s, path }: { s: State; path: string }) {
             ) : r.started ? (
               <>
                 <span>
-                  60× speed · {Math.floor((now - r.started) / 1000)} simulated min · {p.percent}% ·{" "}
-                  {p.energy.toFixed(2)} kWh · ₹{(p.energy * r.price).toFixed(2)}
+                  60× speed · {Math.floor((now - r.started) / 1000)} simulated min ·{" "}
+                  {measurement(p.percent)}% · {p.energy.toFixed(2)} kWh · ₹
+                  {(p.energy * r.price).toFixed(2)}
                 </span>
                 <Button
                   size="sm"

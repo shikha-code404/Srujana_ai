@@ -162,6 +162,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await shoot(rahul, "07-booking-confirmed");
 
   // Done when 1: the booking reaches the operator without a refresh.
+  await meera.getByLabel("Schedule layout").selectOption("list");
   const rahulBooking = meera
     .getByRole("list", { name: "Bookings for L1" })
     .getByRole("listitem", { name: /Rahul/ });

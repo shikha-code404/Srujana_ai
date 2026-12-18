@@ -1,3 +1,4 @@
+import { quantity } from "@/lib/format";
 import type { components } from "@/lib/api/schema";
 import type { Connector } from "@/lib/api";
 import type { Edition, VehicleClass } from "@/components/owner/CataloguePicker";
@@ -113,7 +114,7 @@ export default function ChargingFields({
                 <p>
                   {edition.battery_kwh == null
                     ? "Battery capacity unconfirmed."
-                    : `${edition.battery_kwh} kWh · ${edition.capacity_basis}`}
+                    : `${quantity(edition.battery_kwh)} kWh · ${edition.capacity_basis}`}
                 </p>
                 <p>
                   {range == null

@@ -139,6 +139,72 @@ test("scooter station cards, return link and navigation stay in the visitor work
   await expect(page.getByText("Choose your role")).toBeVisible();
 });
 
+test("Pune trips show two local destination stations even below the reserve", async ({ page }) => {
+  await choose(page, /Electric car/);
+  await page.getByRole("link", { name: "Trip planner" }).first().click();
+  for (const [width, battery] of [
+    [1280, 30],
+    [380, 80],
+  ]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.locator("[name=battery]").fill(String(battery));
+    await page.locator("[name=range]").fill("100");
+    await page.getByRole("button", { name: "Plan trip" }).click();
+    const nearby = page.getByRole("region", { name: "Chargers near destination" });
+    await expect(nearby.getByRole("listitem")).toHaveCount(2);
+    await expect(nearby.getByRole("listitem").first()).toContainText("Hinjewadi IT Park");
+    await expect(nearby.getByRole("listitem").last()).toContainText("Wakad");
+    if (battery === 30) await expect(page.getByText(/Direct drive.*29 min/)).toBeVisible();
+    else await expect(page.getByText(/Destination reachable with/)).toBeVisible();
+    const markers = page.locator(".leaflet-marker-icon");
+    await expect(markers.filter({ hasText: "C1" })).toBeVisible();
+    const a = await page.locator('.leaflet-marker-icon[title="Start"]').boundingBox();
+    const b = await page.locator('.leaflet-marker-icon[title="Destination"]').boundingBox();
+    expect(Math.abs(a!.x - b!.x)).toBeGreaterThan(50);
+  }
+  await page.getByRole("link", { name: "Check available slots" }).first().click();
+  await expect(page).toHaveURL(/sandbox\/owner\/stations\//);
+});
+
+test("scooter distance, local map bounds and offline advice", async ({ page }) => {
+  await choose(page, /Electric scooter/);
+  await page.getByRole("link", { name: "Trip planner" }).first().click();
+  await page.locator("[name=distance]").fill("10");
+  await page.locator("[name=battery]").fill("30");
+  await page.locator("[name=range]").fill("100");
+  await page.getByRole("button", { name: "Plan trip" }).click();
+  await expect(page.getByText(/No AI used/)).toBeVisible();
+  const cards = page
+    .getByRole("region", { name: "Chargers near destination" })
+    .getByRole("listitem");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText(/Balewadi Office Park/);
+  await expect(cards.last()).toContainText(/Ravet Transit Parking/);
+  await expect(cards.first()).toContainText(/\d+\.\d{2} km estimated/);
+  await page.setViewportSize({ width: 380, height: 840 });
+  await expect
+    .poll(() =>
+      page.locator(".leaflet-container").evaluate((map) => {
+        const rect = map.getBoundingClientRect();
+        const pins = Array.from(map.querySelectorAll(".leaflet-marker-icon"), (el) =>
+          el.getBoundingClientRect(),
+        );
+        return (
+          pins.length === 4 &&
+          pins.every(
+            (p) =>
+              p.left >= rect.left &&
+              p.right <= rect.right &&
+              p.top >= rect.top &&
+              p.bottom <= rect.bottom,
+          ) &&
+          Math.abs(pins[0].x - pins[1].x) > 50
+        );
+      }),
+    )
+    .toBe(true);
+});
+
 test("normal signup submits to live registration without creating a sandbox", async ({ page }) => {
   await page.route("**/api/auth/register", (r) =>
     r.fulfill({ status: 409, json: { detail: "Registration reached" } }),

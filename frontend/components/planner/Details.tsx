@@ -1,4 +1,6 @@
+import { measurement, quantity } from "@/lib/format";
 import { ExternalLink } from "lucide-react";
+import { SiteAdvice } from "@/components/Advice";
 import { DataScopeBadge } from "@/components/Controls";
 import { Facts } from "@/components/planner/Preview";
 import ResponsiveDetailSheet from "@/components/ResponsiveDetailSheet";
@@ -50,7 +52,7 @@ function StationDetails({
               <div className="min-w-0">
                 <p className="font-semibold text-[#252925]">{c.code}</p>
                 <p className="text-xs text-[#5C6158] tabular-nums">
-                  {c.charger_type} {c.power_kw} kW · {c.connector}
+                  {c.charger_type} {quantity(c.power_kw)} kW · {c.connector}
                 </p>
               </div>
               <StatusChip status={c.status} />
@@ -108,11 +110,12 @@ function SiteDetails({
             Why it ranks #{rank}
           </span>
           <span className="rounded-full bg-[#642962] px-2.5 py-0.5 text-xs font-bold text-white tabular-nums">
-            Score {site.score} / 100
+            Score {quantity(site.score)} / 100
           </span>
         </div>
         <p className="text-sm text-[#252925]">{rankRationale(site, rank)}</p>
       </section>
+      <SiteAdvice site={site} />
 
       <section className="space-y-2.5">
         <h3 className="text-sm font-semibold text-[#252925]">Score drivers</h3>
@@ -144,7 +147,9 @@ function SiteDetails({
                     </div>
                   </td>
                   <td className="py-2 text-right font-medium text-[#252925] whitespace-nowrap tabular-nums">
-                    {part.available ? `${part.points} of ${part.max_points}` : "Unavailable"}
+                    {part.available
+                      ? `${quantity(part.points)} of ${part.max_points}`
+                      : "Unavailable"}
                   </td>
                 </tr>
               );
@@ -163,15 +168,20 @@ function SiteDetails({
             ["Unmet CCS2 requests", observed ? site.unmet_7d : "Unavailable"],
             [
               "CCS2 utilisation",
-              site.utilisation_7d_pct === null ? "Unavailable" : `${site.utilisation_7d_pct}%`,
+              site.utilisation_7d_pct === null
+                ? "Unavailable"
+                : `${measurement(site.utilisation_7d_pct)}%`,
             ],
             [
               "Mean walk-in wait",
               site.mean_walk_in_wait_minutes === null
                 ? "Unavailable: none measured"
-                : `${site.mean_walk_in_wait_minutes} min (${site.measured_walk_ins_7d} measured)`,
+                : `${quantity(site.mean_walk_in_wait_minutes)} min (${site.measured_walk_ins_7d} measured)`,
             ],
-            ["Booked-session start delay", delay === null ? "Unavailable" : `${delay} min`],
+            [
+              "Booked-session start delay",
+              delay === null ? "Unavailable" : `${quantity(delay)} min`,
+            ],
           ]}
         />
         {stations.length === 0 ? (
@@ -217,13 +227,13 @@ function SiteDetails({
         <p className="text-sm text-[#252925]">
           {site.projected_4w_growth_pct === null
             ? "No full-year comparison available for this area."
-            : `${site.projected_4w_growth_pct}% projected 4W registration growth over the next 12 months. Source: ${sourceLabel(site.registration_source)} registrations, MH12 and MH14 combined${site.registration_through ? `, through ${formatMonth(site.registration_through)}` : ""}. It describes both RTOs together, not this cell.`}
+            : `${measurement(site.projected_4w_growth_pct)}% projected 4W registration growth over the next 12 months. Source: ${sourceLabel(site.registration_source)} registrations, MH12 and MH14 combined${site.registration_through ? `, through ${formatMonth(site.registration_through)}` : ""}. It describes both RTOs together, not this cell.`}
         </p>
       </section>
 
       <section className="space-y-1.5 rounded-xl border border-[#D8D0C0] bg-[#EAE3D3]/60 p-3.5">
         <h3 className="text-sm font-semibold text-[#252925] tabular-nums">
-          Planning scenario · {site.charger_count} × {site.power_kw} kW CCS2
+          Planning scenario · {site.charger_count} × {quantity(site.power_kw)} kW CCS2
         </h3>
         <p className="text-sm text-[#5C6158] tabular-nums">
           {observed

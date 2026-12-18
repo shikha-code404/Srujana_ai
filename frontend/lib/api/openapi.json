@@ -5,6 +5,60 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/advice": {
+      "post": {
+        "tags": [
+          "advice"
+        ],
+        "summary": "Advise",
+        "operationId": "advise_api_v1_advice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SiteFacts"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DestinationFacts"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Advice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1906,6 +1960,23 @@
   },
   "components": {
     "schemas": {
+      "Advice": {
+        "properties": {
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          }
+        },
+        "type": "object",
+        "title": "Advice"
+      },
       "AlternativeOut": {
         "properties": {
           "station_id": {
@@ -3100,6 +3171,52 @@
           "availability"
         ],
         "title": "DestinationChargerOut"
+      },
+      "DestinationFacts": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "destination",
+            "title": "Kind"
+          },
+          "arrival_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Arrival Pct"
+          },
+          "requires_charge": {
+            "type": "boolean",
+            "title": "Requires Charge"
+          },
+          "nearest_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Km"
+          },
+          "expected_free": {
+            "type": "boolean",
+            "title": "Expected Free"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "arrival_pct",
+          "requires_charge",
+          "nearest_km",
+          "expected_free"
+        ],
+        "title": "DestinationFacts"
       },
       "ExpansionOut": {
         "properties": {
@@ -4385,6 +4502,56 @@
           "power_kw"
         ],
         "title": "SimCharger"
+      },
+      "SiteFacts": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "site",
+            "title": "Kind"
+          },
+          "unmet": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unmet"
+          },
+          "chargers": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Chargers"
+          },
+          "utilisation": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "unmet",
+          "chargers",
+          "utilisation"
+        ],
+        "title": "SiteFacts"
       },
       "SiteRecommendation": {
         "properties": {

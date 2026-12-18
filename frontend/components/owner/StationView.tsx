@@ -1,4 +1,5 @@
 "use client";
+import { quantity } from "@/lib/format";
 
 import Link from "@/components/WorkspaceLink";
 import { useSearchParams } from "next/navigation";
@@ -151,7 +152,7 @@ export default function StationView({ rawId }: { rawId: string | null }) {
                       <p className="text-xs text-muted-foreground">{c.access_notes}</p>
                     )}
                     <p className="text-xs text-[#5C6158] tabular-nums">
-                      {c.charger_type} {c.power_kw} kW · {c.connector} ·{" "}
+                      {c.charger_type} {quantity(c.power_kw)} kW · {c.connector} ·{" "}
                       {c.compatible === false
                         ? "Not compatible with your vehicle"
                         : `${formatRupees(c.price_per_kwh)}/kWh`}
