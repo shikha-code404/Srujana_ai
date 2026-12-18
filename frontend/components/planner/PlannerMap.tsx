@@ -3,7 +3,16 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } from "react-leaflet";
+import {
+  Circle,
+  MapContainer,
+  Marker,
+  Polygon,
+  TileLayer,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import type { PlannerStation } from "@/lib/api";
 import {
   cellFill,
@@ -14,7 +23,32 @@ import {
   type Site,
 } from "@/lib/planner";
 
+type PickSite = {
+  places: { lat: number; lng: number }[];
+  pick: (lat: number, lng: number) => void;
+};
+function Virtual({ places, pick }: PickSite) {
+  useMapEvents({ click: ({ latlng }) => pick(latlng.lat, latlng.lng) });
+  return (
+    <>
+      {places.map((p, i) => (
+        <Circle
+          key={i}
+          center={p}
+          interactive={false}
+          radius={5000}
+          pathOptions={{ color: i ? "#1B6B46" : "#723B85", dashArray: "6 4", fillOpacity: 0.08 }}
+        >
+          <Tooltip permanent direction={i ? "right" : "left"}>
+            {i ? "B" : "A"}
+          </Tooltip>
+        </Circle>
+      ))}
+    </>
+  );
+}
 type Props = {
+  twin?: PickSite;
   stations: PlannerStation[];
   sites: Site[];
   layer: CellLayer;
@@ -159,6 +193,7 @@ export default function PlannerMap(props: Props) {
         />
         <Follow lat={target?.lat} lng={target?.lng} />
         <ResizeController />
+        {props.twin && <Virtual {...props.twin} />}
         <FitController fitSignal={fitSignal} />
         {layer !== "off" &&
           sites

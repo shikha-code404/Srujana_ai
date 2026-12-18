@@ -70,8 +70,21 @@ class WalkInArrivalOut(BaseModel):
 
     id: int
     connector: Connector
-    energy_kwh: float
+    energy_kwh: float | None
+    duration_minutes: int | None
+    vehicle_id: str | None
+    vehicle_model: str | None
+    current_soc: int | None
+    target_soc: int | None
     arrived_at: datetime
+
+
+class WalkInActivity(WalkInArrivalOut):
+    bay: str
+    started_at: datetime
+    ended_at: datetime | None
+    delivered_kwh: float
+    amount: float
 
 
 class BoardReservation(BaseModel):
@@ -161,7 +174,17 @@ class StationOutlook(BaseModel):
     average_daily_revenue: float
 
 
+class BayUsage(BaseModel):
+    charger_id: int
+    sessions: int
+    minutes: float
+    revenue: float
+
+
 class DashboardOut(BaseModel):
+    bay_usage: list[BayUsage]
+    occupancy_by_hour: list[float]
+    simulated_sessions: int
     history: list[StationDay]
     outlook: StationOutlook | None
     walkin_buffer_minutes: int
@@ -175,6 +198,7 @@ class DashboardOut(BaseModel):
     chargers: list[BoardCharger]
     hourly: list[HourOut]
     walk_in_arrivals: list[WalkInArrivalOut]
+    walk_in_activity: list[WalkInActivity]
     unmet: list[UnmetSummary]
     unmet_by_hour: list[DemandHour]
     expansion: ExpansionOut

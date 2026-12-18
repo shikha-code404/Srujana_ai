@@ -33,6 +33,7 @@ def report_fault(db: Session, charger_id: int) -> FaultResult:
 
     session = availability.open_session(db, charger.id)
     if session is not None:
+        session.failure_reason = "Charger fault"
         # Bill what was delivered up to the failure.
         sessions.close(db, session, clock.now())
         events.queue_remote_stop(db, charger.ocpp_id, session.id)

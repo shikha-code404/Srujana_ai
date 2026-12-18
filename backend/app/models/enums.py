@@ -61,6 +61,7 @@ class PaymentStatus(StrEnum):
     HELD = "held"
     REFUNDED = "refunded"
     KEPT = "kept"
+    APPLIED = "applied"
 
 
 class VehicleClass(StrEnum):

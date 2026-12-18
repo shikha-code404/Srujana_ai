@@ -72,7 +72,16 @@ class CheckIn(BaseModel):
         return self
 
 
+class FinalBill(BaseModel):
+    energy_kwh: float
+    total: float
+    deposit_applied: float
+    deposit_returned: float
+    balance_due: float
+
+
 class ReservationOut(BaseModel):
+    bill: FinalBill | None = None
     id: int
     station_id: int
     station_name: str
@@ -112,6 +121,30 @@ class BookingResult(BaseModel):
 class WalkInCreate(BaseModel):
     energy_kwh: float = Field(gt=0, le=200)
     connector: Connector
+
+
+class ArrivalCreate(BaseModel):
+    connector: Connector
+    vehicle_id: str | None = None
+    duration_minutes: int | None = Field(default=None, ge=1, le=480)
+    current_soc: int | None = Field(default=None, ge=0, lt=100)
+    target_soc: int | None = Field(default=None, gt=0, le=100)
+    energy_kwh: float | None = Field(default=None, gt=0, le=200, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_request(self):
+        if (
+            sum(x is not None for x in (self.energy_kwh, self.duration_minutes, self.target_soc))
+            != 1
+        ):
+            raise ValueError("Choose exactly one charging target")
+        if (self.current_soc is None) != (self.target_soc is None):
+            raise ValueError("Enter both battery percentages")
+        if self.target_soc is not None and (
+            not self.vehicle_id or self.target_soc <= self.current_soc
+        ):
+            raise ValueError("Choose a vehicle and a higher target percentage")
+        return self
 
 
 class RejectionOut(BaseModel):

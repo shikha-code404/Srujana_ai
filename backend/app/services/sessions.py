@@ -10,6 +10,7 @@ from app.core import clock
 from app.models import Charger, ChargingSession, Reservation
 from app.models.enums import ReservationStatus
 from app.services import availability, events, status
+from app.services.payments.base import PaymentProvider
 
 
 def id_tag(session: ChargingSession) -> str:
@@ -55,6 +56,16 @@ def set_energy(charger: Charger, session: ChargingSession, energy_kwh: float) ->
     session.revenue = revenue.quantize(Decimal("0.01"))
 
 
+def reconcile_final_meter(db: Session, charger: Charger, session: ChargingSession, energy: float):
+    """Update a provisional bill when the charger reports its final reading."""
+    set_energy(charger, session, energy)
+    if session.reservation_id:
+        reservation = db.get(Reservation, session.reservation_id)
+        if reservation.status == ReservationStatus.COMPLETED:
+            PaymentProvider.settle_mock(db, reservation, session.revenue)
+    _announce(db, charger, session, "ended")
+
+
 def estimated_energy(charger: Charger, session: ChargingSession, ended_at: datetime) -> float:
     """Used when no meter reading ever arrived."""
     hours = max(ended_at - session.started_at, timedelta()) / timedelta(hours=1)
@@ -82,6 +93,7 @@ def close(
         reservation = db.get(Reservation, session.reservation_id)
         if reservation.status == ReservationStatus.CHECKED_IN:
             reservation.status = ReservationStatus.COMPLETED
+            PaymentProvider.settle_mock(db, reservation, session.revenue)
             events.queue_event(
                 db,
                 "reservation",

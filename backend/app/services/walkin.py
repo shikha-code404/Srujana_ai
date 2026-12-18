@@ -10,7 +10,43 @@ from app.core import clock
 from app.core.rules import rules
 from app.models import Charger, ChargingSession, Station
 from app.models.enums import ChargerStatus, Connector
-from app.services import availability, events, sessions
+from app.services import availability, compatibility, events, sessions
+from app.services.vehicle_catalogue import catalogue
+
+
+def find_model(vehicle_id):
+    if vehicle_id is None:
+        return None
+    model = next((v for v in catalogue().vehicles if v.id == vehicle_id), None)
+    if not model:
+        raise ValueError("Choose a model from the vehicle search")
+    return model
+
+
+def arrival_details(body, station):
+    vehicle = find_model(body.vehicle_id)
+    bays = [c for c in station.chargers if c.connector == body.connector]
+    if not bays or (vehicle and not any(compatibility.matches(c, vehicle) for c in bays)):
+        raise ValueError("No compatible bay at this station for that model and connector")
+    fields = body.model_dump()
+    if vehicle:
+        fields["vehicle_model"] = f"{vehicle.brand} {vehicle.model}"
+        if vehicle.battery_kwh:
+            fields["vehicle_model"] += f" ? {vehicle.battery_kwh:g} kWh"
+        if body.target_soc is not None:
+            if not vehicle.battery_kwh:
+                raise ValueError("Battery size unavailable. Choose duration.")
+            fields["energy_kwh"] = round(
+                vehicle.battery_kwh * (body.target_soc - body.current_soc) / 100, 3
+            )
+    return fields
+
+
+def pilot_rate(charger, vehicle):
+    # Pilot simulator runs at bay power. Respect lower published AC limits when known.
+    if vehicle and charger.charger_type == "AC" and vehicle.max_ac_kw:
+        return min(charger.power_kw, vehicle.max_ac_kw)
+    return charger.power_kw
 
 
 def predicted_minutes(energy_kwh: float, power_kw: float) -> int:
@@ -60,38 +96,54 @@ def rejection_reason(db: Session, charger: Charger, predicted_end: datetime) -> 
 
 
 def start_on_charger(
-    db: Session, charger_id: int, energy_kwh: float
+    db: Session, charger_id: int, energy_kwh: float | None, *, duration=None, vehicle=None
 ) -> tuple[ChargingSession | None, str | None]:
     """Start a walk-in on one specific charger, or explain why not."""
-    if not 0 < energy_kwh <= 200:
+    if duration is None and (energy_kwh is None or not 0 < energy_kwh <= 200):
         return None, "energy must be above zero and at most 200 kWh"
     savepoint = db.begin_nested()
     charger = availability.lock_charger(db, charger_id)
-    end = clock.now() + timedelta(minutes=predicted_minutes(energy_kwh, charger.power_kw))
+    rate = pilot_rate(charger, vehicle)
+    end = clock.now() + timedelta(minutes=duration or predicted_minutes(energy_kwh, rate))
     reason = rejection_reason(db, charger, end)
     if reason is not None:
         savepoint.rollback()
         return None, reason
+    if duration:
+        energy_kwh = round(rate * duration / 60, 3)
+        if vehicle and vehicle.battery_kwh:
+            energy_kwh = min(energy_kwh, vehicle.battery_kwh)
     session = sessions.start(db, charger, expected_end=end, energy_requested_kwh=energy_kwh)
+    session.effective_power_kw = rate
     savepoint.commit()
     return session, None
 
 
 def start_at_station(
-    db: Session, station: Station, connector: Connector, energy_kwh: float
+    db: Session,
+    station: Station,
+    connector: Connector,
+    energy_kwh: float | None,
+    *,
+    duration=None,
+    vehicle=None,
 ) -> WalkInResult:
     """Uses the most powerful charger that qualifies; reports why each other one did not."""
     result = WalkInResult()
     for charger in sorted(station.chargers, key=lambda c: (-c.power_kw, c.code)):
-        if charger.connector != connector:
+        if charger.connector != connector or (
+            vehicle and not compatibility.matches(charger, vehicle)
+        ):
             result.rejected.append(Rejection(charger, "incompatible connector"))
             continue
-        minutes = predicted_minutes(energy_kwh, charger.power_kw)
+        minutes = duration or predicted_minutes(energy_kwh, pilot_rate(charger, vehicle))
         if result.session is not None:
             # Already placed: only report chargers that would have been refused.
             reason = rejection_reason(db, charger, clock.now() + timedelta(minutes=minutes))
         else:
-            session, reason = start_on_charger(db, charger.id, energy_kwh)
+            session, reason = start_on_charger(
+                db, charger.id, energy_kwh, duration=duration, vehicle=vehicle
+            )
             if session is not None:
                 result.session, result.charger = session, charger
                 result.predicted_minutes = minutes

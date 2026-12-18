@@ -129,9 +129,24 @@ function Booking({
             <>
               Test deposit {formatRupees(reservation.deposit_amount)}
               {reservation.deposit_status && " · " + words(reservation.deposit_status)}
+              {active && reservation.deposit_status === "held" && " · credited when charging ends"}
             </>
           )}
         </p>
+        {reservation.bill && (
+          <section className="grid gap-1 rounded-xl bg-limestone p-3 text-sm tabular-nums">
+            <strong>Final charging bill · {reservation.bill.energy_kwh} kWh</strong>
+            <p>
+              Full bill {formatRupees(reservation.bill.total)} · Deposit applied{" "}
+              {formatRupees(reservation.bill.deposit_applied)}
+            </p>
+            {reservation.bill.deposit_returned > 0 && (
+              <p>Unused deposit returned {formatRupees(reservation.bill.deposit_returned)}</p>
+            )}
+            <strong>Balance due {formatRupees(reservation.bill.balance_due)}</strong>
+            <p className="text-xs text-muted-ink">Simulated billing · no real money</p>
+          </section>
+        )}
         {reservation.status === "booked" && (
           <>
             <div className="flex flex-wrap gap-2 [&_button]:min-h-11 [&_button]:rounded-full">

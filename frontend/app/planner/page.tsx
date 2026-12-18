@@ -13,6 +13,7 @@ import {
 import Details from "@/components/planner/Details";
 import MapLegend from "@/components/planner/MapLegend";
 import DecisionBand from "@/components/DecisionBand";
+import { Twin, defaults } from "@/components/planner/Twin";
 import Outlook from "@/components/planner/Outlook";
 import Preview from "@/components/planner/Preview";
 import { EmptyState, ErrorState, FilteredEmptyState, LoadingState } from "@/components/States";
@@ -87,6 +88,13 @@ export default function PlannerPage() {
   const outlookSection = useRef<HTMLElement>(null);
   const rowRefs = useRef<Record<string, HTMLElement | null>>({});
 
+  const [places, setPlaces] = useState(defaults);
+  const [active, setActive] = useState<number | null>(null);
+  function pick(lat: number, lng: number) {
+    setPlaces((old) =>
+      old.map((p, i) => (i === active ? { ...p, lat: +lat.toFixed(5), lng: +lng.toFixed(5) } : p)),
+    );
+  }
   const registrations = useAsync("registrations", () =>
     unwrap(api.GET("/api/v1/analytics/registrations")),
   );
@@ -397,6 +405,16 @@ export default function PlannerPage() {
               )}
             </div>
 
+            <Twin
+              {...{ places, setPlaces, active, pick }}
+              setActive={(next) => {
+                setActive(next);
+                if (next !== null) {
+                  setMobileView("map");
+                  setActiveNav("map");
+                }
+              }}
+            />
             {stations.error && <ErrorState message={stations.error} onRetry={stations.reload} />}
 
             <div className={mobileView === "list" ? "hidden lg:block" : "block"}>
@@ -409,6 +427,7 @@ export default function PlannerPage() {
               {/* `isolate` keeps Leaflet's layers underneath dialogs and mobile sheets. */}
               <div className="relative isolate h-[56dvh] min-h-[360px] overflow-hidden rounded-2xl border border-[#D8D0C0] bg-[#FFFCF6] lg:h-[calc(100dvh-18.5rem)] lg:min-h-[460px] lg:max-h-[600px]">
                 <PlannerMap
+                  twin={active === null ? undefined : { places, pick }}
                   stations={visibleStations}
                   sites={sites.data ?? []}
                   layer={layer}
@@ -417,8 +436,16 @@ export default function PlannerPage() {
                   selected={selection}
                   fitSignal={fitSignal}
                   onSelect={(next) => {
-                    setSelection(next);
-                    if (next) setPaneTab(next.kind === "cell" ? "sites" : "stations");
+                    if (active === null || !next) {
+                      setSelection(next);
+                      if (next) setPaneTab(next.kind === "cell" ? "sites" : "stations");
+                      return;
+                    }
+                    const point =
+                      next.kind === "station"
+                        ? visibleStations.find((s) => s.id === next.id)
+                        : sites.data?.find((s) => s.h3_index === next.id);
+                    if (point) pick(point.lat, point.lng);
                   }}
                 />
                 <Button
@@ -443,20 +470,24 @@ export default function PlannerPage() {
             aria-label="Site inspection and rankings"
             className="min-w-0 space-y-3 lg:flex lg:h-[max(38rem,calc(100dvh-10rem))] lg:flex-col"
           >
-            <div
-              className={
-                mobileView === "list" || activeNav === "outlook" ? "hidden lg:contents" : "contents"
-              }
-            >
-              <Preview
-                station={visibleStations.find((s) => s.id === station?.id) ?? station}
-                site={site}
-                rank={siteIndex >= 0 ? siteIndex + 1 : undefined}
-                hidden={pinHidden}
-                onDetails={() => setDetailsOpen(true)}
-                onClear={() => setSelection(null)}
-              />
-            </div>
+            {active === null && (
+              <div
+                className={
+                  mobileView === "list" || activeNav === "outlook"
+                    ? "hidden lg:contents"
+                    : "contents"
+                }
+              >
+                <Preview
+                  station={visibleStations.find((s) => s.id === station?.id) ?? station}
+                  site={site}
+                  rank={siteIndex >= 0 ? siteIndex + 1 : undefined}
+                  hidden={pinHidden}
+                  onDetails={() => setDetailsOpen(true)}
+                  onClear={() => setSelection(null)}
+                />
+              </div>
+            )}
 
             <div
               id="planner-sites"

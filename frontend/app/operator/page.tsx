@@ -6,6 +6,7 @@ import { Activity, BarChart3, PlusCircle, Users } from "lucide-react";
 import AppShell, { type ShellNavItem } from "@/components/AppShell";
 import { LiveBadge } from "@/components/Controls";
 import ChargerBoard from "@/components/operator/ChargerBoard";
+import Reliability from "@/components/operator/Reliability";
 import StationSettings from "@/components/operator/StationSettings";
 import ChargerSetup from "@/components/operator/ChargerSetup";
 import KpiRow from "@/components/operator/KpiRow";
@@ -51,7 +52,7 @@ function Dashboard() {
     ),
   );
   const { connected } = useLiveStation(id, board.reload);
-  // Moves the "now" line and totals along even when nothing happens.
+  // Refresh the schedule and totals between station events.
   useInterval(board.reload, 30_000);
 
   const nav: ShellNavItem[] = [
@@ -204,6 +205,7 @@ function Dashboard() {
               <section aria-label="Station performance summary" className="grid gap-2.5">
                 <h2 className="font-serif text-3xl font-normal text-pine">Station performance</h2>
                 <KpiRow data={data} />
+                <Reliability key={data.station_id} station={data.station_id} />
               </section>
 
               <StationTrends data={data} />

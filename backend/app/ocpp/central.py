@@ -159,17 +159,20 @@ class CentralChargePoint(ChargePoint):
         return call_result.MeterValues()
 
     @on("StopTransaction")
-    async def on_stop(self, meter_stop: int, transaction_id: int, **_):
+    async def on_stop(self, meter_stop: int, transaction_id: int, reason=None, **_):
         def work(db, charger):
             session = _session_for(db, charger, transaction_id)
             if session is None:
                 return
+            cause = getattr(reason, "value", reason)
+            if cause in {"EmergencyStop", "PowerLoss", "Reboot", "HardReset"}:
+                session.failure_reason = session.failure_reason or cause
             energy = (meter_stop - (session.meter_start_wh or 0)) / 1000
             if session.ended_at is None:
                 sessions.close(db, session, clock.now(), energy)
             else:
-                # Already closed by housekeeping: the final meter reading still wins.
-                sessions.set_energy(charger, session, energy)
+                # The final reading may arrive after the scheduler closes the session.
+                sessions.reconcile_final_meter(db, charger, session, energy)
 
         await _in_db(self.id, work)
         return call_result.StopTransaction()

@@ -11,7 +11,7 @@ class BookingRules:
     slot_alignment_minutes: int = 15  # slots may start on any quarter hour
     min_lead_minutes: int = 15
     max_lead_minutes: int = 120
-    deposit_amount: Decimal = Decimal("100.00")
+    deposit_amount: Decimal = Decimal("75.00")
     grace_minutes: int = 10
     checkin_opens_before_minutes: int = 15
     walkin_buffer_minutes: int = 5

@@ -2,6 +2,14 @@
 
 EVConnect helps drivers find a compatible bay and lets operators and planners see demand a charger map alone would miss.
 
+## Operator schedule
+
+On **Live board**, choose **Timetable** to compare bays hour by hour or **List** to expand individual bays. In List, use **Now & next** to check the current session and the next driver's booked time. Switch to **Whole day** to see remaining reservations and completed sessions for each bay. Select **Show all** on a busy bay to review earlier sessions. Confirm physical clearance before releasing a bay.
+
+## Operator station outlook
+
+Sign in as Meera and open **Insights → Station outlook**. Point out the simulated history, compare sessions and revenue for L1 and L2, then open **Hourly percentages** to show when to keep both bays available. Both Lonavala bays have the same 60 kW DC CCS2 configuration. Compare the historical peak with tomorrow's estimate and expand **Daily revenue and demand** to show how weekdays and weekends differ.
+
 ## Saturday exhibition
 
 For Saturday, 19 December 2026, set `EXHIBITION_DATE=2026-12-19` in the **backend** environment with `ENV=dev` or `ENV=pilot` and `SCHEDULER_ENABLED=true`. Start the API after seeding the demo database with `python -m app.seed --timetable`. Keep the API, simulator and database running. Build the web app with `NEXT_PUBLIC_DEMO_LOGIN=true` to show the role choices. Use the date of a rehearsal to test on another day.
@@ -9,6 +17,11 @@ For Saturday, 19 December 2026, set `EXHIBITION_DATE=2026-12-19` in the **backen
 From 9 am until 5 pm IST the API checks once a minute, including at startup. Log in as **Car driver** or **Scooter rider** at any time. Open **View QR** on Find chargers for a simulated, zero-deposit pass at a separate station. Check-in follows the usual time and physical bay checks. If a pass expires, the next refresh can stage another one. An existing booking, an edited demo vehicle, occupied bays or a recent cancellation can delay a replacement.
 
 For a booking demonstration, open Lonavala or Deccan Gymkhana and use the earliest bookable window. The scheduler keeps those showcase bays busy when possible. Review the suggested alternative and confirm a booking. The new pass appears in My bookings. The simulator and operator see the same reservation. At 5 pm new staging stops and outstanding passes follow the normal expiry rules. Remove the date and restart the API to disable the exhibition early.
+## Optional demand and reliability demonstration
+
+After Lonavala refuses a request, use **Too far for me** when the suggested detour is unsuitable. In the planner, open **Demand & digital twin**, expand Lonavala and show the station reason, nearby checks and driver feedback. Select **Place A on map**, choose the site, then place B. Compare one CCS2 bay against three at the same location. Extra capacity helps when different drivers request overlapping slots. All results use the past seven days of pilot requests.
+
+In operator **Insights**, open **Charger reliability**. Report and repair a simulated fault from the board and show the updated history. Use **Log service** only for completed work. Explain that the alerts follow inspection rules based on simulated events.
 
 ## Five-minute organizer walkthrough
 
@@ -22,7 +35,7 @@ Open **Sign in** on the homepage. In **Try a role**, look for the **Demo only** 
 | **Planner** | `arjun@demo` | Observed demand map, candidate details and MH12/MH14 forecast |
 
 1. **Scooter.** Start at the red Deccan Gymkhana pin or use the station shortcut. Select the staged 30-minute window and choose **Find next best station** when it shows as full. Open Kothrud to show that the VIDA-only bay uses LECCS too, but is incompatible with the Ather. Open **Around this station** to see mapped amenities and a link to current ratings. Two-wheeler trip planning uses a driver-checked permitted distance.
-2. **Car.** Open Lonavala at the staged time. Choose battery percentage and enter **30% to 65%**. The full window displays an alternative search without a deposit prompt. Follow the Kamshet suggestion and review the available bay's time, cost and separate test deposit. Confirm and open **My bookings** to show the QR pass.
+2. **Car.** Open Lonavala at the staged time. Choose battery percentage and enter **30% to 65%**. The full window displays an alternative search without a deposit prompt. Follow the Kamshet suggestion and review the available bay's time, estimated cost and ₹75 test deposit, which is credited to the charging bill. Confirm and open **My bookings** to show the QR pass.
 3. **Operator and planner.** Open Lonavala to show grouped unmet requests by connector and reason, the busiest requested hours and the difference between scheduled occupancy and actual charging. Switch to Kamshet to see its own booking. In the planner, open Lonavala on **Observed demand** and show the demand change. The exact rank depends on existing activity. Open the Pune forecast and point out the data provenance per vehicle class.
 4. **If asked about arrival.** A driver can check in starting 15 minutes before the slot. Use **Simulate QR scan** on the website after check-in opens. An Android driver can scan the code at the assigned bay. A connected simulator is required to show meter updates. A bay can stay occupied after charging ends.
 

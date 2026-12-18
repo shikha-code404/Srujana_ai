@@ -93,6 +93,7 @@ class ChargingSession(Base):
     expected_end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     energy_requested_kwh: Mapped[float | None]
     meter_start_wh: Mapped[int | None]
+    failure_reason: Mapped[str | None]
     energy_kwh: Mapped[float] = mapped_column(server_default=text("0"))
     revenue: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default=text("0"))
     is_walk_in: Mapped[bool] = mapped_column(server_default=false())
@@ -112,7 +113,12 @@ class WalkInArrival(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     station_id: Mapped[int] = mapped_column(ForeignKey("stations.id"))
     connector: Mapped[Connector] = mapped_column(str_enum(Connector))
-    energy_kwh: Mapped[float]
+    energy_kwh: Mapped[float | None]
+    duration_minutes: Mapped[int | None]
+    vehicle_id: Mapped[str | None]
+    vehicle_model: Mapped[str | None]
+    current_soc: Mapped[int | None]
+    target_soc: Mapped[int | None]
     arrived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     session_id: Mapped[int | None] = mapped_column(ForeignKey("sessions.id"), unique=True)
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -132,6 +138,8 @@ class UnmetRequest(Base):
     requested_slot: Mapped[Range[datetime]] = mapped_column(TSTZRANGE)
     connector: Mapped[Connector] = mapped_column(str_enum(Connector))
     reason: Mapped[UnmetReason] = mapped_column(str_enum(UnmetReason))
+    nearby_result: Mapped[str | None]
+    too_far: Mapped[bool] = mapped_column(server_default=false())
     suggested_station_id: Mapped[int | None] = mapped_column(ForeignKey("stations.id"))
     created_at: Mapped[datetime] = _created_at()
 
@@ -149,5 +157,6 @@ class Payment(Base):
     provider: Mapped[PaymentProvider] = mapped_column(str_enum(PaymentProvider))
     provider_ref: Mapped[str | None] = mapped_column(String(120))
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    applied_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     status: Mapped[PaymentStatus] = mapped_column(str_enum(PaymentStatus))
     created_at: Mapped[datetime] = _created_at()

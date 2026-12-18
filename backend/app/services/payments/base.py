@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
+from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -14,7 +15,7 @@ class PaymentError(Exception):
 
 
 class PaymentProvider(ABC):
-    """One payments row per reservation: held, then refunded or kept."""
+    """One payments row per reservation: held, then applied, refunded or kept."""
 
     name: ProviderName
 
@@ -41,6 +42,21 @@ class PaymentProvider(ABC):
         payment = self._held(db, reservation)
         if payment is not None:
             payment.status = PaymentStatus.KEPT
+
+    @staticmethod
+    def settle_mock(db: Session, reservation: Reservation, total: Decimal) -> None:
+        """Release the unused portion of a simulated hold when the meter closes."""
+        payment = db.scalar(
+            select(Payment).where(
+                Payment.reservation_id == reservation.id,
+                Payment.provider == ProviderName.MOCK,
+                or_(Payment.status == PaymentStatus.HELD, Payment.applied_amount.is_not(None)),
+            )
+        )
+        if payment is None:
+            return
+        payment.applied_amount = min(total, payment.amount)
+        payment.status = PaymentStatus.APPLIED if payment.applied_amount else PaymentStatus.REFUNDED
 
     @staticmethod
     def _held(db: Session, reservation: Reservation) -> Payment | None:

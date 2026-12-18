@@ -11,6 +11,7 @@ from app.core.rules import rules
 from app.models import ChargingSession, Reservation, Station, UnmetRequest, User, WalkInArrival
 from app.models.enums import ReservationStatus
 from app.schemas.dashboard import (
+    BayUsage,
     BoardCharger,
     BoardReservation,
     BoardSession,
@@ -22,6 +23,7 @@ from app.schemas.dashboard import (
     StationDay,
     StationOutlook,
     UnmetSummary,
+    WalkInActivity,
     WalkInArrivalOut,
 )
 from app.services import metrics
@@ -191,9 +193,33 @@ def build(db: Session, station: Station) -> DashboardOut:
             )
         )
 
-    history, outlook = station_trends(db, ids, history_start, now, history_requests.values())
+    history, outlook, usage, occupancy, simulated = station_trends(
+        db, ids, history_start, now, history_requests.values()
+    )
+    codes = {bay.id: bay.code for bay in chargers}
+    activity = db.execute(
+        select(WalkInArrival, ChargingSession)
+        .join(ChargingSession, ChargingSession.id == WalkInArrival.session_id)
+        .where(WalkInArrival.station_id == station.id, ChargingSession.charger_id.in_(ids))
+        .order_by(ChargingSession.started_at.desc(), ChargingSession.id.desc())
+        .limit(50)
+    )
     return DashboardOut(
+        walk_in_activity=[
+            WalkInActivity(
+                **WalkInArrivalOut.model_validate(a).model_dump(),
+                bay=codes[s.charger_id],
+                started_at=s.started_at,
+                ended_at=s.ended_at,
+                delivered_kwh=s.energy_kwh,
+                amount=s.revenue,
+            )
+            for a, s in activity
+        ],
         history=history,
+        bay_usage=usage,
+        occupancy_by_hour=occupancy,
+        simulated_sessions=simulated,
         outlook=outlook,
         walkin_buffer_minutes=rules.walkin_buffer_minutes,
         walkin_time_factor=rules.walkin_time_factor,
@@ -266,6 +292,10 @@ def build(db: Session, station: Station) -> DashboardOut:
 
 def station_trends(db, charger_ids, start, now, unmet_days):
     daily = defaultdict(list)
+    by_bay = defaultdict(list)
+    busy = defaultdict(Counter)
+    simulated = 0
+    actor = db.scalar(select(User.id).where(User.email == "lonavala-history@evconnect.invalid"))
     # Count only sessions completed by the dashboard time. Upcoming slots earn no revenue.
     for session in db.scalars(
         select(ChargingSession).where(
@@ -274,6 +304,34 @@ def station_trends(db, charger_ids, start, now, unmet_days):
         )
     ):
         daily[clock.local(session.ended_at).date()].append(session)
+        by_bay[session.charger_id].append(session)
+        if actor is not None and session.user_id == actor:
+            simulated += 1
+        cursor = clock.local(max(start, session.started_at))
+        while cursor < session.ended_at:
+            boundary = cursor.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+            stop = min(boundary, session.ended_at)
+            busy[cursor.date()][cursor.hour] += (stop - cursor).total_seconds()
+            cursor = clock.local(stop)
+    usage = [
+        BayUsage(
+            charger_id=cid,
+            sessions=len(by_bay[cid]),
+            minutes=round(
+                sum((s.ended_at - max(start, s.started_at)).total_seconds() for s in by_bay[cid])
+                / 60,
+                1,
+            ),
+            revenue=float(sum(s.revenue for s in by_bay[cid])),
+        )
+        for cid in charger_ids
+    ]
+    occupancy = []
+    for h in range(24):
+        elapsed = min(3600, max(0, (now - start).total_seconds() - (13 * 24 + h) * 3600))
+        available = (13 * 3600 + elapsed) * len(charger_ids)
+        seconds = sum(counts[h] for counts in busy.values())
+        occupancy.append(round(min(100, 100 * seconds / available), 2) if available else 0)
     declined = Counter(unmet_days)
     first_day = clock.local(start).date()
     today = clock.local(now).date()
@@ -299,31 +357,18 @@ def station_trends(db, charger_ids, start, now, unmet_days):
         and (row.day.weekday() >= 5) == (tomorrow.weekday() >= 5)
     ]
     if len(comparable) < 2:
-        return history, None
+        return history, None, usage, occupancy, simulated
 
     totals = [0.0] * 24
     for row in comparable:
-        midnight = clock.local(start).replace(
-            year=row.day.year,
-            month=row.day.month,
-            day=row.day.day,
-        )
-        intervals = [
-            metrics.Interval(s.charger_id, s.started_at, s.ended_at) for s in daily[row.day]
-        ]
-        for hour in range(24):
-            begins = midnight + timedelta(hours=hour)
-            totals[hour] += metrics.utilisation_pct(
-                intervals,
-                len(charger_ids),
-                begins,
-                begins + timedelta(hours=1),
-            )
+        for hour, seconds in busy[row.day].items():
+            totals[hour] += min(100, 100 * seconds / (3600 * len(charger_ids)))
     peak = max(range(24), key=totals.__getitem__)
-    return history, StationOutlook(
+    outlook = StationOutlook(
         day=tomorrow,
         comparison_days=len(comparable),
         peak_hour=peak,
         expected_utilisation_pct=round(totals[peak] / len(comparable), 1),
         average_daily_revenue=round(sum(row.revenue for row in comparable) / len(comparable), 2),
     )
+    return history, outlook, usage, occupancy, simulated

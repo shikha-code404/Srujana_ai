@@ -33,6 +33,55 @@ async function shoot(page: Page, name: string) {
   await page.setViewportSize(before);
 }
 
+test("digital twin places a site without losing the selected station", async ({ page }) => {
+  await login(page, "arjun");
+  const station = page.getByRole("button", { name: "Station: Lonavala food plaza" });
+  const preview = page.getByRole("region", { name: "Selected location" });
+  await station.press("Enter");
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size);
+    await expect(preview).toContainText("Lonavala food plaza");
+    await page.getByRole("button", { name: "Demand & digital twin" }).click();
+    await expect(preview).toBeHidden();
+    const lat = page.getByLabel("Latitude").first();
+    await lat.fill("18.52");
+    await station.press("Enter");
+    await expect(lat).not.toHaveValue("18.52");
+    await page.getByRole("button", { name: "Close digital twin" }).click();
+    await expect(preview).toContainText("Lonavala food plaza");
+  }
+});
+
+test("station outlook with simulated operator history", async ({ page }) => {
+  test.skip(
+    process.env.E2E_OPERATOR_HISTORY !== "1",
+    "Requires the optional operator history fixture",
+  );
+  await login(page, "meera");
+  const outlook = page.getByRole("region", { name: "Station outlook" });
+  await expect(outlook.getByText(/Demo history includes/)).toBeVisible();
+  await expect(outlook.getByText(/busiest expected hour/)).toBeVisible();
+  await expect(outlook.getByText("Most used bay")).toBeVisible();
+  await expect(outlook.getByText("Only charger type")).toBeVisible();
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size);
+    await outlook.scrollIntoViewIfNeeded();
+    await outlook.screenshot({
+      path: `screenshots/station-outlook-${size.width}.png`,
+      style: "header.sticky, nav.fixed { visibility: hidden }",
+    });
+    await outlook.getByText("Hourly percentages").click();
+    await expect(outlook.getByRole("listitem")).toHaveCount(24);
+    await outlook.getByText("Daily revenue and demand").click();
+    await expect(outlook.locator("tbody tr")).toHaveCount(14);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await outlook.getByText("Daily revenue and demand").click();
+    await outlook.getByText("Hourly percentages").click();
+  }
+});
+
 async function openLonavala(page: Page) {
   await page.goto("/owner");
   await page.getByRole("button", { name: "List", exact: true }).click();
@@ -108,7 +157,7 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   const options = rahul.getByLabel("Start time").locator("option");
   const slot = (await options.last().getAttribute("value"))!;
   await rahul.getByLabel("Start time").selectOption(slot);
-  await rahul.getByRole("button", { name: /Confirm booking/ }).click();
+  await rahul.getByRole("button", { name: /Confirm booking.*₹75/ }).click();
   await expect(rahul.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
   await shoot(rahul, "07-booking-confirmed");
 
@@ -131,12 +180,13 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await sneha.getByLabel("Start time").selectOption(slot);
   await expect(sneha.getByText("This charging window is full", { exact: true })).toBeVisible();
   await expect(sneha.getByRole("button", { name: /Confirm booking/ })).toHaveCount(0);
-  await expect(sneha.getByText(/Separate refundable test deposit/)).toHaveCount(0);
+  await expect(sneha.getByText(/Booking deposit/)).toHaveCount(0);
   await sneha.getByRole("button", { name: "Find next best station" }).click();
   await expect(sneha.getByText("No deposit was taken.", { exact: true })).toBeVisible();
   await expect(sneha.getByRole("link", { name: /Review Kamshet Food Plaza/ })).toBeVisible();
+  await sneha.getByRole("button", { name: "Too far for me" }).click();
+  await expect(sneha.getByText("Distance feedback recorded.")).toBeVisible();
   await shoot(sneha, "08-no-slot-alternative");
-
   const unmet = meera.getByRole("list", { name: "Unmet requests" });
   await expect(unmet.getByText("CCS2 · All compatible bays busy")).toBeVisible();
   await expect(unmet).not.toContainText("Kamshet");
@@ -155,6 +205,14 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await expect(ranked.first()).toContainText("Lonavala");
   await expect(ranked.first()).toContainText("2 unmet CCS2 requests");
   await shoot(arjun, "13-planner");
+  await arjun.getByRole("button", { name: "Demand & digital twin" }).click();
+  await arjun.getByText(/Lonavala food plaza · 2 requests/).click();
+  await expect(arjun.getByText("Suggestions marked too far · 1")).toBeVisible();
+  await arjun.getByLabel("Chargers", { exact: true }).last().fill("4");
+  await arjun.getByRole("button", { name: "Compare proposals" }).click();
+  await expect(arjun.getByText("B · 1 potentially served")).toBeVisible();
+  await shoot(arjun, "digital-twin");
+  await arjun.getByRole("button", { name: "Close digital twin" }).click();
 
   await sneha.getByRole("link", { name: /Review Kamshet Food Plaza/ }).click();
   await expect(
@@ -203,14 +261,26 @@ test("bookings update the operator, and unmet demand changes the planner ranking
   await openLonavala(rahul);
   await expect(rahul.getByLabel("Start time")).toHaveValue(/^\d+$/);
 
-  await meera.getByLabel("Energy needed (kWh)").fill("20");
+  await meera.getByLabel("Vehicle model").fill("Tata Nexon EV");
+  await meera.getByRole("button", { name: /Nexon.ev.*MR 30/ }).click();
+  await meera.getByLabel("Minutes", { exact: true }).fill("18");
+  await shoot(meera, "duration-entry");
+  await meera.getByRole("button", { name: "Battery %" }).click();
+  await expect(meera.getByText(/18 kWh requested/)).toBeVisible();
+  await shoot(meera, "percentage-entry");
   await meera.getByRole("button", { name: "Record arrival" }).click();
-  await expect(meera.getByRole("list", { name: "Waiting walk-ins" })).toContainText("20 kWh");
+  await expect(meera.getByRole("list", { name: "Waiting walk-ins" })).toContainText("18 kWh");
   await meera.getByRole("button", { name: "Start walk-in" }).click();
   await expect(meera.getByText("Accepted", { exact: true })).toBeVisible();
   await expect(meera.getByText("1 measured in 7 days")).toBeVisible();
+  await meera.getByText(/Walk-in activity \(1\)/).click();
+  await expect(meera.getByRole("list", { name: "Walk-in activity" })).toContainText(/Nexon.ev.*₹/);
   await expect(ranked.first()).toContainText("Mean walk-in wait");
   await expect(meera.getByRole("heading", { name: "Today by hour" })).toBeVisible();
+  await meera.getByText("Recent maintenance and service log").first().click();
+  await meera.getByLabel("Completed work").first().fill("Cable inspection");
+  await meera.getByRole("button", { name: "Log service" }).first().click();
+  await expect(meera.getByText(/IST · Cable inspection/)).toBeVisible();
   await shoot(meera, "11-operator");
 
   await meera.getByRole("button", { name: "Report fault on L2" }).click();

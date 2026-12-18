@@ -44,7 +44,7 @@ def test_quote_reserves_real_duration_and_exclusion_covers_it(client, seeded, cl
     assert quote["plan"]["charging_minutes"] == 114
     assert quote["plan"]["reserved_minutes"] == 135
     assert quote["plan"]["estimated_cost"] > 0
-    assert quote["deposit_amount"] == 100
+    assert quote["deposit_amount"] == 75
     response = client.post(
         "/api/v1/reservations", headers=bearer, json={**body, "charger_id": quote["charger_id"]}
     )

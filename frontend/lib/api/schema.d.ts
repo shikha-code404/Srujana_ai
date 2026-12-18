@@ -249,6 +249,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations/unmet/{request_id}/distance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Distance Feedback */
+        post: operations["distance_feedback_api_v1_reservations_unmet__request_id__distance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/me": {
         parameters: {
             query?: never;
@@ -294,6 +311,40 @@ export interface paths {
         put?: never;
         /** Check In */
         post: operations["check_in_api_v1_reservations__reservation_id__check_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/stations/{station_id}/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reliability */
+        get: operations["reliability_api_v1_operator_stations__station_id__reliability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/chargers/{charger_id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Service */
+        post: operations["service_api_v1_operator_chargers__charger_id__maintenance_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -541,6 +592,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/digital-twin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate */
+        post: operations["simulate_api_v1_analytics_digital_twin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/registrations": {
         parameters: {
             query?: never;
@@ -628,6 +696,45 @@ export interface components {
             /** Distance Km */
             distance_km: number;
         };
+        /** Area */
+        Area: {
+            /** Station */
+            station: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Requests */
+            requests: number;
+            /** Reasons */
+            reasons: {
+                [key: string]: number;
+            };
+            /** Nearby */
+            nearby: {
+                [key: string]: number;
+            };
+            /** Too Far */
+            too_far: number;
+            /** Connectors */
+            connectors: {
+                [key: string]: number;
+            };
+        };
+        /** ArrivalCreate */
+        ArrivalCreate: {
+            connector: components["schemas"]["Connector"];
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Current Soc */
+            current_soc?: number | null;
+            /** Target Soc */
+            target_soc?: number | null;
+            /** Energy Kwh */
+            energy_kwh?: number | null;
+        };
         /**
          * BayCodeOut
          * @description What to print at a charger's bay for app check-in.
@@ -645,6 +752,17 @@ export interface components {
         BayRelease: {
             /** Bay Confirmed Clear */
             bay_confirmed_clear: boolean;
+        };
+        /** BayUsage */
+        BayUsage: {
+            /** Charger Id */
+            charger_id: number;
+            /** Sessions */
+            sessions: number;
+            /** Minutes */
+            minutes: number;
+            /** Revenue */
+            revenue: number;
         };
         /** BoardCharger */
         BoardCharger: {
@@ -893,6 +1011,11 @@ export interface components {
             /** Bay Code */
             bay_code?: string | null;
         };
+        /** Comparison */
+        Comparison: {
+            first: components["schemas"]["Proposal"];
+            second: components["schemas"]["Proposal"];
+        };
         /**
          * Connector
          * @enum {string}
@@ -900,6 +1023,12 @@ export interface components {
         Connector: "CCS2" | "Type 2" | "CHAdeMO" | "LECCS" | "Type 6" | "Proprietary";
         /** DashboardOut */
         DashboardOut: {
+            /** Bay Usage */
+            bay_usage: components["schemas"]["BayUsage"][];
+            /** Occupancy By Hour */
+            occupancy_by_hour: number[];
+            /** Simulated Sessions */
+            simulated_sessions: number;
             /** History */
             history: components["schemas"]["StationDay"][];
             outlook: components["schemas"]["StationOutlook"] | null;
@@ -933,6 +1062,8 @@ export interface components {
             hourly: components["schemas"]["HourOut"][];
             /** Walk In Arrivals */
             walk_in_arrivals: components["schemas"]["WalkInArrivalOut"][];
+            /** Walk In Activity */
+            walk_in_activity: components["schemas"]["WalkInActivity"][];
             /** Unmet */
             unmet: components["schemas"]["UnmetSummary"][];
             /** Unmet By Hour */
@@ -998,6 +1129,19 @@ export interface components {
              */
             cancelled_reservation_ids: number[];
         };
+        /** FinalBill */
+        FinalBill: {
+            /** Energy Kwh */
+            energy_kwh: number;
+            /** Total */
+            total: number;
+            /** Deposit Applied */
+            deposit_applied: number;
+            /** Deposit Returned */
+            deposit_returned: number;
+            /** Balance Due */
+            balance_due: number;
+        };
         /** ForecastPoint */
         ForecastPoint: {
             /**
@@ -1033,6 +1177,29 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Health */
+        Health: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Uptime */
+            uptime: number | null;
+            /** Observed Hours */
+            observed_hours: number;
+            /** Faults */
+            faults: number;
+            /** Failures */
+            failures: {
+                [key: string]: number;
+            };
+            /** Sessions */
+            sessions: number;
+            /** History */
+            history: components["schemas"]["ServiceRecord"][];
+            /** Alert */
+            alert: string | null;
+        };
         /** HourOut */
         HourOut: {
             /** Hour */
@@ -1046,6 +1213,17 @@ export interface components {
              * @default 0
              */
             scheduled_pct: number;
+        };
+        /** Impact */
+        Impact: {
+            /** Nearby */
+            nearby: number;
+            /** Compatible */
+            compatible: number;
+            /** Served */
+            served: number;
+            /** Remaining */
+            remaining: number;
         };
         /** KpiOut */
         KpiOut: {
@@ -1159,7 +1337,7 @@ export interface components {
          * PaymentStatus
          * @enum {string}
          */
-        PaymentStatus: "held" | "refunded" | "kept";
+        PaymentStatus: "held" | "refunded" | "kept" | "applied";
         /** PlaceMatch */
         PlaceMatch: {
             /** Name */
@@ -1192,6 +1370,16 @@ export interface components {
             candidate_h3: string | null;
             /** Chargers */
             chargers: components["schemas"]["StationCharger"][];
+        };
+        /** Proposal */
+        Proposal: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            connector: components["schemas"]["Connector"];
+            /** Bays */
+            bays: number;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1247,6 +1435,7 @@ export interface components {
         };
         /** ReservationOut */
         ReservationOut: {
+            bill?: components["schemas"]["FinalBill"] | null;
             /** Id */
             id: number;
             /** Station Id */
@@ -1356,6 +1545,21 @@ export interface components {
             available: boolean;
             /** Sample Input */
             sample_input: boolean;
+        };
+        /** ServiceNote */
+        ServiceNote: {
+            /** Work */
+            work: string;
+        };
+        /** ServiceRecord */
+        ServiceRecord: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Work */
+            work: string;
         };
         /** SimCharger */
         SimCharger: {
@@ -1612,6 +1816,15 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Study */
+        Study: {
+            /** Total */
+            total: number;
+            /** Areas */
+            areas: components["schemas"]["Area"][];
+            first: components["schemas"]["Impact"];
+            second: components["schemas"]["Impact"];
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -1852,13 +2065,59 @@ export interface components {
             /** Active */
             active: boolean;
         };
+        /** WalkInActivity */
+        WalkInActivity: {
+            /** Id */
+            id: number;
+            connector: components["schemas"]["Connector"];
+            /** Energy Kwh */
+            energy_kwh: number | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /** Vehicle Id */
+            vehicle_id: string | null;
+            /** Vehicle Model */
+            vehicle_model: string | null;
+            /** Current Soc */
+            current_soc: number | null;
+            /** Target Soc */
+            target_soc: number | null;
+            /**
+             * Arrived At
+             * Format: date-time
+             */
+            arrived_at: string;
+            /** Bay */
+            bay: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Delivered Kwh */
+            delivered_kwh: number;
+            /** Amount */
+            amount: number;
+        };
         /** WalkInArrivalOut */
         WalkInArrivalOut: {
             /** Id */
             id: number;
             connector: components["schemas"]["Connector"];
             /** Energy Kwh */
-            energy_kwh: number;
+            energy_kwh: number | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /** Vehicle Id */
+            vehicle_id: string | null;
+            /** Vehicle Model */
+            vehicle_model: string | null;
+            /** Current Soc */
+            current_soc: number | null;
+            /** Target Soc */
+            target_soc: number | null;
             /**
              * Arrived At
              * Format: date-time
@@ -2337,6 +2596,37 @@ export interface operations {
             };
         };
     };
+    distance_feedback_api_v1_reservations_unmet__request_id__distance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_reservations_api_v1_reservations_me_get: {
         parameters: {
             query?: never;
@@ -2410,6 +2700,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reliability_api_v1_operator_stations__station_id__reliability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    service_api_v1_operator_chargers__charger_id__maintenance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                charger_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceNote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
                 };
             };
             /** @description Validation Error */
@@ -2586,7 +2942,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["WalkInCreate"];
+                "application/json": components["schemas"]["ArrivalCreate"];
             };
         };
         responses: {
@@ -2859,6 +3215,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimCharger"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_api_v1_analytics_digital_twin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Comparison"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Study"];
                 };
             };
             /** @description Validation Error */

@@ -44,7 +44,7 @@ test("manufacturer profile produces a longer quote and preserves the booked vehi
   await page.getByLabel("Target charge (%)", { exact: true }).fill("60");
   const quote = page.getByLabel("Charging quote");
   await expect(quote).toContainText("135 min reserved");
-  await expect(quote).toContainText("Separate refundable test deposit");
+  await expect(quote).toContainText(/Booking deposit.*₹75.*applied to the final charging bill/);
   await page.getByRole("button", { name: /Confirm booking/ }).click();
   await expect(page.getByRole("heading", { name: "Booking confirmed" })).toBeVisible();
   await expect(page.getByText(/Reserved 135 min/)).toBeVisible();

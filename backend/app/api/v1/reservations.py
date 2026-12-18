@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.api.deps import DbSession, require_role
 from app.core import clock
 from app.core.rules import rules
-from app.models import ChargingSession, Station, User
+from app.models import ChargingSession, Station, UnmetRequest, User
 from app.models.enums import Role
 from app.repositories import reservations as reservations_repo
 from app.schemas.booking import (
@@ -15,6 +15,7 @@ from app.schemas.booking import (
     BookingQuote,
     BookingResult,
     CheckIn,
+    FinalBill,
     ReservationCreate,
     ReservationOut,
 )
@@ -37,7 +38,7 @@ ReadyDriver = Annotated[User, Depends(ready_to_book)]
 
 
 def _out(row, db) -> ReservationOut:
-    reservation, charger, station, deposit_status = row
+    reservation, charger, station, payment = row
     session = db.scalar(
         select(ChargingSession)
         .where(ChargingSession.charger_id == charger.id)
@@ -58,7 +59,31 @@ def _out(row, db) -> ReservationOut:
         and session.expected_end_at - clock.now() <= timedelta(minutes=10)
     ):
         reminder = "Charging ends soon. Please return to the bay before your reserved time ends."
+    bill = None
+    if reservation.status == "completed":
+        finished = db.scalars(
+            select(ChargingSession).where(
+                ChargingSession.reservation_id == reservation.id,
+                ChargingSession.ended_at.is_not(None),
+            )
+        ).all()
+        if finished:
+            gross = sum(s.revenue for s in finished)
+            applied = (
+                payment.applied_amount if payment and payment.applied_amount is not None else 0
+            )
+            returned = (
+                payment.amount - applied if payment and payment.applied_amount is not None else 0
+            )
+            bill = FinalBill(
+                energy_kwh=round(sum(s.energy_kwh for s in finished), 3),
+                total=gross,
+                deposit_applied=applied,
+                deposit_returned=returned,
+                balance_due=max(0, gross - applied),
+            )
     return ReservationOut(
+        bill=bill,
         id=reservation.id,
         station_id=station.id,
         station_name=station.name,
@@ -68,7 +93,7 @@ def _out(row, db) -> ReservationOut:
         slot_end=reservation.slot.upper,
         status=reservation.status,
         deposit_amount=float(reservation.deposit_amount),
-        deposit_status=deposit_status,
+        deposit_status=payment.status if payment else None,
         qr_token=reservation.qr_token,
         created_at=reservation.created_at,
         charging_plan=reservation.charging_plan or None,
@@ -190,6 +215,18 @@ def _availability_result(outcome: booking.BookingOutcome) -> BookingResult:
             distance_km=alternative.distance_km,
         ),
     )
+
+
+@router.post("/unmet/{request_id}/distance")
+def distance_feedback(request_id: int, db: DbSession, user: ReadyDriver) -> bool:
+    item = db.get(UnmetRequest, request_id, with_for_update=True)
+    if not item or item.user_id != user.id or item.suggested_station_id is None:
+        raise HTTPException(404, "Suggestion unavailable")
+    if not item.too_far:
+        item.too_far = True
+        events.queue_event(db, "unmet_request", item.station_id)
+        events.commit(db)
+    return True
 
 
 @router.get("/me", response_model=list[ReservationOut])

@@ -31,6 +31,13 @@ export default function StationView({ rawId }: { rawId: string | null }) {
   );
   const { connected } = useLiveStation(id, station.reload);
   const [availability, setAvailability] = useState<WindowAvailability | null>(null);
+  const vehicles = useAsync(
+    station.data && !station.data.chargers.some((c) => c.compatible !== false)
+      ? "alternative-connectors"
+      : null,
+    () => unwrap(api.GET("/api/v1/auth/vehicles")),
+  );
+  const vehicleConnectors = vehicles.data?.find((v) => v.active)?.connectors;
 
   if (id === null) return <EmptyState>That station does not exist.</EmptyState>;
   if (station.loading) return <LoadingState label="Loading station…" />;
@@ -97,10 +104,12 @@ export default function StationView({ rawId }: { rawId: string | null }) {
       {/* Available Chargers + Booking Flow */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0">
-          {compatible.length > 0 ? (
+          {vehicles.error && <ErrorState message={vehicles.error} onRetry={vehicles.reload} />}
+          {compatible.length > 0 || vehicleConnectors?.length ? (
             <BookingPanel
               key={data.id}
               station={data}
+              fallback={vehicleConnectors}
               initialConnector={query.get("connector")}
               initialSlot={query.get("slot")}
               initialQuery={query.toString()}

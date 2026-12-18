@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.core import clock
 from app.core.rules import rules
@@ -133,7 +133,11 @@ def create(
         raise BookingError("Station not found", 404)
     start = slot_start.astimezone(UTC)
     validate_slot(start, clock.now())
-    end = start + rules.slot
+    end = start + (
+        timedelta(minutes=target["duration_minutes"])
+        if target.get("duration_minutes")
+        else rules.slot
+    )
 
     vehicle = active_vehicle(db, user.id)
     compatible = _by_power(
@@ -178,7 +182,42 @@ def create(
         reason = UnmetReason.ALL_FULL
     alternative = find_alternative(db, station, connector, start, end, vehicle, target=target)
     unmet = record_unmet(db, station, user.id, connector, Range(start, end), reason, alternative)
+    if unmet.nearby_result is None:
+        unmet.nearby_result = nearby_coverage(db, station, vehicle, connector, start, target)
+    if alternative and unmet.suggested_station_id != alternative.station.id:
+        unmet.suggested_station_id = alternative.station.id
     return BookingOutcome(unmet=unmet, alternative=alternative)
+
+
+def nearby_coverage(db, station, vehicle, connector, start, target):
+    """Use the requested station as the origin. Recheck every compatible bay within 5 km."""
+    origin = aliased(Station)
+    centre = (
+        select(func.geography(origin.location)).where(origin.id == station.id).scalar_subquery()
+    )
+    distance = func.ST_DWithin(func.geography(Station.location), centre, 5000)
+    stations = db.scalars(
+        select(Station).where(Station.is_active, distance).options(selectinload(Station.chargers))
+    )
+    blocked = set()
+    for nearby in stations:
+        for bay in nearby.chargers:
+            if bay.connector != connector or not matches(bay, vehicle):
+                continue
+            if bay.status in availability.UNUSABLE:
+                blocked.add("unavailable")
+                continue
+            try:
+                plan = charging.estimate(bay, vehicle, **target)
+            except ValueError:
+                blocked.add("target restriction")
+                continue
+            if availability.is_free_for_slot(
+                db, bay, start, start + timedelta(minutes=plan["reserved_minutes"])
+            ):
+                return "available"
+            blocked.add("busy")
+    return " + ".join(sorted(blocked)) or "incompatible"
 
 
 def find_alternative(
@@ -354,7 +393,6 @@ def check_in(
         raise BookingError("The charger is still in use")
 
     reservation.status = ReservationStatus.CHECKED_IN
-    get_provider().refund(db, reservation)
     plan = reservation.charging_plan
     charge_end = reservation.slot.upper
     if plan.get("charging_minutes"):

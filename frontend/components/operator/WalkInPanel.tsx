@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, unwrap, type Connector, type Dashboard, type WalkInResult } from "@/lib/api";
-import { formatDay, formatTime } from "@/lib/format";
+import { formatDay, formatTime, formatRupees } from "@/lib/format";
+import { useAsync } from "@/hooks/useAsync";
+import { searchable, type Edition } from "@/components/owner/CataloguePicker";
 
 const MAX_KWH = 200;
 const OPERATOR_STATION = "/api/v1/operator/stations/{station_id}";
@@ -29,13 +31,35 @@ export function readyBays(data: Dashboard) {
 
 type Fit = { ready: boolean; message: string };
 
-function estimate(data: Dashboard, connector: string, kwh: number): Fit {
+function supports(bay: Dashboard["chargers"][number], model?: Edition) {
+  if (!model) return true;
+  if (!model.connectors.includes(bay.connector)) return false;
+  if (!["LECCS", "Type 6", "Proprietary"].includes(bay.connector)) return true;
+  return (
+    !!bay.supported_brands?.some((brand) => brand.toLowerCase() === model.brand.toLowerCase()) &&
+    (!bay.supported_models?.length ||
+      bay.supported_models.some((name) => name.toLowerCase() === model.model.toLowerCase()))
+  );
+}
+function estimate(
+  data: Dashboard,
+  connector: string,
+  kwh: number,
+  duration?: number | null,
+  model?: Edition,
+): Fit {
   const wait = (message: string) => ({ ready: false, message });
-  if (!connector || !(kwh > 0 && kwh <= MAX_KWH)) return wait("");
+  if (
+    !connector ||
+    (duration != null
+      ? !Number.isInteger(duration) || duration < 1 || duration > 480
+      : !(kwh > 0 && kwh <= MAX_KWH))
+  )
+    return wait("");
   const now = Date.parse(data.now);
   const time = (ts: number) =>
     (formatDay(ts) === formatDay(now) ? "" : formatDay(ts) + " · ") + formatTime(ts);
-  const compatible = data.chargers.filter((c) => c.connector === connector);
+  const compatible = data.chargers.filter((c) => c.connector === connector && supports(c, model));
   const options = compatible
     .filter(
       (c) =>
@@ -48,10 +72,13 @@ function estimate(data: Dashboard, connector: string, kwh: number): Fit {
     .sort((a, b) => b.power_kw - a.power_kw || (a.code < b.code ? -1 : 1));
   let limit = 0;
   for (const bay of options) {
-    const minutes = Math.max(
-      1,
-      Math.ceil(Number(((kwh / bay.power_kw) * 60 * data.walkin_time_factor).toFixed(6))),
-    );
+    const rate =
+      bay.charger_type === "AC" && model?.max_ac_kw
+        ? Math.min(bay.power_kw, model.max_ac_kw)
+        : bay.power_kw;
+    const minutes =
+      duration ??
+      Math.max(1, Math.ceil(Number(((kwh / rate) * 60 * data.walkin_time_factor).toFixed(6))));
     const finish = now + minutes * 60000;
     const next = bay.next_reservation_at ? Date.parse(bay.next_reservation_at) : null;
     if (next !== null && finish + data.walkin_buffer_minutes * 60000 > next) {
@@ -83,10 +110,16 @@ function estimate(data: Dashboard, connector: string, kwh: number): Fit {
   return wait("No free " + connector + " bay. Keep the driver in the queue.");
 }
 
-function queuePlan(data: Dashboard) {
+function queuePlan(data: Dashboard, vehicles: Edition[]) {
   const first = new Map<string, number>();
   return data.walk_in_arrivals.map((arrival) => {
-    const fit = estimate(data, arrival.connector, arrival.energy_kwh);
+    const fit = estimate(
+      data,
+      arrival.connector,
+      arrival.energy_kwh ?? 0,
+      arrival.duration_minutes,
+      vehicles.find((v) => v.id === arrival.vehicle_id),
+    );
     const ahead = first.get(arrival.connector);
     if (fit.ready && ahead === undefined) first.set(arrival.connector, arrival.id);
     return {
@@ -101,8 +134,36 @@ function queuePlan(data: Dashboard) {
 }
 
 export default function WalkInPanel({ data, onChange }: { data: Dashboard; onChange: () => void }) {
-  const connectors = [...new Set(data.chargers.map((c) => c.connector))];
-  const [energy, setEnergy] = useState("20");
+  const catalogue = useAsync("vehicle-catalogue", () =>
+    unwrap(api.GET("/api/v1/auth/vehicle-catalogue")),
+  );
+  const vehicles = catalogue.data?.vehicles ?? [];
+  const [vehicle, setVehicle] = useState<Edition>();
+  const [query, setQuery] = useState("");
+  const [percent, setPercent] = useState(false);
+  const [duration, setDuration] = useState("30");
+  const [from, setFrom] = useState("20");
+  const [to, setTo] = useState("80");
+  const connectors = [
+    ...new Set(data.chargers.filter((c) => supports(c, vehicle)).map((c) => c.connector)),
+  ];
+  const terms = query.trim().split(/\s+/).map(searchable);
+  const matches = vehicles
+    .filter((v) => terms.every((t) => searchable(v.brand + v.model + v.variant).includes(t)))
+    .slice(0, 6);
+  const minutes = percent ? null : Number(duration);
+  const validSoc =
+    from !== "" &&
+    to !== "" &&
+    Number.isInteger(+from) &&
+    Number.isInteger(+to) &&
+    +from >= 0 &&
+    +to <= 100 &&
+    +to > +from;
+  const kwh =
+    validSoc && vehicle?.battery_kwh
+      ? Number(((vehicle.battery_kwh * (+to - +from)) / 100).toFixed(3))
+      : 0;
   const [connector, setConnector] = useState<string>(connectors[0] ?? "");
   const [errors, setErrors] = useState<{ energy?: string; connector?: string; form?: string }>({});
   const [result, setResult] = useState<WalkInResult | null>(null);
@@ -110,17 +171,19 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
   const [busy, setBusy] = useState(false);
   const stationPath = { station_id: data.station_id };
   const nowMs = Date.parse(data.now);
-  const queue = queuePlan(data);
-  const preview = estimate(data, connector, Number(energy));
+  const queue = queuePlan(data, vehicles);
+  const preview = estimate(data, connector, kwh, minutes, vehicle);
   const earlier = queue.find((q) => q.ready && q.arrival.connector === connector);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const kwh = Number(energy);
     const found: typeof errors = {};
-    if (!energy.trim() || !(kwh > 0 && kwh <= MAX_KWH)) {
-      found.energy = `Enter energy between 0 and ${MAX_KWH} kWh`;
-    }
+    if (query.trim() && !vehicle) found.form = "Select a model from the search results.";
+    if (percent && !vehicle?.battery_kwh) found.form = "Select a model with a known battery size.";
+    else if (percent && !validSoc)
+      found.energy = "Enter whole percentages from 0 to 100 with a higher target.";
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 480))
+      found.energy = "Enter 1 to 480 minutes.";
     if (!connectors.includes(connector as Connector)) found.connector = "Choose a connector";
     setErrors(found);
     setResult(null);
@@ -132,9 +195,22 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
       await unwrap(
         api.POST(`${OPERATOR_STATION}/walk-in-arrivals`, {
           params: { path: stationPath },
-          body: { energy_kwh: kwh, connector: connector as Connector },
+          body: {
+            vehicle_id: vehicle?.id,
+            connector: connector as Connector,
+            ...(percent
+              ? { current_soc: +from, target_soc: +to }
+              : { duration_minutes: Number(duration) }),
+          },
         }),
       );
+      setVehicle(undefined);
+      setQuery("");
+      setPercent(false);
+      setDuration("30");
+      setFrom("20");
+      setTo("80");
+      setConnector(data.chargers[0]?.connector ?? "");
       onChange();
     } catch (error) {
       setErrors({ form: (error as Error).message });
@@ -189,17 +265,119 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
         noValidate
         className="grid gap-3 rounded-lg border border-[#D8D0C0] bg-[#F4F0E7]/65 p-3"
       >
-        <div className="grid grid-cols-2 items-end gap-2.5">
-          <Field id="energy" label="Energy needed (kWh)" error={errors.energy}>
-            <Input
-              id="energy"
-              inputMode="decimal"
-              className="h-9 tabular-nums"
-              value={energy}
-              aria-invalid={!!errors.energy}
-              onChange={(e) => setEnergy(e.target.value)}
-            />
-          </Field>
+        <Field id="walk-model" label="Vehicle model">
+          <Input
+            id="walk-model"
+            type="search"
+            placeholder="Search Tata Nexon EV"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVehicle(undefined);
+              setErrors({});
+              if (!connector) setConnector(data.chargers[0]?.connector ?? "");
+            }}
+          />
+        </Field>
+        {query.trim() && !vehicle && (
+          <div className="grid max-h-48 overflow-y-auto rounded-lg bg-paper text-sm">
+            {matches.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                className="border-b border-warm-border p-2 text-left hover:bg-limestone"
+                onClick={() => {
+                  setVehicle(v);
+                  setQuery(
+                    v.brand + " " + v.model + (v.battery_kwh ? " · " + v.battery_kwh + " kWh" : ""),
+                  );
+                  setConnector(data.chargers.find((c) => supports(c, v))?.connector ?? "");
+                  setErrors({});
+                }}
+              >
+                {v.brand} {v.model} · {v.variant.split(",")[0]}
+              </button>
+            ))}
+            {!matches.length && (
+              <p className="p-2">
+                {catalogue.loading
+                  ? "Searching…"
+                  : catalogue.error
+                    ? "Catalogue unavailable. Clear search to use duration."
+                    : "No match. Try a shorter model name."}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-warm-border bg-paper p-1">
+          {["Duration", "Battery %"].map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={percent === !!i}
+              className={
+                "rounded-lg py-2 text-sm font-semibold " +
+                (percent === !!i ? "bg-pine text-paper" : "text-pine")
+              }
+              onClick={() => {
+                setPercent(!!i);
+                setErrors({});
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {percent && (
+          <div className="grid grid-cols-2 gap-2">
+            <Field id="walk-current" label="Current %">
+              <Input
+                id="walk-current"
+                type="number"
+                min={0}
+                max={99}
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </Field>
+            <Field id="walk-target" label="Target %">
+              <Input
+                id="walk-target"
+                type="number"
+                min={1}
+                max={100}
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </Field>
+            <p className="col-span-2 text-xs text-muted-ink">
+              {!vehicle?.battery_kwh
+                ? "Pick a model with a known battery size."
+                : validSoc
+                  ? kwh + " kWh requested · simulated charging rates."
+                  : "Target must exceed current charge."}
+            </p>
+          </div>
+        )}
+        {errors.energy && (
+          <p role="alert" className="text-sm text-burnt">
+            {errors.energy}
+          </p>
+        )}
+        <div className={percent ? "grid" : "grid grid-cols-2 items-end gap-2.5"}>
+          {!percent && (
+            <Field id="walk-duration" label="Minutes">
+              <Input
+                id="walk-duration"
+                type="number"
+                min={1}
+                max={480}
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+              />
+            </Field>
+          )}
           <Field id="walkin-connector" label="Connector" error={errors.connector}>
             <NativeSelect
               id="walkin-connector"
@@ -216,6 +394,11 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
             </NativeSelect>
           </Field>
         </div>
+        {!connectors.length && (
+          <p role="alert" className="text-sm text-burnt">
+            No compatible bay here.
+          </p>
+        )}
         <p aria-live="polite" className="text-sm text-pine">
           {preview.message && (
             <>
@@ -260,7 +443,20 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
                     <p className="font-semibold text-[#252925] tabular-nums">
                       {index + 1}. Walk-in #{arrival.id}
                       <br />
-                      {arrival.connector} · {arrival.energy_kwh} kWh
+                      {arrival.vehicle_model && (
+                        <>
+                          {arrival.vehicle_model}
+                          <br />
+                        </>
+                      )}
+                      {arrival.connector} ·{" "}
+                      {arrival.duration_minutes
+                        ? arrival.duration_minutes + " min"
+                        : (arrival.target_soc != null
+                            ? arrival.current_soc + "% → " + arrival.target_soc + "% · "
+                            : "") +
+                          arrival.energy_kwh +
+                          " kWh"}
                     </p>
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#E6BE94] bg-[#FAF0E1] px-2 py-0.5 text-xs font-semibold text-[#8F3F08] tabular-nums">
                       <Clock className="size-3" aria-hidden />
@@ -345,6 +541,36 @@ export default function WalkInPanel({ data, onChange }: { data: Dashboard; onCha
           )}
         </div>
       )}
+      <details className="border-t border-warm-border pt-3 text-sm">
+        <summary className="cursor-pointer font-semibold text-pine">
+          Walk-in activity ({data.walk_in_activity.length})
+        </summary>
+        {!data.walk_in_activity.length && (
+          <p className="mt-2 text-muted-ink">Sessions appear here when charging starts.</p>
+        )}
+        <ol className="mt-2 grid max-h-96 gap-2 overflow-y-auto" aria-label="Walk-in activity">
+          {data.walk_in_activity.map((a) => (
+            <li key={a.id} className="rounded-xl bg-limestone p-3">
+              <strong>{a.vehicle_model ?? "Model not recorded"}</strong>
+              <p>
+                Bay {a.bay} · {a.connector} ·{" "}
+                {a.duration_minutes
+                  ? a.duration_minutes + " min"
+                  : a.target_soc != null
+                    ? a.current_soc + "% → " + a.target_soc + "%"
+                    : a.energy_kwh + " kWh"}
+              </p>
+              <p className="text-xs text-muted-ink">
+                {formatDay(a.started_at)} · {formatTime(a.started_at)} –{" "}
+                {a.ended_at ? formatTime(a.ended_at) : "Charging"} IST
+              </p>
+              <p className="mt-1 font-semibold">
+                {a.delivered_kwh} kWh · {formatRupees(a.amount)} {a.ended_at ? "billed" : "so far"}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </details>
     </section>
   );
 }

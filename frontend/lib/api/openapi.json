@@ -676,6 +676,54 @@
         ]
       }
     },
+    "/api/v1/reservations/unmet/{request_id}/distance": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Distance Feedback",
+        "operationId": "distance_feedback_api_v1_reservations_unmet__request_id__distance_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean",
+                  "title": "Response Distance Feedback Api V1 Reservations Unmet  Request Id  Distance Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reservations/me": {
       "get": {
         "tags": [
@@ -793,6 +841,115 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/stations/{station_id}/reliability": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Reliability",
+        "operationId": "reliability_api_v1_operator_stations__station_id__reliability_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Health"
+                  },
+                  "title": "Response Reliability Api V1 Operator Stations  Station Id  Reliability Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/chargers/{charger_id}/maintenance": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Service",
+        "operationId": "service_api_v1_operator_chargers__charger_id__maintenance_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charger_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Charger Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean",
+                  "title": "Response Service Api V1 Operator Chargers  Charger Id  Maintenance Post"
                 }
               }
             }
@@ -1081,7 +1238,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WalkInCreate"
+                "$ref": "#/components/schemas/ArrivalCreate"
               }
             }
           }
@@ -1534,6 +1691,52 @@
         }
       }
     },
+    "/api/v1/analytics/digital-twin": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Simulate",
+        "operationId": "simulate_api_v1_analytics_digital_twin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Comparison"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Study"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/analytics/registrations": {
       "get": {
         "tags": [
@@ -1711,6 +1914,138 @@
         ],
         "title": "AlternativeOut"
       },
+      "Area": {
+        "properties": {
+          "station": {
+            "type": "string",
+            "title": "Station"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Reasons"
+          },
+          "nearby": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Nearby"
+          },
+          "too_far": {
+            "type": "integer",
+            "title": "Too Far"
+          },
+          "connectors": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Connectors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station",
+          "lat",
+          "lng",
+          "requests",
+          "reasons",
+          "nearby",
+          "too_far",
+          "connectors"
+        ],
+        "title": "Area"
+      },
+      "ArrivalCreate": {
+        "properties": {
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 480.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "current_soc": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Soc"
+          },
+          "target_soc": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Soc"
+          },
+          "energy_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connector"
+        ],
+        "title": "ArrivalCreate"
+      },
       "BayCodeOut": {
         "properties": {
           "charger_id": {
@@ -1751,6 +2086,34 @@
           "bay_confirmed_clear"
         ],
         "title": "BayRelease"
+      },
+      "BayUsage": {
+        "properties": {
+          "charger_id": {
+            "type": "integer",
+            "title": "Charger Id"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charger_id",
+          "sessions",
+          "minutes",
+          "revenue"
+        ],
+        "title": "BayUsage"
       },
       "BoardCharger": {
         "properties": {
@@ -2455,6 +2818,22 @@
         "title": "CheckIn",
         "description": "The booking's own QR token (the check-in button), or the code scanned from the\nQR printed at the charger's bay (the mobile app). Exactly one is required."
       },
+      "Comparison": {
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/Proposal"
+          },
+          "second": {
+            "$ref": "#/components/schemas/Proposal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "second"
+        ],
+        "title": "Comparison"
+      },
       "Connector": {
         "type": "string",
         "enum": [
@@ -2469,6 +2848,24 @@
       },
       "DashboardOut": {
         "properties": {
+          "bay_usage": {
+            "items": {
+              "$ref": "#/components/schemas/BayUsage"
+            },
+            "type": "array",
+            "title": "Bay Usage"
+          },
+          "occupancy_by_hour": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Occupancy By Hour"
+          },
+          "simulated_sessions": {
+            "type": "integer",
+            "title": "Simulated Sessions"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/StationDay"
@@ -2541,6 +2938,13 @@
             "type": "array",
             "title": "Walk In Arrivals"
           },
+          "walk_in_activity": {
+            "items": {
+              "$ref": "#/components/schemas/WalkInActivity"
+            },
+            "type": "array",
+            "title": "Walk In Activity"
+          },
           "unmet": {
             "items": {
               "$ref": "#/components/schemas/UnmetSummary"
@@ -2561,6 +2965,9 @@
         },
         "type": "object",
         "required": [
+          "bay_usage",
+          "occupancy_by_hour",
+          "simulated_sessions",
           "history",
           "outlook",
           "walkin_buffer_minutes",
@@ -2574,6 +2981,7 @@
           "chargers",
           "hourly",
           "walk_in_arrivals",
+          "walk_in_activity",
           "unmet",
           "unmet_by_hour",
           "expansion"
@@ -2721,6 +3129,39 @@
         ],
         "title": "FaultOut"
       },
+      "FinalBill": {
+        "properties": {
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "deposit_applied": {
+            "type": "number",
+            "title": "Deposit Applied"
+          },
+          "deposit_returned": {
+            "type": "number",
+            "title": "Deposit Returned"
+          },
+          "balance_due": {
+            "type": "number",
+            "title": "Balance Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "energy_kwh",
+          "total",
+          "deposit_applied",
+          "deposit_returned",
+          "balance_due"
+        ],
+        "title": "FinalBill"
+      },
       "ForecastPoint": {
         "properties": {
           "month": {
@@ -2825,6 +3266,79 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Health": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "uptime": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uptime"
+          },
+          "observed_hours": {
+            "type": "number",
+            "title": "Observed Hours"
+          },
+          "faults": {
+            "type": "integer",
+            "title": "Faults"
+          },
+          "failures": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Failures"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceRecord"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "alert": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "uptime",
+          "observed_hours",
+          "faults",
+          "failures",
+          "sessions",
+          "history",
+          "alert"
+        ],
+        "title": "Health"
+      },
       "HourOut": {
         "properties": {
           "hour": {
@@ -2852,6 +3366,34 @@
           "revenue"
         ],
         "title": "HourOut"
+      },
+      "Impact": {
+        "properties": {
+          "nearby": {
+            "type": "integer",
+            "title": "Nearby"
+          },
+          "compatible": {
+            "type": "integer",
+            "title": "Compatible"
+          },
+          "served": {
+            "type": "integer",
+            "title": "Served"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nearby",
+          "compatible",
+          "served",
+          "remaining"
+        ],
+        "title": "Impact"
       },
       "KpiOut": {
         "properties": {
@@ -3153,7 +3695,8 @@
         "enum": [
           "held",
           "refunded",
-          "kept"
+          "kept",
+          "applied"
         ],
         "title": "PaymentStatus"
       },
@@ -3252,6 +3795,39 @@
           "chargers"
         ],
         "title": "PlannerStation"
+      },
+      "Proposal": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 19.5,
+            "minimum": 18.0,
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "maximum": 74.6,
+            "minimum": 72.8,
+            "title": "Lng"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "bays": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Bays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lng",
+          "connector",
+          "bays"
+        ],
+        "title": "Proposal"
       },
       "RegisterRequest": {
         "properties": {
@@ -3441,6 +4017,16 @@
       },
       "ReservationOut": {
         "properties": {
+          "bill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinalBill"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -3716,6 +4302,41 @@
         ],
         "title": "ScorePart",
         "description": "One driver of a site score. `available` is false when there is nothing to measure."
+      },
+      "ServiceNote": {
+        "properties": {
+          "work": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Work"
+          }
+        },
+        "type": "object",
+        "required": [
+          "work"
+        ],
+        "title": "ServiceNote"
+      },
+      "ServiceRecord": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "work": {
+            "type": "string",
+            "title": "Work"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "work"
+        ],
+        "title": "ServiceRecord"
       },
       "SimCharger": {
         "properties": {
@@ -4482,6 +5103,35 @@
           "reason"
         ],
         "title": "StopOut"
+      },
+      "Study": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/Area"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "first": {
+            "$ref": "#/components/schemas/Impact"
+          },
+          "second": {
+            "$ref": "#/components/schemas/Impact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "areas",
+          "first",
+          "second"
+        ],
+        "title": "Study"
       },
       "TokenResponse": {
         "properties": {
@@ -5281,6 +5931,135 @@
         ],
         "title": "VehicleOut"
       },
+      "WalkInActivity": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Connector"
+          },
+          "energy_kwh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kwh"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "vehicle_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Model"
+          },
+          "current_soc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Soc"
+          },
+          "target_soc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Soc"
+          },
+          "arrived_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrived At"
+          },
+          "bay": {
+            "type": "string",
+            "title": "Bay"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "delivered_kwh": {
+            "type": "number",
+            "title": "Delivered Kwh"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "connector",
+          "energy_kwh",
+          "duration_minutes",
+          "vehicle_id",
+          "vehicle_model",
+          "current_soc",
+          "target_soc",
+          "arrived_at",
+          "bay",
+          "started_at",
+          "ended_at",
+          "delivered_kwh",
+          "amount"
+        ],
+        "title": "WalkInActivity"
+      },
       "WalkInArrivalOut": {
         "properties": {
           "id": {
@@ -5291,8 +6070,70 @@
             "$ref": "#/components/schemas/Connector"
           },
           "energy_kwh": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Energy Kwh"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "vehicle_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Model"
+          },
+          "current_soc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Soc"
+          },
+          "target_soc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Soc"
           },
           "arrived_at": {
             "type": "string",
@@ -5305,6 +6146,11 @@
           "id",
           "connector",
           "energy_kwh",
+          "duration_minutes",
+          "vehicle_id",
+          "vehicle_model",
+          "current_soc",
+          "target_soc",
           "arrived_at"
         ],
         "title": "WalkInArrivalOut"

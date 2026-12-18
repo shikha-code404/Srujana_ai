@@ -67,7 +67,7 @@ export default function BookingConfirmation({
           <div>
             <dt className="text-xs text-[#5C6158]">Test deposit</dt>
             <dd className="font-medium text-[#252925] tabular-nums">
-              {formatRupees(reservation.deposit_amount)} (no real money)
+              {formatRupees(reservation.deposit_amount)} · applied to the final bill (simulated)
             </dd>
           </div>
         </dl>
@@ -77,7 +77,7 @@ export default function BookingConfirmation({
             {reservation.charging_plan.charging_minutes != null &&
               ` · estimated charging ${reservation.charging_plan.charging_minutes} min + return buffer`}
             {reservation.charging_plan.estimated_cost != null &&
-              ` · estimated charging bill ${formatRupees(reservation.charging_plan.estimated_cost)} (deposit separate)`}
+              ` · estimated charging bill ${formatRupees(reservation.charging_plan.estimated_cost)} before the deposit credit`}
           </p>
         )}
       </div>

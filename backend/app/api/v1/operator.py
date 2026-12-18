@@ -10,8 +10,9 @@ from app.api.deps import DbSession, require_role
 from app.core import clock
 from app.models import Charger, ChargingSession, Station, User, WalkInArrival
 from app.models.enums import Role
+from app.models.status_event import Maintenance
 from app.repositories import operators as operators_repo
-from app.schemas.booking import FaultOut, RejectionOut, WalkInCreate, WalkInOut
+from app.schemas.booking import ArrivalCreate, FaultOut, RejectionOut, WalkInCreate, WalkInOut
 from app.schemas.dashboard import (
     BayCodeOut,
     BayRelease,
@@ -29,6 +30,7 @@ from app.services import (
     dashboard,
     events,
     faults,
+    insights,
     sessions,
     walkin,
 )
@@ -60,6 +62,24 @@ def _lock_arrival(db: DbSession, station_id: int, arrival_id: int) -> WalkInArri
     if arrival is None or arrival.station_id != station_id:
         raise HTTPException(404, "Walk-in arrival not found")
     return arrival
+
+
+@router.get("/stations/{station_id}/reliability")
+def reliability(station_id: int, db: DbSession, user: OperatorUser) -> list[insights.Health]:
+    return insights.reliability(db, _own_station(db, user, station_id))
+
+
+@router.post("/chargers/{charger_id}/maintenance")
+def service(charger_id: int, body: insights.ServiceNote, db: DbSession, user: OperatorUser) -> bool:
+    charger = _own_charger(db, user, charger_id)
+    db.add(
+        Maintenance(
+            charger_id=charger.id, operator_user_id=user.id, at=clock.now(), work=body.work.strip()
+        )
+    )
+    events.queue_event(db, "maintenance", charger.station_id, charger_id=charger.id)
+    events.commit(db)
+    return True
 
 
 @router.get("/stations", response_model=list[OperatorStationOut])
@@ -127,12 +147,14 @@ def add_charger(
 
 @router.post("/stations/{station_id}/walk-in-arrivals", status_code=201)
 def record_arrival(
-    station_id: int, body: WalkInCreate, db: DbSession, user: OperatorUser
+    station_id: int, body: ArrivalCreate, db: DbSession, user: OperatorUser
 ) -> WalkInArrivalOut:
     station = _own_station(db, user, station_id)
-    if not any(c.connector == body.connector for c in station.chargers):
-        raise HTTPException(422, "This station has no charger for that connector")
-    arrival = WalkInArrival(station_id=station.id, arrived_at=clock.now(), **body.model_dump())
+    try:
+        details = walkin.arrival_details(body, station)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    arrival = WalkInArrival(station_id=station.id, arrived_at=clock.now(), **details)
     db.add(arrival)
     events.queue_event(db, "walk_in_arrival", station.id)
     events.commit(db)
@@ -156,10 +178,23 @@ def start_queued_walk_in(
             walkin.WalkInResult(
                 session=session,
                 charger=charger,
-                predicted_minutes=walkin.predicted_minutes(arrival.energy_kwh, charger.power_kw),
+                predicted_minutes=round(
+                    (session.expected_end_at - session.started_at).total_seconds() / 60
+                ),
             )
         )
-    result = walkin.start_at_station(db, station, arrival.connector, arrival.energy_kwh)
+    try:
+        model = walkin.find_model(arrival.vehicle_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    result = walkin.start_at_station(
+        db,
+        station,
+        arrival.connector,
+        arrival.energy_kwh,
+        duration=arrival.duration_minutes,
+        vehicle=model,
+    )
     if result.session is not None:
         arrival.session_id = result.session.id
     events.commit(db)
@@ -225,6 +260,16 @@ def fault(charger_id: int, db: DbSession, user: OperatorUser) -> FaultOut:
 @router.post("/chargers/{charger_id}/repair", response_model=FaultOut)
 def repair(charger_id: int, db: DbSession, user: OperatorUser) -> FaultOut:
     charger = _own_charger(db, user, charger_id)
+    charger = availability.lock_charger(db, charger.id)
+    if charger.status.value == "faulty":
+        db.add(
+            Maintenance(
+                charger_id=charger.id,
+                operator_user_id=user.id,
+                at=clock.now(),
+                work="Operator confirmed repair",
+            )
+        )
     faults.repair(db, charger.id)
     events.commit(db)
     return FaultOut(charger_id=charger.id, status=charger.status)

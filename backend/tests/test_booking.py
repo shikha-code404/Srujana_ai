@@ -109,7 +109,7 @@ def test_cancel(seeded, clock, when, deposit):
     assert payment_status(seeded, reservation) == deposit
 
 
-def test_check_in_refunds_and_session_is_billed_at_slot_end(seeded, clock):
+def test_check_in_holds_until_session_is_billed_at_slot_end(seeded, clock):
     rahul = user(seeded, "rahul@demo")
     reservation = book(seeded, "Lonavala", at(15, 30)).reservation
     token = reservation.qr_token
@@ -123,7 +123,7 @@ def test_check_in_refunds_and_session_is_billed_at_slot_end(seeded, clock):
     booking.check_in(seeded, rahul, reservation.id, token)
 
     assert reservation.status == ReservationStatus.CHECKED_IN
-    assert payment_status(seeded, reservation) == "refunded"
+    assert payment_status(seeded, reservation) == "held"
     used = seeded.get(Charger, reservation.charger_id)
     assert used.status == ChargerStatus.CHARGING
     session = availability.open_session(seeded, used.id)

@@ -147,7 +147,7 @@ Invoke-RestMethod http://localhost:8000/api/v1/auth/me -Headers @{ Authorization
 
 ### Booking rules (`backend/app/core/rules.py`)
 
-30-minute slots starting on any quarter hour, bookable 15 minutes to 2 hours ahead. Rs 100 deposit: refunded on check-in or on cancel before the slot; kept on expiry or a late cancel. 10-minute grace period; check-in opens 15 minutes early. A walk-in must be predicted (`energy / power * 60 * 1.1` minutes) to end 5 minutes before the next booking. All business code reads time from `app/core/clock.py`.
+30-minute slots starting on any quarter hour, bookable 15 minutes to 2 hours ahead. The ₹75 pilot deposit is credited to the final charging bill. Unused credit is returned in the simulated ledger. The existing early-cancellation refund and late-cancellation or expiry rules still apply. 10-minute grace period; check-in opens 15 minutes early. A walk-in uses a duration or an estimated energy target and must fit with five minutes to spare before the next booking. All business code reads time from `app/core/clock.py`.
 
 ### Demo scenario and simulator
 

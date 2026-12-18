@@ -26,6 +26,7 @@ const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 
 export default function BookingPanel({
   station,
+  fallback,
   initialConnector,
   initialSlot,
   initialQuery,
@@ -33,6 +34,7 @@ export default function BookingPanel({
   onAvailability,
 }: {
   station: StationDetail;
+  fallback?: Connector[];
   initialConnector: string | null;
   initialSlot: string | null;
   initialQuery: string;
@@ -40,7 +42,7 @@ export default function BookingPanel({
   onAvailability: (value: WindowAvailability | null) => void;
 }) {
   const { rules, now, error: rulesError, loading, reload } = useRules();
-  const connectors = [
+  const connectors = fallback ?? [
     ...new Set(station.chargers.filter((c) => c.compatible !== false).map((c) => c.connector)),
   ];
   const [connector, setConnector] = useState<Connector | "">(
@@ -61,6 +63,7 @@ export default function BookingPanel({
   const [currentSoc, setCurrentSoc] = useState(initial.get("current_soc") ?? "30");
   const [targetSoc, setTargetSoc] = useState(initial.get("target_soc") ?? "80");
   const [result, setResult] = useState<BookingResult | null>(null);
+  const [flagged, setFlagged] = useState<number | null>(null);
   const [attempt, setAttempt] = useState<Request | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -176,7 +179,9 @@ export default function BookingPanel({
   return (
     <section className="grid gap-4 rounded-3xl border bg-paper p-5 sm:p-6">
       <div>
-        <h2 className="font-serif text-3xl font-normal">Reserve your charging window</h2>
+        <h2 className="font-serif text-3xl font-normal">
+          {fallback ? "No compatible chargers here. Search nearby" : "Reserve your charging window"}
+        </h2>
         <p className="text-xs text-muted-foreground">
           Book {rules.min_lead_minutes}–{rules.max_lead_minutes} min ahead · arrive within{" "}
           {rules.grace_minutes} min of start
@@ -357,9 +362,9 @@ export default function BookingPanel({
               </strong>
             </p>
             <p>
-              Separate refundable test deposit{" "}
-              <strong>{formatRupees(quote.deposit_amount ?? rules.deposit_amount)}</strong> · no
-              real money
+              Booking deposit{" "}
+              <strong>{formatRupees(quote.deposit_amount ?? rules.deposit_amount)}</strong> ·
+              applied to the final charging bill. Any unused deposit is returned. Test payment only.
             </p>
             <p className="text-xs text-muted-foreground">{quote.plan.assumptions}</p>
           </div>
@@ -403,7 +408,13 @@ export default function BookingPanel({
           aria-live="polite"
           className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm"
         >
-          <p className="font-semibold">This charging window is unavailable</p>
+          <p className="font-semibold">
+            {unmet.reason === "charger_faulty"
+              ? "Compatible chargers are offline or faulty"
+              : unmet.reason === "none_compatible"
+                ? "No compatible connector here"
+                : "This charging window is unavailable"}
+          </p>
           <p className="text-sm">No deposit was taken.</p>
           {unmet.alternative ? (
             <>
@@ -418,6 +429,37 @@ export default function BookingPanel({
               >
                 Review {unmet.alternative.station_name}
               </Link>
+              {unmet.unmet_request_id && (
+                <div>
+                  {flagged === unmet.unmet_request_id ? (
+                    "Distance feedback recorded."
+                  ) : (
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={async () => {
+                        const request_id = unmet.unmet_request_id!;
+                        setBusy(true);
+                        setError("");
+                        try {
+                          await unwrap(
+                            api.POST("/api/v1/reservations/unmet/{request_id}/distance", {
+                              params: { path: { request_id } },
+                            }),
+                          );
+                          setFlagged(request_id);
+                        } catch (err) {
+                          setError((err as Error).message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Too far for me
+                    </Button>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <p>No compatible alternative was found for this charging window. Try another time.</p>

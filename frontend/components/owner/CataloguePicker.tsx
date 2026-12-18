@@ -49,7 +49,7 @@ export function VehicleTypes({
   );
 }
 
-function searchable(text: string) {
+export function searchable(text: string) {
   return text
     .toLowerCase()
     .normalize("NFD")

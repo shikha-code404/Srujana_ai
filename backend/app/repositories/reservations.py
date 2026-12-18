@@ -7,7 +7,7 @@ from app.services.availability import slot_start
 
 def _query():
     return (
-        select(Reservation, Charger, Station, Payment.status)
+        select(Reservation, Charger, Station, Payment)
         .join(Charger, Charger.id == Reservation.charger_id)
         .join(Station, Station.id == Charger.station_id)
         .outerjoin(Payment, Payment.reservation_id == Reservation.id)
